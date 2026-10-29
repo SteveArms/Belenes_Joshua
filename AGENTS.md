@@ -1,0 +1,142 @@
+# AGENTS.md
+
+Guía para agentes de IA (y personas) que trabajan en este repositorio.
+Léela completa antes de hacer cambios.
+
+## 1. Qué es este proyecto
+
+Tienda en línea de **productos navideños** (adornos, árboles, luces, regalos, decoración, etc.).
+Los usuarios navegan el catálogo, agregan productos al carrito y realizan compras.
+
+Arquitectura **cliente-servidor** desacoplada:
+
+```
+[ CLIENTE ]                                    [ SERVIDOR ]
+Next.js (React)  <--- HTTP / API REST JSON --->  Django (Python) + PostgreSQL
+```
+
+- **Frontend (`apps/frontend`)**: Next.js. Solo presenta la UI, maneja navegación y captura acciones del usuario. **No contiene reglas de negocio.**
+- **Backend (`apps/backend`)**: Django como **monolito modular**. Procesa reglas de negocio, valida seguridad y gestiona datos.
+- **Base de datos**: PostgreSQL, compartida por todas las apps de Django.
+- **Monorepo**: gestionado con **pnpm** (workspaces) para el frontend y los scripts raíz. El backend usa su propio gestor de Python (pip/poetry).
+
+## 2. Estructura del repositorio
+
+```
+mi-proyecto/
+├── apps/
+│   ├── frontend/              # Next.js (pnpm)
+│   └── backend/               # Django (Python)
+│       ├── manage.py
+│       ├── config/            # settings, urls raíz, wsgi/asgi
+│       └── apps/              # Módulos de negocio (Django apps)
+│           ├── usuarios/      # Registro, login, perfiles, direcciones
+│           ├── catalogo/      # Productos, categorías navideñas, imágenes
+│           ├── inventario/    # Stock y disponibilidad
+│           ├── carrito/       # Carrito de compras
+│           └── facturacion/   # Pedidos, pagos, comprobantes
+├── package.json               # Scripts raíz de pnpm
+└── pnpm-workspace.yaml
+```
+
+> Si creas un módulo nuevo, va dentro de `apps/backend/apps/` y debe seguir las reglas de la sección 4.
+
+## 3. Comandos
+
+Ajusta estos comandos si el `package.json` raíz define otros nombres; ese archivo es la fuente de verdad.
+
+### Raíz (pnpm)
+```bash
+pnpm install              # Instala dependencias JS del workspace
+pnpm dev                  # Arranca frontend y backend juntos (si está definido)
+```
+
+### Frontend
+```bash
+pnpm --filter frontend dev       # Servidor de desarrollo
+pnpm --filter frontend build     # Build de producción
+pnpm --filter frontend lint      # Linter
+pnpm --filter frontend test      # Tests
+```
+
+### Backend
+```bash
+cd apps/backend
+python manage.py runserver                # Servidor de desarrollo
+python manage.py makemigrations <app>     # Crear migraciones de una app
+python manage.py migrate                  # Aplicar migraciones
+python manage.py test                     # Tests (o pytest si está configurado)
+```
+
+Usa **siempre pnpm** para JavaScript. No uses `npm` ni `yarn` ni generes `package-lock.json` o `yarn.lock`.
+
+## 4. Reglas del monolito modular (backend)
+
+Estas reglas son la razón de ser de la arquitectura. No las rompas.
+
+1. **Cada app es un módulo aislado.** Tiene sus propios `models`, `views`, `serializers`, `urls`, `services` y `tests`.
+2. **Ninguna app importa modelos de otra app.** Prohibido, por ejemplo, `from apps.inventario.models import Stock` dentro de `facturacion`.
+3. **La comunicación entre módulos pasa por una interfaz pública**, ubicada en `services.py` (o `api.py`) de cada app. Ejemplo:
+   ```python
+   # apps/facturacion/services.py
+   from apps.inventario.services import verificar_stock, descontar_stock
+   ```
+4. **Las vistas son delgadas.** La lógica de negocio vive en `services.py`, no en vistas ni serializers.
+5. **Relaciones entre módulos:** evita `ForeignKey` cruzados entre apps cuando sea posible; prefiere guardar el ID y resolverlo vía el servicio del otro módulo. Si un FK cruzado es inevitable, documéntalo en el PR.
+6. **Una app no escribe en las tablas de otra.** Si `facturacion` necesita descontar stock, llama a `inventario.services`, nunca hace `UPDATE` directo.
+7. Diseña cada módulo pensando en que **podría extraerse a un microservicio** en el futuro.
+
+## 5. Convenciones de la API
+
+- Todas las rutas bajo `/api/<modulo>/...` (ej. `/api/catalogo/productos/`, `/api/facturacion/crear/`).
+- Respuestas en **JSON**. Errores con código HTTP correcto y cuerpo consistente:
+  ```json
+  { "error": "stock_insuficiente", "detalle": "Solo quedan 2 unidades de 'Esfera roja 8cm'." }
+  ```
+- La API debe ser **agnóstica del cliente**: no asumas que solo la consume Next.js (en el futuro puede haber app móvil).
+- Valida todo en el backend, aunque el frontend ya haya validado.
+- Precios: usa `DecimalField` en Django, nunca `float`. Moneda definida en settings.
+- Paginación en listados de productos.
+
+## 6. Convenciones del frontend
+
+- Next.js solo consume la API; **no accede a la base de datos** ni duplica reglas de negocio (precios, descuentos, stock se calculan en el backend).
+- Centraliza las llamadas HTTP en un cliente/servicio de API (ej. `src/lib/api/`), no hagas `fetch` disperso por los componentes.
+- La URL del backend se lee de una variable de entorno (ej. `NEXT_PUBLIC_API_URL`), nunca hardcodeada.
+- Usa TypeScript con tipos para las respuestas de la API.
+- Mantén la temática navideña coherente en estilos, pero prioriza accesibilidad (contraste, textos alternativos en imágenes de productos).
+
+## 7. Dominio: reglas de negocio de la tienda navideña
+
+- **Stock:** no se puede confirmar un pedido si no hay stock suficiente. La verificación y el descuento de stock deben ser atómicos (`transaction.atomic`, `select_for_update`) para evitar sobreventa en picos de demanda.
+- **Temporada:** los productos pueden tener disponibilidad por temporada (ej. activos de noviembre a enero). Respeta esos campos al listar.
+- **Pedidos:** un pedido confirmado no se modifica; se cancela o se genera uno nuevo.
+- **Precios:** el precio del pedido se congela al momento de la compra (se guarda en la línea del pedido, no se lee del producto después).
+
+## 8. Seguridad
+
+- Nunca subas secretos. Usa `.env` (ignorado por git) y mantén un `.env.example` actualizado.
+- `DEBUG=False` en producción; `ALLOWED_HOSTS` y CORS restringidos al dominio del frontend.
+- No registres en logs datos de pago ni contraseñas.
+- Los datos de tarjeta **no se almacenan** en nuestra base de datos; se delegan a la pasarela de pagos.
+
+## 9. Tests y calidad
+
+- Todo cambio en `services.py` debe venir con tests.
+- Tests de cada módulo en su propia carpeta `tests/` dentro de la app.
+- Antes de dar un cambio por terminado: tests pasan, linters sin errores, migraciones generadas y aplicadas.
+- Las migraciones se versionan; no edites migraciones ya aplicadas en otros entornos.
+
+## 10. Estilo de código
+
+- **Python:** PEP 8, formateo con Black/Ruff si están configurados. Nombres de dominio en español (coherente con los módulos existentes).
+- **TypeScript:** ESLint + Prettier del proyecto.
+- Commits descriptivos, idealmente con Conventional Commits (`feat(catalogo): ...`, `fix(facturacion): ...`).
+
+## 11. Qué NO hacer
+
+- No mezclar lógica de negocio en el frontend.
+- No importar modelos entre apps de Django.
+- No cambiar de gestor de paquetes (pnpm es obligatorio para JS).
+- No agregar dependencias pesadas sin justificarlo.
+- No modificar `config/settings` de forma que afecte a todos los módulos sin explicarlo.
