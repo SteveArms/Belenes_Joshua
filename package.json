@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "concurrently --names \"frontend,backend\" --prefix-colors \"green,blue\" \"pnpm dev:frontend\" \"pnpm dev:backend\"",
     "dev:frontend": "pnpm --filter frontend dev",
-    "dev:backend": "cd apps/backend && python manage.py runserver"
+    "dev:backend": "node scripts/dev-backend.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

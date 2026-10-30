@@ -11,30 +11,100 @@ Consulta [`AGENTS.md`](./AGENTS.md) para la arquitectura, las convenciones y las
 
 ## Cómo levantar el proyecto
 
-### Backend (Django)
+### Requisitos
 
-Requisitos: Python 3.12+ y Docker.
+- [Git](https://git-scm.com/)
+- [Docker](https://www.docker.com/) con Docker Compose (para PostgreSQL)
+- [Python](https://www.python.org/) 3.12 o superior
+- [Node.js](https://nodejs.org/) 20 o superior y [pnpm](https://pnpm.io/) 11 (`npm install -g pnpm` o `corepack enable`)
+
+### Pasos
+
+Los comandos se ejecutan desde la raíz del repositorio salvo que se indique otra carpeta.
+
+**1. Clonar el repositorio**
 
 ```bash
-# 1. Base de datos PostgreSQL (puerto 5433 en el host)
-docker compose up -d
-
-# 2. Entorno virtual y dependencias
-cd apps/backend
-python -m venv .venv
-.venv\Scripts\activate          # Windows (en macOS/Linux: source .venv/bin/activate)
-pip install -r requirements.txt
-
-# 3. Variables de entorno: copia el ejemplo y cambia SECRET_KEY
-cp .env.example .env
-
-# 4. Migraciones y servidor
-python manage.py migrate
-python manage.py runserver
+git clone https://github.com/SteveArms/Belenes_Joshua.git
+cd Belenes_Joshua
 ```
 
-Comprueba que funciona en http://localhost:8000/api/health/ (debe responder `{"estado": "ok"}`).
+**2. Levantar PostgreSQL**
 
-### Frontend (Next.js)
+```bash
+docker compose up -d
+```
 
-> Pendiente: se completará cuando esté configurado el frontend.
+La base de datos queda expuesta en el puerto **5433** del host (no en el 5432) para no chocar con un PostgreSQL local.
+
+**3. Crear el entorno virtual e instalar dependencias del backend**
+
+```bash
+cd apps/backend
+python -m venv .venv
+```
+
+Actívalo según tu sistema:
+
+| Sistema | Comando |
+| --- | --- |
+| Windows (PowerShell) | `.venv\Scripts\Activate.ps1` |
+| Windows (Git Bash) | `source .venv/Scripts/activate` |
+| macOS / Linux | `source .venv/bin/activate` |
+
+```bash
+pip install -r requirements.txt
+```
+
+**4. Copiar los archivos de variables de entorno**
+
+```bash
+cp .env.example .env                                   # en apps/backend
+cp ../frontend/.env.example ../frontend/.env.local
+```
+
+En PowerShell usa `copy` en lugar de `cp`. Después, cambia `SECRET_KEY` en `apps/backend/.env` por una clave propia:
+
+```bash
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+**5. Aplicar las migraciones**
+
+```bash
+python manage.py migrate
+cd ../..
+```
+
+**6. Instalar las dependencias de JavaScript**
+
+```bash
+pnpm install
+```
+
+**7. Levantar frontend y backend juntos**
+
+```bash
+pnpm dev
+```
+
+`pnpm dev` usa el Python de `apps/backend/.venv` automáticamente, así que no hace falta activar el entorno virtual en esa terminal.
+
+### Comprobar que funciona
+
+| Qué | URL |
+| --- | --- |
+| Frontend: debe mostrar «Conectado» | http://localhost:3000 |
+| API: debe responder `{"estado": "ok"}` | http://localhost:8000/api/health/ |
+| Sistema de diseño (temporal) | http://localhost:3000/design-system |
+
+### Otros comandos
+
+```bash
+pnpm dev:frontend                  # solo Next.js
+pnpm dev:backend                   # solo Django
+pnpm --filter frontend lint        # linter del frontend
+cd apps/backend && python manage.py check   # chequeo de Django (con el venv activo)
+cd apps/backend && python manage.py test    # tests del backend (con el venv activo)
+docker compose down                # detener PostgreSQL (los datos se conservan)
+```
