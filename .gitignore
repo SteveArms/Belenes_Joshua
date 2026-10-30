@@ -1,0 +1,44 @@
+# --- Node / Next.js ---
+node_modules/
+.next/
+out/
+.pnpm-store/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+pnpm-debug.log*
+
+# Evitar lockfiles de otros gestores (usamos pnpm)
+package-lock.json
+yarn.lock
+
+# --- Python / Django ---
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+staticfiles/
+media/
+*.sqlite3
+
+# --- Variables de entorno (secretos) ---
+.env
+.env.*
+!.env.example
+
+# --- Sistema operativo / editores ---
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# --- Diseños de referencia (locales, no se versionan) ---
+docs/diseno/

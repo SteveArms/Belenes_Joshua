@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+/*
+ * Sistema de diseño de Belenes Joshua (diseño de Stitch, docs/diseno/).
+ * Los componentes solo usan estas clases de color (bg-marino, text-dorado-oscuro…), nunca hex sueltos.
+ *
+ * Contraste medido (WCAG 2.x):
+ * - Texto: tinta/crema 8.66, dorado-oscuro/blanco 6.48, dorado-oscuro/crema 6.00,
+ *   blanco/marino 8.83, blanco/dorado-oscuro 6.48, dorado-suave/marino-oscuro 8.94,
+ *   bruma/marino-oscuro 8.55, crema/olivo-oscuro 8.18, dorado-oscuro/dorado-suave 4.63,
+ *   olivo-oscuro/olivo-suave 6.83, tinta-suave/blanco 4.51.
+ * - `dorado` (#B38E46) NO alcanza 4.5:1 como texto (3.05 sobre blanco, 2.83 sobre crema):
+ *   úsalo solo en iconos o bordes sobre blanco (3.05:1). Para texto dorado usa `dorado-oscuro`.
+ */
+@theme {
+  /* Marca (valores definidos por el cliente) */
+  --color-crema: #f8f6f0; /* fondo general */
+  --color-marino: #224d73; /* principal: botones primarios */
+  --color-dorado: #b38e46; /* secundario: iconos y bordes sobre blanco */
+  --color-dorado-claro: #d8bc6d; /* acentos: hover sobre fondos oscuros */
+  --color-olivo: #728258; /* complementario */
+
+  /* Tonos derivados que pinta el diseño */
+  --color-marino-oscuro: #00365b; /* logo, títulos, footer */
+  --color-dorado-oscuro: #785915; /* texto dorado: precios, menú activo, botón secundario */
+  --color-dorado-suave: #ffd485; /* badges y títulos sobre marino-oscuro */
+  --color-olivo-oscuro: #414f2a; /* barra de anuncios, secciones alternas */
+  --color-olivo-suave: #d7e9b7; /* badges olivo */
+
+  /* Neutros */
+  --color-blanco: #ffffff; /* superficies: header, tarjetas, inputs */
+  --color-tinta: #42474e; /* texto de cuerpo */
+  --color-tinta-suave: #72777f; /* placeholders y borde de inputs (solo sobre blanco) */
+  --color-linea: #e4e2dd; /* separadores decorativos */
+  --color-bruma: #d3d6d5; /* texto secundario sobre marino-oscuro */
+
+  /* Estados */
+  --color-peligro: #9b2c22;
+  --color-peligro-suave: #fbe9e5;
+
+  /* Tipografía (variables inyectadas por next/font en layout.tsx) */
+  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  /* Sombras: elevación sutil de tarjetas y botones claros */
+  --shadow-tarjeta: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 12px rgb(0 0 0 / 0.06);
+}
+
+:root {
+  color-scheme: light;
+}
