@@ -1,2 +1,7 @@
 packages:
   - "apps/frontend"
+
+# Dependencias autorizadas (o no) a ejecutar scripts de instalación.
+allowBuilds:
+  sharp: false
+  unrs-resolver: false

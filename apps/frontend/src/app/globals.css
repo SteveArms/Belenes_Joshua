@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/*
+ * Tokens semánticos de color (OKLCH). Los componentes solo usan estos roles.
+ * Contraste medido (WCAG 2.x): texto ≥ 15:1, texto secundario ≥ 6.5:1,
+ * acento y estados ≥ 5.8:1, borde de controles ≥ 3.6:1, en claro y oscuro.
+ */
+:root {
+  color-scheme: light dark;
+
+  --fondo: oklch(0.985 0.004 85);
+  --superficie: oklch(1 0 0);
+  --borde: oklch(0.9 0.008 85);
+  --borde-control: oklch(0.62 0.01 85);
+  --texto: oklch(0.24 0.01 85);
+  --texto-secundario: oklch(0.47 0.012 85);
+  /* Verde abeto: color de marca para la acción principal. */
+  --acento: oklch(0.46 0.1 160);
+  --acento-hover: oklch(0.4 0.09 160);
+  --sobre-acento: oklch(0.99 0 0);
+  --exito: oklch(0.46 0.12 140);
+  --exito-fondo: oklch(0.965 0.03 140);
+  --peligro: oklch(0.5 0.17 27);
+  --peligro-fondo: oklch(0.96 0.018 27);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: oklch(0.17 0.008 85);
+    --superficie: oklch(0.215 0.008 85);
+    --borde: oklch(0.31 0.01 85);
+    --borde-control: oklch(0.55 0.01 85);
+    --texto: oklch(0.95 0.005 85);
+    --texto-secundario: oklch(0.74 0.01 85);
+    --acento: oklch(0.72 0.11 160);
+    --acento-hover: oklch(0.78 0.1 160);
+    --sobre-acento: oklch(0.17 0.008 85);
+    --exito: oklch(0.8 0.13 140);
+    --exito-fondo: oklch(0.26 0.04 140);
+    --peligro: oklch(0.78 0.12 27);
+    --peligro-fondo: oklch(0.27 0.05 27);
+  }
+}
+
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-borde: var(--borde);
+  --color-borde-control: var(--borde-control);
+  --color-texto: var(--texto);
+  --color-texto-secundario: var(--texto-secundario);
+  --color-acento: var(--acento);
+  --color-acento-hover: var(--acento-hover);
+  --color-sobre-acento: var(--sobre-acento);
+  --color-exito: var(--exito);
+  --color-exito-fondo: var(--exito-fondo);
+  --color-peligro: var(--peligro);
+  --color-peligro-fondo: var(--peligro-fondo);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
