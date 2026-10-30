@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { Boton } from "@/components/ui/Boton";
+import { Button } from "@/components/ui/Button";
 import { ErrorApi, obtenerSalud } from "@/lib/api";
 
 type Estado =
@@ -78,10 +78,10 @@ export function EstadoConexion() {
         role="status"
         className={`flex w-full gap-3 rounded-xl border p-4 ${
           estado.tipo === "ok"
-            ? "border-transparent bg-exito-fondo"
+            ? "border-transparent bg-olivo-suave"
             : estado.tipo === "error"
-              ? "border-transparent bg-peligro-fondo"
-              : "border-borde bg-superficie"
+              ? "border-transparent bg-peligro-suave"
+              : "border-linea bg-blanco"
         }`}
       >
         <IconoEstado tipo={estado.tipo} />
@@ -89,26 +89,26 @@ export function EstadoConexion() {
           {estado.tipo === "cargando" && <p className="font-medium">Comprobando la conexión…</p>}
           {estado.tipo === "ok" && (
             <>
-              <p className="font-medium text-exito">Conectado</p>
-              <p className="mt-1 text-pretty text-texto">La API y la base de datos responden.</p>
+              <p className="font-medium text-olivo-oscuro">Conectado</p>
+              <p className="mt-1 text-pretty text-tinta">La API y la base de datos responden.</p>
             </>
           )}
           {estado.tipo === "error" && (
             <>
               <p className="font-medium text-peligro">{estado.titulo}</p>
-              <p className="mt-1 text-pretty break-words text-texto">{estado.descripcion}</p>
+              <p className="mt-1 text-pretty break-words text-tinta">{estado.descripcion}</p>
             </>
           )}
         </div>
       </div>
 
-      <p className="text-sm text-texto-secundario">
+      <p className="text-sm text-tinta">
         Endpoint: <code className="font-mono break-all">{URL_API.replace(/\/+$/, "")}/health/</code>
       </p>
 
-      <Boton variante="secundario" onClick={comprobarDeNuevo} disabled={cargando}>
+      <Button variante="outline" onClick={comprobarDeNuevo} disabled={cargando}>
         Comprobar de nuevo
-      </Boton>
+      </Button>
     </div>
   );
 }
@@ -128,7 +128,7 @@ function IconoEstado({ tipo }: { tipo: Estado["tipo"] }) {
   };
   if (tipo === "ok") {
     return (
-      <svg {...comunes} className={`${comunes.className} text-exito`}>
+      <svg {...comunes} className={`${comunes.className} text-olivo-oscuro`}>
         <circle cx="12" cy="12" r="9" />
         <path d="m8.5 12.5 2.5 2.5 4.5-5" />
       </svg>
@@ -144,7 +144,7 @@ function IconoEstado({ tipo }: { tipo: Estado["tipo"] }) {
     );
   }
   return (
-    <svg {...comunes} className={`${comunes.className} text-texto-secundario`}>
+    <svg {...comunes} className={`${comunes.className} text-tinta`}>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7.5V12l3 2" />
     </svg>

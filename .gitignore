@@ -39,3 +39,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# --- Diseños de referencia (locales, no se versionan) ---
+docs/diseno/

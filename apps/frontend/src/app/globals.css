@@ -1,61 +1,51 @@
 @import "tailwindcss";
 
 /*
- * Tokens semánticos de color (OKLCH). Los componentes solo usan estos roles.
- * Contraste medido (WCAG 2.x): texto ≥ 15:1, texto secundario ≥ 6.5:1,
- * acento y estados ≥ 5.8:1, borde de controles ≥ 3.6:1, en claro y oscuro.
+ * Sistema de diseño de Belenes Joshua (diseño de Stitch, docs/diseno/).
+ * Los componentes solo usan estas clases de color (bg-marino, text-dorado-oscuro…), nunca hex sueltos.
+ *
+ * Contraste medido (WCAG 2.x):
+ * - Texto: tinta/crema 8.66, dorado-oscuro/blanco 6.48, dorado-oscuro/crema 6.00,
+ *   blanco/marino 8.83, blanco/dorado-oscuro 6.48, dorado-suave/marino-oscuro 8.94,
+ *   bruma/marino-oscuro 8.55, crema/olivo-oscuro 8.18, dorado-oscuro/dorado-suave 4.63,
+ *   olivo-oscuro/olivo-suave 6.83, tinta-suave/blanco 4.51.
+ * - `dorado` (#B38E46) NO alcanza 4.5:1 como texto (3.05 sobre blanco, 2.83 sobre crema):
+ *   úsalo solo en iconos o bordes sobre blanco (3.05:1). Para texto dorado usa `dorado-oscuro`.
  */
+@theme {
+  /* Marca (valores definidos por el cliente) */
+  --color-crema: #f8f6f0; /* fondo general */
+  --color-marino: #224d73; /* principal: botones primarios */
+  --color-dorado: #b38e46; /* secundario: iconos y bordes sobre blanco */
+  --color-dorado-claro: #d8bc6d; /* acentos: hover sobre fondos oscuros */
+  --color-olivo: #728258; /* complementario */
+
+  /* Tonos derivados que pinta el diseño */
+  --color-marino-oscuro: #00365b; /* logo, títulos, footer */
+  --color-dorado-oscuro: #785915; /* texto dorado: precios, menú activo, botón secundario */
+  --color-dorado-suave: #ffd485; /* badges y títulos sobre marino-oscuro */
+  --color-olivo-oscuro: #414f2a; /* barra de anuncios, secciones alternas */
+  --color-olivo-suave: #d7e9b7; /* badges olivo */
+
+  /* Neutros */
+  --color-blanco: #ffffff; /* superficies: header, tarjetas, inputs */
+  --color-tinta: #42474e; /* texto de cuerpo */
+  --color-tinta-suave: #72777f; /* placeholders y borde de inputs (solo sobre blanco) */
+  --color-linea: #e4e2dd; /* separadores decorativos */
+  --color-bruma: #d3d6d5; /* texto secundario sobre marino-oscuro */
+
+  /* Estados */
+  --color-peligro: #9b2c22;
+  --color-peligro-suave: #fbe9e5;
+
+  /* Tipografía (variables inyectadas por next/font en layout.tsx) */
+  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  /* Sombras: elevación sutil de tarjetas y botones claros */
+  --shadow-tarjeta: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 12px rgb(0 0 0 / 0.06);
+}
+
 :root {
-  color-scheme: light dark;
-
-  --fondo: oklch(0.985 0.004 85);
-  --superficie: oklch(1 0 0);
-  --borde: oklch(0.9 0.008 85);
-  --borde-control: oklch(0.62 0.01 85);
-  --texto: oklch(0.24 0.01 85);
-  --texto-secundario: oklch(0.47 0.012 85);
-  /* Verde abeto: color de marca para la acción principal. */
-  --acento: oklch(0.46 0.1 160);
-  --acento-hover: oklch(0.4 0.09 160);
-  --sobre-acento: oklch(0.99 0 0);
-  --exito: oklch(0.46 0.12 140);
-  --exito-fondo: oklch(0.965 0.03 140);
-  --peligro: oklch(0.5 0.17 27);
-  --peligro-fondo: oklch(0.96 0.018 27);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fondo: oklch(0.17 0.008 85);
-    --superficie: oklch(0.215 0.008 85);
-    --borde: oklch(0.31 0.01 85);
-    --borde-control: oklch(0.55 0.01 85);
-    --texto: oklch(0.95 0.005 85);
-    --texto-secundario: oklch(0.74 0.01 85);
-    --acento: oklch(0.72 0.11 160);
-    --acento-hover: oklch(0.78 0.1 160);
-    --sobre-acento: oklch(0.17 0.008 85);
-    --exito: oklch(0.8 0.13 140);
-    --exito-fondo: oklch(0.26 0.04 140);
-    --peligro: oklch(0.78 0.12 27);
-    --peligro-fondo: oklch(0.27 0.05 27);
-  }
-}
-
-@theme inline {
-  --color-fondo: var(--fondo);
-  --color-superficie: var(--superficie);
-  --color-borde: var(--borde);
-  --color-borde-control: var(--borde-control);
-  --color-texto: var(--texto);
-  --color-texto-secundario: var(--texto-secundario);
-  --color-acento: var(--acento);
-  --color-acento-hover: var(--acento-hover);
-  --color-sobre-acento: var(--sobre-acento);
-  --color-exito: var(--exito);
-  --color-exito-fondo: var(--exito-fondo);
-  --color-peligro: var(--peligro);
-  --color-peligro-fondo: var(--peligro-fondo);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  color-scheme: light;
 }

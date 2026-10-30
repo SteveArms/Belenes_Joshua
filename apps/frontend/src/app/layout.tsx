@@ -1,36 +1,35 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Títulos: serif de alto contraste, como en el diseño de Stitch.
+const playfair = Playfair_Display({
+  variable: "--font-playfair",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+// Cuerpo, menú y botones.
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
   title: "Belenes Joshua",
-  description: "Tienda en línea de adornos, árboles, luces y decoración navideña.",
+  description: "Pesebres tallados a mano y decoración navideña artesanal.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="es"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="flex min-h-full flex-col bg-fondo font-sans text-texto">
+    <html lang="es" className={`${playfair.variable} ${jakarta.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col bg-crema font-sans text-tinta">
         <a
           href="#contenido"
-          className="sr-only rounded-md bg-superficie px-4 py-2 focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-10"
+          className="sr-only rounded-sm bg-blanco px-4 py-2 font-semibold text-marino-oscuro focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50"
         >
           Saltar al contenido
         </a>
