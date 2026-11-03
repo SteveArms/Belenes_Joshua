@@ -6,13 +6,10 @@ from django.db.models.functions import Lower
 
 
 def normalizar_email(email):
-    """Devuelve el email sin espacios y en minúsculas para evitar duplicados por mayúsculas."""
     return (email or "").strip().lower()
 
 
 class UsuarioManager(BaseUserManager):
-    """Manager que usa el email (y no un username) como identificador."""
-
     use_in_migrations = True
 
     def _crear_usuario(self, email, password, **campos_extra):
@@ -38,13 +35,10 @@ class UsuarioManager(BaseUserManager):
         return self._crear_usuario(email, password, **campos_extra)
 
     def get_by_natural_key(self, email):
-        # El login no distingue mayúsculas en el email.
         return self.get(email__iexact=normalizar_email(email))
 
 
 class Usuario(AbstractUser):
-    """Usuario de la tienda. Inicia sesión con su email."""
-
     username = None
     email = models.EmailField(
         "email",
@@ -65,7 +59,6 @@ class Usuario(AbstractUser):
         verbose_name_plural = "usuarios"
         ordering = ["email"]
         constraints = [
-            # Refuerza en la base de datos que el email sea único sin importar mayúsculas.
             models.UniqueConstraint(
                 Lower("email"),
                 name="usuario_email_unico_sin_mayusculas",
@@ -82,8 +75,6 @@ class Usuario(AbstractUser):
 
 
 class Direccion(models.Model):
-    """Dirección de envío de un usuario. Solo una puede ser la principal."""
-
     usuario = models.ForeignKey(
         Usuario,
         on_delete=models.CASCADE,
@@ -103,7 +94,6 @@ class Direccion(models.Model):
         verbose_name_plural = "direcciones"
         ordering = ["-es_principal", "id"]
         constraints = [
-            # Un usuario solo puede tener una dirección principal.
             models.UniqueConstraint(
                 fields=["usuario"],
                 condition=models.Q(es_principal=True),

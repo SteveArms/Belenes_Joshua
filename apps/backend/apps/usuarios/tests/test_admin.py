@@ -32,7 +32,6 @@ class AdminUsuariosTests(TestCase):
                 "email": "Nuevo@Ejemplo.com",
                 "password1": "Navidad-2026!",
                 "password2": "Navidad-2026!",
-                # Formulario de gestión del inline de direcciones (vacío).
                 "direcciones-TOTAL_FORMS": "0",
                 "direcciones-INITIAL_FORMS": "0",
             },
