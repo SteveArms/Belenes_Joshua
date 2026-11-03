@@ -157,11 +157,15 @@ SIMPLE_JWT = {
 }
 
 # El refresh solo viaja a /api/usuarios/token/ (refresh y logout), no en cada petición.
+# "sesion" no lleva secretos: solo avisa al proxy de Next.js de que hay un refresh vigente,
+# porque el proxy nunca recibe la cookie de refresh y el access caduca a los 15 minutos.
 AUTH_COOKIES = {
     "ACCESS_NOMBRE": "access",
     "ACCESS_PATH": "/",
     "REFRESH_NOMBRE": "refresh",
     "REFRESH_PATH": "/api/usuarios/token/",
+    "SESION_NOMBRE": "sesion",
+    "SESION_PATH": "/",
     "HTTPONLY": True,
     "SAMESITE": "Lax",
     "SECURE": not DEBUG,
