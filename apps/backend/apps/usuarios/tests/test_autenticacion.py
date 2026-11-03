@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
@@ -79,6 +80,7 @@ class ServiciosAutenticacionTests(TestCase):
 
 class EndpointsAutenticacionTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.client = APIClient()
         self.usuario = Usuario.objects.create_user(
             email="ana@ejemplo.com", password=CLAVE, first_name="Ana"

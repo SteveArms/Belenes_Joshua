@@ -5,8 +5,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.usuarios import services
-from apps.usuarios.exceptions import SesionInvalida
+from apps.usuarios.exceptions import DemasiadosIntentos, SesionInvalida
 from apps.usuarios.serializers import LoginSerializer, UsuarioSerializer
+from apps.usuarios.throttles import LoginEmailThrottle, LoginIPThrottle
 
 
 def _refresh_de_la_cookie(request):
@@ -17,6 +18,10 @@ class LoginView(APIView):
     # Sin autenticación para que una cookie "access" caducada no bloquee el login.
     authentication_classes = ()
     permission_classes = (AllowAny,)
+    throttle_classes = (LoginIPThrottle, LoginEmailThrottle)
+
+    def throttled(self, request, wait):
+        raise DemasiadosIntentos(wait)
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)

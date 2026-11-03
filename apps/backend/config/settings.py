@@ -134,6 +134,13 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 20,
     "DEFAULT_AUTHENTICATION_CLASSES": ["apps.usuarios.authentication.CookieJWTAuthentication"],
     "EXCEPTION_HANDLER": "config.exceptions.manejar_excepcion",
+    "DEFAULT_THROTTLE_RATES": {
+        "login_ip": env("LOGIN_LIMITE_POR_IP", default="10/min"),
+        "login_email": env("LOGIN_LIMITE_POR_EMAIL", default="5/min"),
+    },
+    # Con 0 la IP sale de REMOTE_ADDR. Si se deja en None, DRF confía en X-Forwarded-For
+    # y cualquiera podría saltarse el límite por IP enviando ese header falso.
+    "NUM_PROXIES": env.int("NUM_PROXIES", default=0),
 }
 
 
