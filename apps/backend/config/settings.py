@@ -5,6 +5,7 @@ Todos los valores sensibles o dependientes del entorno se leen desde
 variables de entorno (archivo .env en apps/backend/). Ver .env.example.
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 import environ
@@ -37,6 +38,7 @@ DJANGO_APPS = [
 
 THIRD_PARTY_APPS = [
     "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",
     "corsheaders",
 ]
 
@@ -90,6 +92,10 @@ DATABASES = {
 }
 
 
+# Cambiarlo después de la primera migración exige rehacer la base de datos.
+AUTH_USER_MODEL = "usuarios.Usuario"
+
+
 # Validación de contraseñas
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -126,9 +132,51 @@ REST_FRAMEWORK = {
     + (["rest_framework.renderers.BrowsableAPIRenderer"] if DEBUG else []),
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
+    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.usuarios.authentication.CookieJWTAuthentication"],
+    "EXCEPTION_HANDLER": "config.exceptions.manejar_excepcion",
+    "DEFAULT_THROTTLE_RATES": {
+        "login_ip": env("LOGIN_LIMITE_POR_IP", default="10/min"),
+        "login_email": env("LOGIN_LIMITE_POR_EMAIL", default="5/min"),
+        "registro_ip": env("REGISTRO_LIMITE_POR_IP", default="10/hour"),
+        "cambiar_password": env("CAMBIAR_PASSWORD_LIMITE", default="5/min"),
+    },
+    # Con 0 la IP sale de REMOTE_ADDR. Si se deja en None, DRF confía en X-Forwarded-For
+    # y cualquiera podría saltarse el límite por IP enviando ese header falso.
+    "NUM_PROXIES": env.int("NUM_PROXIES", default=0),
+}
+
+
+# JWT (djangorestframework-simplejwt)
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=env.int("JWT_ACCESS_TOKEN_MINUTOS", default=15)),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=env.int("JWT_REFRESH_TOKEN_DIAS", default=7)),
+    "ROTATE_REFRESH_TOKENS": env.bool("JWT_ROTATE_REFRESH_TOKENS", default=True),
+    "BLACKLIST_AFTER_ROTATION": env.bool("JWT_BLACKLIST_AFTER_ROTATION", default=True),
+    "UPDATE_LAST_LOGIN": True,
+}
+
+# El refresh solo viaja a /api/usuarios/token/ (refresh y logout), no en cada petición.
+AUTH_COOKIES = {
+    "ACCESS_NOMBRE": "access",
+    "ACCESS_PATH": "/",
+    "REFRESH_NOMBRE": "refresh",
+    "REFRESH_PATH": "/api/usuarios/token/",
+    "HTTPONLY": True,
+    "SAMESITE": "Lax",
+    "SECURE": not DEBUG,
 }
 
 
 # CORS: solo los orígenes del frontend definidos en el entorno.
 
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
+CORS_ALLOW_CREDENTIALS = True
+
+
+# CSRF: la cookie csrftoken la lee el frontend y la reenvía en el header X-CSRFToken.
+
+CSRF_COOKIE_HTTPONLY = False
+CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SECURE = not DEBUG
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=CORS_ALLOWED_ORIGINS)
