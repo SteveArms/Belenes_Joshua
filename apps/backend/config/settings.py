@@ -90,6 +90,11 @@ DATABASES = {
 }
 
 
+# Usuario personalizado (login con email). Ver apps/usuarios/models.py.
+# Debe definirse antes de la primera migración: cambiarlo después exige rehacer la base.
+AUTH_USER_MODEL = "usuarios.Usuario"
+
+
 # Validación de contraseñas
 
 AUTH_PASSWORD_VALIDATORS = [
