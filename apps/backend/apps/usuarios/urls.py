@@ -9,6 +9,7 @@ router = SimpleRouter()
 router.register("direcciones", views.DireccionViewSet, basename="direccion")
 
 urlpatterns = [
+    path("csrf/", views.CSRFView.as_view(), name="csrf"),
     path("registro/", views.RegistroView.as_view(), name="registro"),
     path("login/", views.LoginView.as_view(), name="login"),
     path("token/refresh/", views.TokenRefreshView.as_view(), name="token_refresh"),

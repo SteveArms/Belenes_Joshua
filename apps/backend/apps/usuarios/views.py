@@ -1,10 +1,14 @@
 from django.conf import settings
+from django.middleware.csrf import get_token
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status, viewsets
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.usuarios import services
+from apps.usuarios.csrf import validar_csrf
 from apps.usuarios.exceptions import DemasiadosIntentos, SesionInvalida
 from apps.usuarios.serializers import (
     CambiarPasswordSerializer,
@@ -33,8 +37,24 @@ class _ConLimiteDeIntentos:
 
 class _SinSesion(APIView):
     # Sin autenticación para que una cookie "access" caducada no bloquee estas rutas.
+    # El CSRF se valida igual: login y registro crean sesión, y refresh y logout usan
+    # la cookie de refresh.
     authentication_classes = ()
     permission_classes = (AllowAny,)
+
+    def initial(self, request, *args, **kwargs):
+        validar_csrf(request)
+        super().initial(request, *args, **kwargs)
+
+
+@method_decorator(ensure_csrf_cookie, name="dispatch")
+class CSRFView(APIView):
+    authentication_classes = ()
+    permission_classes = (AllowAny,)
+
+    def get(self, request):
+        # También va en el JSON por si el frontend vive en otro dominio y no puede leer la cookie.
+        return Response({"csrftoken": get_token(request)})
 
 
 class LoginView(_ConLimiteDeIntentos, _SinSesion):

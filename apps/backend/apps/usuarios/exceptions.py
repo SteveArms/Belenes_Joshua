@@ -35,3 +35,9 @@ class DemasiadosIntentos(Throttled):
         else:
             detalle = f"Demasiados intentos. Vuelve a intentarlo en {max(1, round(wait))} segundos."
         super().__init__(wait=wait, detail=detalle)
+
+
+class CSRFInvalido(APIException):
+    status_code = status.HTTP_403_FORBIDDEN
+    default_code = "csrf_invalido"
+    default_detail = "Falta el token CSRF o no es válido. Pídelo en /api/usuarios/csrf/."

@@ -186,6 +186,8 @@ class EndpointsAutenticacionTests(TestCase):
         self.assertEqual(respuesta.cookies["refresh"]["path"], "/api/usuarios/token/")
         self.assertIn("access", respuesta.cookies)
         self.assertEqual(self.client.get(YO).status_code, 200)
+        jti_viejo = RefreshToken(refresh_viejo, verify=False)["jti"]
+        self.assertTrue(BlacklistedToken.objects.filter(token__jti=jti_viejo).exists())
 
     def test_refresh_reutilizado_es_rechazado_y_borra_las_cookies(self):
         refresh_viejo = self.login().cookies["refresh"].value
