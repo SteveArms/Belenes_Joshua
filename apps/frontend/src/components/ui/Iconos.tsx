@@ -102,3 +102,98 @@ export const IconoDestello = (p: PropsIcono) => (
     <path d="M12 2.5c.5 4.6 2.4 6.6 7 7-4.6.5-6.5 2.4-7 7-.5-4.6-2.4-6.5-7-7 4.6-.4 6.5-2.4 7-7Z" />
   </Icono>
 );
+
+export const IconoCorreo = (p: PropsIcono) => (
+  <Icono {...p}>
+    <rect x="3.5" y="5.5" width="17" height="13" rx="1.5" />
+    <path d="m4 7 8 6 8-6" />
+  </Icono>
+);
+
+export const IconoCandado = (p: PropsIcono) => (
+  <Icono {...p}>
+    <rect x="5" y="10.5" width="14" height="9.5" rx="1.5" />
+    <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+  </Icono>
+);
+
+export const IconoOjo = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+    <circle cx="12" cy="12" r="3" />
+  </Icono>
+);
+
+export const IconoOjoTachado = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M10.6 5.6A9.8 9.8 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.4 6.9C3.9 8.6 2.5 12 2.5 12S6 18.5 12 18.5a9.3 9.3 0 0 0 4.7-1.3" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    <path d="m4 4 16 16" />
+  </Icono>
+);
+
+export const IconoUsuarioMas = (p: PropsIcono) => (
+  <Icono {...p}>
+    <circle cx="10" cy="8.5" r="3.5" />
+    <path d="M3.5 19.5c1.1-3.2 3.5-5 6.5-5 1.6 0 3 .5 4.1 1.4" />
+    <path d="M18 14v6M15 17h6" />
+  </Icono>
+);
+
+export const IconoEmblema = (p: PropsIcono) => (
+  <Icono {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="m12 7.5 1.3 2.8 3 .3-2.3 2 .7 3-2.7-1.6-2.7 1.6.7-3-2.3-2 3-.3L12 7.5Z" />
+  </Icono>
+);
+
+export const IconoEscudo = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M12 3.5 5 6v5.5c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6l-7-2.5Z" />
+    <path d="m9 12 2 2 4-4" />
+  </Icono>
+);
+
+export const IconoInsignia = (p: PropsIcono) => (
+  <Icono {...p}>
+    <circle cx="12" cy="9.5" r="5.5" />
+    <path d="m8.5 13.8-1.5 6.7 5-2.5 5 2.5-1.5-6.7" />
+  </Icono>
+);
+
+export const IconoEtiqueta = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M4 4h7.5l8.5 8.5-7.5 7.5L4 11.5V4Z" />
+    <circle cx="8.5" cy="8.5" r="1.5" />
+  </Icono>
+);
+
+export const IconoCampana = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5Z" />
+    <path d="M10 20.5a2 2 0 0 0 4 0" />
+  </Icono>
+);
+
+export const IconoCamion = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M3 6.5h11v10H3zM14 10h3.5l3 3v3.5H14" />
+    <circle cx="7" cy="17.5" r="1.75" />
+    <circle cx="17" cy="17.5" r="1.75" />
+  </Icono>
+);
+
+export const IconoAlerta = (p: PropsIcono) => (
+  <Icono {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7.5v5" />
+    <path d="M12 16.25v.01" />
+  </Icono>
+);
+
+/** Indicador de carga: solo gira si el usuario no pidió reducir el movimiento. */
+export const IconoCargando = ({ className = "", ...p }: PropsIcono) => (
+  <Icono {...p} className={`motion-safe:animate-spin ${className}`}>
+    <path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5" />
+  </Icono>
+);

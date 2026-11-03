@@ -14,17 +14,32 @@ import { api, recordarTokenCsrf } from "./cliente";
 // En estas rutas un 401 no significa "sesión caducada", así que no se renueva ni se redirige.
 const SIN_SESION = { renovarSesion: false, redirigirAlLogin: false } as const;
 
+let csrfListo: Promise<void> | null = null;
+
 /** Pide la cookie csrftoken. Hay que llamarla antes del primer POST. */
-export async function obtenerCsrf() {
-  const { csrftoken } = await api.get<RespuestaCsrf>("usuarios/csrf/", SIN_SESION);
-  recordarTokenCsrf(csrftoken);
+export function obtenerCsrf() {
+  csrfListo = api
+    .get<RespuestaCsrf>("usuarios/csrf/", SIN_SESION)
+    .then(({ csrftoken }) => recordarTokenCsrf(csrftoken))
+    .catch((error) => {
+      csrfListo = null;
+      throw error;
+    });
+  return csrfListo;
 }
 
-export function login(datos: DatosLogin) {
+// Si se envía el formulario antes de que termine la carga inicial, espera al token.
+async function asegurarCsrf() {
+  await (csrfListo ?? obtenerCsrf());
+}
+
+export async function login(datos: DatosLogin) {
+  await asegurarCsrf();
   return api.post<Usuario>("usuarios/login/", datos, SIN_SESION);
 }
 
-export function registro(datos: DatosRegistro) {
+export async function registro(datos: DatosRegistro) {
+  await asegurarCsrf();
   return api.post<Usuario>("usuarios/registro/", datos, SIN_SESION);
 }
 
