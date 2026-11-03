@@ -6,9 +6,9 @@ import {
   IconoBuscar,
   IconoCorazon,
   IconoDestello,
-  IconoUsuario,
 } from "@/components/ui/Iconos";
 
+import { MenuCuenta } from "./MenuCuenta";
 import { MenuMovil, NavegacionEscritorio } from "./MenuPrincipal";
 
 // Textos de marketing del diseño. El umbral de envío gratis debería venir del backend.
@@ -90,15 +90,7 @@ export function Header({ cantidadCarrito = 0 }: PropsHeader) {
 
             <span aria-hidden className="mx-2 hidden h-6 w-px bg-linea sm:block" />
 
-            <Link
-              href="/login"
-              className="inline-flex min-h-10 items-center gap-3 rounded-lg text-sm font-semibold tracking-wide text-marino-oscuro uppercase"
-            >
-              <span className="inline-flex size-8 items-center justify-center rounded-lg bg-marino-oscuro text-blanco">
-                <IconoUsuario tamano={18} />
-              </span>
-              <span className="sr-only sm:not-sr-only">Mi cuenta</span>
-            </Link>
+            <MenuCuenta />
 
             <MenuMovil />
           </div>

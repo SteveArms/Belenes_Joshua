@@ -2,6 +2,8 @@
 export interface RespuestaError {
   error: string;
   detalle: string;
+  /** Solo en errores de validación ("datos_invalidos"): mensajes por campo. */
+  campos?: Record<string, string[]>;
 }
 
 /** GET /api/health/ */
