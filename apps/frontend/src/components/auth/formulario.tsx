@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 
 import { Button } from "@/components/ui/Button";
@@ -81,18 +81,29 @@ export function AlertaFormulario({ mensaje }: { mensaje: string | null }) {
   );
 }
 
-export function BotonEnviar({ enviando, children }: { enviando: boolean; children: ReactNode }) {
+interface PropsBotonEnviar {
+  enviando: boolean;
+  children: ReactNode;
+  tamano?: ComponentProps<typeof Button>["tamano"];
+  className?: string;
+}
+
+/** Botón de envío con indicador de carga. Ignora los clics mientras `enviando`. */
+export function BotonEnviar({ enviando, children, tamano = "lg", className = "w-full" }: PropsBotonEnviar) {
   return (
-    <Button
-      type="submit"
-      tamano="lg"
-      aria-disabled={enviando || undefined}
-      className="w-full"
-    >
+    <Button type="submit" tamano={tamano} aria-disabled={enviando || undefined} className={className}>
       {children}
       {enviando && <IconoCargando tamano={18} />}
     </Button>
   );
+}
+
+/** Evita el doble envío sin usar `disabled`, que quitaría el foco del botón. */
+export function alEnviarSinRepetir(enviando: boolean, enviar: (evento: FormEvent<HTMLFormElement>) => void) {
+  return (evento: FormEvent<HTMLFormElement>) => {
+    if (enviando) return evento.preventDefault();
+    return enviar(evento);
+  };
 }
 
 type PropsCampoPassword = Omit<ComponentProps<typeof Input>, "type" | "accesorio">;

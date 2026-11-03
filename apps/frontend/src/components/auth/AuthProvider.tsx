@@ -14,6 +14,8 @@ interface ValorAuth {
   login: (datos: DatosLogin) => Promise<Usuario>;
   registro: (datos: DatosRegistro) => Promise<Usuario>;
   logout: () => Promise<void>;
+  /** Sustituye los datos del usuario tras editar su perfil. */
+  actualizarUsuario: (usuario: Usuario) => void;
 }
 
 const ContextoAuth = createContext<ValorAuth | null>(null);
@@ -75,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const valor = useMemo(
-    () => ({ usuario, cargando, login, registro, logout }),
+    () => ({ usuario, cargando, login, registro, logout, actualizarUsuario: setUsuario }),
     [usuario, cargando, login, registro, logout],
   );
 

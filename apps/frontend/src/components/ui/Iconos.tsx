@@ -197,3 +197,65 @@ export const IconoCargando = ({ className = "", ...p }: PropsIcono) => (
     <path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5" />
   </Icono>
 );
+
+export const IconoCheckCirculo = (p: PropsIcono) => (
+  <Icono {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m8.5 12.5 2.5 2.5 4.5-5" />
+  </Icono>
+);
+
+export const IconoLapiz = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" />
+    <path d="m13.5 6.5 4 4" />
+  </Icono>
+);
+
+export const IconoPapelera = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1 1 0 0 0 1 1h7.4a1 1 0 0 0 1-1l.8-12" />
+    <path d="M10 11v5M14 11v5" />
+  </Icono>
+);
+
+export const IconoCasa = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M4 10.5 12 4l8 6.5V20H4v-9.5Z" />
+    <path d="M10 20v-5.5h4V20" />
+  </Icono>
+);
+
+export const IconoMas = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M12 5v14M5 12h14" />
+  </Icono>
+);
+
+export const IconoPaquete = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5v-9Z" />
+    <path d="m4 7.5 8 3.5 8-3.5M12 11v9" />
+  </Icono>
+);
+
+export const IconoPin = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M12 20.5s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0c0 4.9-6.5 10.5-6.5 10.5Z" />
+    <circle cx="12" cy="10" r="2.5" />
+  </Icono>
+);
+
+export const IconoTelefono = (p: PropsIcono) => (
+  <Icono {...p}>
+    <rect x="7" y="3" width="10" height="18" rx="2" />
+    <path d="M11 18h2" />
+  </Icono>
+);
+
+export const IconoHoja = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14Z" />
+    <path d="M5 19 13 11" />
+  </Icono>
+);

@@ -13,6 +13,7 @@ import { esquemaLogin, type DatosFormularioLogin } from "@/lib/validacion/usuari
 import { useAuth } from "./AuthProvider";
 import {
   AlertaFormulario,
+  alEnviarSinRepetir,
   aplicarErroresApi,
   BotonEnviar,
   CampoPassword,
@@ -49,10 +50,7 @@ export function FormularioLogin() {
   return (
     <form
       noValidate
-      onSubmit={(evento) => {
-        if (isSubmitting) return evento.preventDefault();
-        return handleSubmit(enviar)(evento);
-      }}
+      onSubmit={alEnviarSinRepetir(isSubmitting, handleSubmit(enviar))}
       className="flex flex-col gap-5"
     >
       <Input
