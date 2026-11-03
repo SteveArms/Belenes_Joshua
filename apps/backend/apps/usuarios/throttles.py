@@ -3,11 +3,17 @@ from rest_framework.throttling import SimpleRateThrottle
 from apps.usuarios.models import normalizar_email
 
 
-class LoginIPThrottle(SimpleRateThrottle):
-    scope = "login_ip"
-
+class _PorIPThrottle(SimpleRateThrottle):
     def get_cache_key(self, request, view):
         return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
+
+
+class LoginIPThrottle(_PorIPThrottle):
+    scope = "login_ip"
+
+
+class RegistroIPThrottle(_PorIPThrottle):
+    scope = "registro_ip"
 
 
 class LoginEmailThrottle(SimpleRateThrottle):
@@ -20,3 +26,12 @@ class LoginEmailThrottle(SimpleRateThrottle):
         if not isinstance(email, str) or not email.strip():
             return None
         return self.cache_format % {"scope": self.scope, "ident": normalizar_email(email)}
+
+
+class CambiarPasswordThrottle(SimpleRateThrottle):
+    """Frena a quien tenga una sesión robada e intente adivinar la contraseña actual."""
+
+    scope = "cambiar_password"
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {"scope": self.scope, "ident": request.user.pk}

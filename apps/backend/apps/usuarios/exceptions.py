@@ -1,5 +1,5 @@
 from rest_framework import status
-from rest_framework.exceptions import APIException, Throttled
+from rest_framework.exceptions import APIException, NotFound, Throttled
 
 
 class CredencialesInvalidas(APIException):
@@ -15,13 +15,23 @@ class SesionInvalida(APIException):
     default_detail = "La sesión expiró o no es válida. Inicia sesión de nuevo."
 
 
+class PasswordActualIncorrecta(APIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_code = "password_actual_incorrecta"
+    default_detail = "La contraseña actual no es correcta."
+
+
+class DireccionNoEncontrada(NotFound):
+    default_code = "direccion_no_encontrada"
+    default_detail = "La dirección no existe."
+
+
 class DemasiadosIntentos(Throttled):
     default_code = "demasiados_intentos"
 
     def __init__(self, wait=None):
-        segundos = max(1, round(wait)) if wait is not None else None
-        detalle = "Demasiados intentos de inicio de sesión. "
-        detalle += (
-            f"Vuelve a intentarlo en {segundos} segundos." if segundos else "Vuelve a intentarlo más tarde."
-        )
+        if wait is None:
+            detalle = "Demasiados intentos. Vuelve a intentarlo más tarde."
+        else:
+            detalle = f"Demasiados intentos. Vuelve a intentarlo en {max(1, round(wait))} segundos."
         super().__init__(wait=wait, detail=detalle)

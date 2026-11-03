@@ -1,5 +1,7 @@
 """Formatea los errores de la API como {"error", "detalle"} (AGENTS.md §5)."""
 
+from django.core.exceptions import PermissionDenied
+from django.http import Http404
 from rest_framework.views import exception_handler
 
 CODIGOS = {
@@ -39,7 +41,13 @@ def manejar_excepcion(exc, context):
     if respuesta is None:
         return None
 
-    codigo_drf = getattr(exc, "default_code", "error")
+    # DRF convierte estas excepciones de Django, pero `exc` sigue siendo la original.
+    if isinstance(exc, Http404):
+        codigo_drf = "not_found"
+    elif isinstance(exc, PermissionDenied):
+        codigo_drf = "permission_denied"
+    else:
+        codigo_drf = getattr(exc, "default_code", "error")
     codigo = CODIGOS.get(codigo_drf, codigo_drf)
     cuerpo = {"error": codigo}
 

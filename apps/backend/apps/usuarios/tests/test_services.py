@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-from apps.usuarios.models import Direccion
+from apps.usuarios.exceptions import DireccionNoEncontrada
 from apps.usuarios.services import marcar_direccion_principal
 from apps.usuarios.tests.test_models import crear_direccion
 
@@ -49,7 +49,7 @@ class MarcarDireccionPrincipalTests(TestCase):
     def test_rechaza_direccion_de_otro_usuario(self):
         otro = Usuario.objects.create_user(email="luis@ejemplo.com", password="clave-segura-1")
         de_otro = crear_direccion(otro)
-        with self.assertRaises(Direccion.DoesNotExist):
+        with self.assertRaises(DireccionNoEncontrada):
             marcar_direccion_principal(self.usuario.pk, de_otro.pk)
         de_otro.refresh_from_db()
         self.assertFalse(de_otro.es_principal)

@@ -1,27 +1,44 @@
 from django.conf import settings
-from rest_framework import status
+from rest_framework import status, viewsets
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.usuarios import services
 from apps.usuarios.exceptions import DemasiadosIntentos, SesionInvalida
-from apps.usuarios.serializers import LoginSerializer, UsuarioSerializer
-from apps.usuarios.throttles import LoginEmailThrottle, LoginIPThrottle
+from apps.usuarios.serializers import (
+    CambiarPasswordSerializer,
+    DireccionSerializer,
+    LoginSerializer,
+    PerfilSerializer,
+    RegistroSerializer,
+    UsuarioSerializer,
+)
+from apps.usuarios.throttles import (
+    CambiarPasswordThrottle,
+    LoginEmailThrottle,
+    LoginIPThrottle,
+    RegistroIPThrottle,
+)
 
 
 def _refresh_de_la_cookie(request):
     return request.COOKIES.get(settings.AUTH_COOKIES["REFRESH_NOMBRE"])
 
 
-class LoginView(APIView):
-    # Sin autenticación para que una cookie "access" caducada no bloquee el login.
-    authentication_classes = ()
-    permission_classes = (AllowAny,)
-    throttle_classes = (LoginIPThrottle, LoginEmailThrottle)
-
+class _ConLimiteDeIntentos:
     def throttled(self, request, wait):
         raise DemasiadosIntentos(wait)
+
+
+class _SinSesion(APIView):
+    # Sin autenticación para que una cookie "access" caducada no bloquee estas rutas.
+    authentication_classes = ()
+    permission_classes = (AllowAny,)
+
+
+class LoginView(_ConLimiteDeIntentos, _SinSesion):
+    throttle_classes = (LoginIPThrottle, LoginEmailThrottle)
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
@@ -32,10 +49,19 @@ class LoginView(APIView):
         return services.establecer_cookies_auth(respuesta, tokens)
 
 
-class TokenRefreshView(APIView):
-    authentication_classes = ()
-    permission_classes = (AllowAny,)
+class RegistroView(_ConLimiteDeIntentos, _SinSesion):
+    throttle_classes = (RegistroIPThrottle,)
 
+    def post(self, request):
+        serializer = RegistroSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        usuario = services.registrar_usuario(**serializer.validated_data)
+        tokens = services.generar_tokens(usuario)
+        respuesta = Response(UsuarioSerializer(usuario).data, status=status.HTTP_201_CREATED)
+        return services.establecer_cookies_auth(respuesta, tokens)
+
+
+class TokenRefreshView(_SinSesion):
     def post(self, request):
         try:
             tokens = services.rotar_tokens(_refresh_de_la_cookie(request))
@@ -49,10 +75,7 @@ class TokenRefreshView(APIView):
         return services.establecer_cookies_auth(respuesta, tokens)
 
 
-class LogoutView(APIView):
-    authentication_classes = ()
-    permission_classes = (AllowAny,)
-
+class LogoutView(_SinSesion):
     def post(self, request):
         services.revocar_refresh(_refresh_de_la_cookie(request))
         respuesta = Response(status=status.HTTP_204_NO_CONTENT)
@@ -64,3 +87,50 @@ class YoView(APIView):
 
     def get(self, request):
         return Response(UsuarioSerializer(request.user).data)
+
+
+class PerfilView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        return Response(PerfilSerializer(request.user).data)
+
+    def patch(self, request):
+        serializer = PerfilSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        usuario = services.actualizar_perfil(request.user, serializer.validated_data)
+        return Response(PerfilSerializer(usuario).data)
+
+
+class CambiarPasswordView(_ConLimiteDeIntentos, APIView):
+    permission_classes = (IsAuthenticated,)
+    throttle_classes = (CambiarPasswordThrottle,)
+
+    def post(self, request):
+        serializer = CambiarPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        tokens = services.cambiar_password(request.user, **serializer.validated_data)
+        respuesta = Response(status=status.HTTP_204_NO_CONTENT)
+        return services.establecer_cookies_auth(respuesta, tokens)
+
+
+class DireccionViewSet(viewsets.ModelViewSet):
+    serializer_class = DireccionSerializer
+    permission_classes = (IsAuthenticated,)
+    pagination_class = None
+
+    def get_queryset(self):
+        return services.listar_direcciones(self.request.user.pk)
+
+    def perform_create(self, serializer):
+        serializer.instance = services.crear_direccion(
+            self.request.user.pk, serializer.validated_data
+        )
+
+    def perform_update(self, serializer):
+        serializer.instance = services.actualizar_direccion(
+            self.request.user.pk, serializer.instance.pk, serializer.validated_data
+        )
+
+    def perform_destroy(self, instance):
+        services.eliminar_direccion(self.request.user.pk, instance.pk)
