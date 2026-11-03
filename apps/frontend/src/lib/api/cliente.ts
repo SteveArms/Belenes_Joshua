@@ -3,10 +3,15 @@ import type { RespuestaError } from "@/types/api";
 /**
  * Cliente HTTP centralizado para la API de Django.
  * Todos los accesos al backend deben pasar por aquí, nunca con `fetch` suelto en componentes.
+ *
+ * La sesión vive en cookies httpOnly que pone el backend: este archivo nunca ve ni guarda tokens.
  */
 
 // Next.js sustituye esta referencia en tiempo de build; debe leerse de forma literal.
 const URL_BASE = process.env.NEXT_PUBLIC_API_URL;
+
+const RUTA_REFRESH = "usuarios/token/refresh/";
+const METODOS_SEGUROS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /** Error lanzado por el cliente con el formato { error, detalle } de la API. */
 export class ErrorApi extends Error {
@@ -17,10 +22,19 @@ export class ErrorApi extends Error {
     readonly detalle: string,
     /** Código HTTP; 0 si la petición ni siquiera llegó al servidor. */
     readonly estadoHttp: number,
+    /** Mensajes por campo en los errores de validación. */
+    readonly campos: Record<string, string[]> = {},
   ) {
     super(detalle);
     this.name = "ErrorApi";
   }
+}
+
+export interface OpcionesSolicitud extends RequestInit {
+  /** Ante un 401, renueva la sesión una vez y repite la petición. Por defecto, sí. */
+  renovarSesion?: boolean;
+  /** Si la sesión no se puede renovar, manda a /login. Por defecto, sí. */
+  redirigirAlLogin?: boolean;
 }
 
 function construirUrl(ruta: string): string {
@@ -53,32 +67,112 @@ async function leerJson(respuesta: Response): Promise<unknown> {
   }
 }
 
-/**
- * Hace una petición a la API y devuelve el cuerpo JSON tipado.
- * Lanza `ErrorApi` si la red falla o el servidor responde con un código no 2xx.
- */
-export async function solicitar<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
+
+// Respaldo por si el frontend vive en otro dominio y no puede leer la cookie csrftoken.
+// No es un token de sesión: sin las cookies httpOnly no sirve para nada.
+let csrfRecibido: string | null = null;
+
+export function recordarTokenCsrf(token: string) {
+  csrfRecibido = token;
+}
+
+function leerCookie(nombre: string): string | null {
+  if (typeof document === "undefined") return null;
+  const par = document.cookie.split("; ").find((cookie) => cookie.startsWith(`${nombre}=`));
+  return par ? decodeURIComponent(par.slice(nombre.length + 1)) : null;
+}
+
+function tokenCsrf(): string | null {
+  return leerCookie("csrftoken") ?? csrfRecibido;
+}
+
+
+async function enviar(ruta: string, opciones: RequestInit): Promise<Response> {
+  const metodo = (opciones.method ?? "GET").toUpperCase();
   const cabeceras = new Headers(opciones.headers);
   if (!cabeceras.has("Accept")) cabeceras.set("Accept", "application/json");
   if (opciones.body !== undefined && !cabeceras.has("Content-Type")) {
     cabeceras.set("Content-Type", "application/json");
   }
+  if (!METODOS_SEGUROS.has(metodo)) {
+    const csrf = tokenCsrf();
+    if (csrf) cabeceras.set("X-CSRFToken", csrf);
+  }
 
-  let respuesta: Response;
   try {
-    respuesta = await fetch(construirUrl(ruta), { ...opciones, headers: cabeceras });
+    return await fetch(construirUrl(ruta), {
+      ...opciones,
+      method: metodo,
+      headers: cabeceras,
+      credentials: "include",
+    });
   } catch (error) {
     // Errores propios (configuración) y cancelaciones se propagan tal cual.
     if (error instanceof ErrorApi) throw error;
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new ErrorApi("sin_conexion", "No se pudo contactar con el servidor.", 0);
   }
+}
+
+// Varias peticiones pueden recibir 401 a la vez: todas esperan la misma renovación,
+// porque el backend invalida el refresh en cuanto se usa una vez.
+let renovacionEnCurso: Promise<boolean> | null = null;
+
+function renovarSesion(): Promise<boolean> {
+  renovacionEnCurso ??= enviar(RUTA_REFRESH, { method: "POST" })
+    .then((respuesta) => respuesta.ok)
+    .catch(() => false)
+    .finally(() => {
+      renovacionEnCurso = null;
+    });
+  return renovacionEnCurso;
+}
+
+type ManejadorSesionExpirada = (rutaLogin: string) => void;
+
+// Lo registra AuthProvider para limpiar el usuario y navegar con el router de Next.js.
+let manejadorSesionExpirada: ManejadorSesionExpirada | null = null;
+
+export function alExpirarSesion(manejador: ManejadorSesionExpirada | null) {
+  manejadorSesionExpirada = manejador;
+}
+
+function irAlLogin() {
+  if (typeof window === "undefined") return;
+  const { pathname, search } = window.location;
+  if (pathname === "/login") return;
+  const rutaLogin = `/login?siguiente=${encodeURIComponent(`${pathname}${search}`)}`;
+  if (manejadorSesionExpirada) {
+    manejadorSesionExpirada(rutaLogin);
+  } else {
+    // Fuera de AuthProvider no hay router: se recarga la página.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = rutaLogin;
+  }
+}
+
+/**
+ * Hace una petición a la API y devuelve el cuerpo JSON tipado.
+ * Lanza `ErrorApi` si la red falla o el servidor responde con un código no 2xx.
+ */
+export async function solicitar<T>(ruta: string, opciones: OpcionesSolicitud = {}): Promise<T> {
+  const { renovarSesion: debeRenovar = true, redirigirAlLogin = true, ...init } = opciones;
+
+  let respuesta = await enviar(ruta, init);
+
+  if (respuesta.status === 401 && debeRenovar) {
+    if (await renovarSesion()) {
+      respuesta = await enviar(ruta, init);
+    } else if (redirigirAlLogin) {
+      irAlLogin();
+    }
+  }
 
   const cuerpo = await leerJson(respuesta);
 
   if (!respuesta.ok) {
     if (esRespuestaError(cuerpo)) {
-      throw new ErrorApi(cuerpo.error, cuerpo.detalle, respuesta.status);
+      throw new ErrorApi(cuerpo.error, cuerpo.detalle, respuesta.status, cuerpo.campos);
     }
     throw new ErrorApi(
       "error_http",
@@ -90,7 +184,7 @@ export async function solicitar<T>(ruta: string, opciones: RequestInit = {}): Pr
   return cuerpo as T;
 }
 
-type OpcionesSinCuerpo = Omit<RequestInit, "method" | "body">;
+type OpcionesSinCuerpo = Omit<OpcionesSolicitud, "method" | "body">;
 
 export const api = {
   get: <T>(ruta: string, opciones?: OpcionesSinCuerpo) =>

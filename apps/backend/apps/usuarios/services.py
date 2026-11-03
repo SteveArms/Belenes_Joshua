@@ -167,6 +167,11 @@ def establecer_cookies_auth(response, tokens):
         tokens["refresh"],
         **_opciones_cookie(opciones["REFRESH_PATH"], jwt_settings.REFRESH_TOKEN_LIFETIME),
     )
+    response.set_cookie(
+        opciones["SESION_NOMBRE"],
+        "1",
+        **_opciones_cookie(opciones["SESION_PATH"], jwt_settings.REFRESH_TOKEN_LIFETIME),
+    )
     return response
 
 
@@ -178,6 +183,9 @@ def eliminar_cookies_auth(response):
     )
     response.delete_cookie(
         opciones["REFRESH_NOMBRE"], path=opciones["REFRESH_PATH"], samesite=opciones["SAMESITE"]
+    )
+    response.delete_cookie(
+        opciones["SESION_NOMBRE"], path=opciones["SESION_PATH"], samesite=opciones["SAMESITE"]
     )
     return response
 

@@ -109,11 +109,19 @@ class EndpointsAutenticacionTests(TestCase):
         self.assertEqual(refresh["max-age"], 7 * 24 * 60 * 60)
         self.assertEqual(access["secure"], "")
 
+        sesion = respuesta.cookies["sesion"]
+        self.assertEqual(sesion.value, "1")
+        self.assertTrue(sesion["httponly"])
+        self.assertEqual(sesion["path"], "/")
+        self.assertEqual(sesion["max-age"], 7 * 24 * 60 * 60)
+
     @override_settings(AUTH_COOKIES={
         "ACCESS_NOMBRE": "access",
         "ACCESS_PATH": "/",
         "REFRESH_NOMBRE": "refresh",
         "REFRESH_PATH": "/api/usuarios/token/",
+        "SESION_NOMBRE": "sesion",
+        "SESION_PATH": "/",
         "HTTPONLY": True,
         "SAMESITE": "Lax",
         "SECURE": True,
@@ -200,6 +208,7 @@ class EndpointsAutenticacionTests(TestCase):
         self.assertEqual(respuesta.json()["error"], "sesion_invalida")
         self.assertEqual(respuesta.cookies["access"].value, "")
         self.assertEqual(respuesta.cookies["refresh"].value, "")
+        self.assertEqual(respuesta.cookies["sesion"].value, "")
 
     def test_refresh_sin_cookie_devuelve_401(self):
         respuesta = self.client.post(REFRESH)
@@ -214,6 +223,7 @@ class EndpointsAutenticacionTests(TestCase):
         self.assertEqual(respuesta.status_code, 204)
         self.assertEqual(respuesta.cookies["access"].value, "")
         self.assertEqual(respuesta.cookies["refresh"].value, "")
+        self.assertEqual(respuesta.cookies["sesion"].value, "")
         self.assertEqual(respuesta.cookies["refresh"]["path"], "/api/usuarios/token/")
         self.assertEqual(self.client.get(YO).status_code, 401)
 
