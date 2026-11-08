@@ -83,6 +83,7 @@ Estas reglas son la razón de ser de la arquitectura. No las rompas.
    ```
 4. **Las vistas son delgadas.** La lógica de negocio vive en `services.py`, no en vistas ni serializers.
 5. **Relaciones entre módulos:** evita `ForeignKey` cruzados entre apps cuando sea posible; prefiere guardar el ID y resolverlo vía el servicio del otro módulo. Si un FK cruzado es inevitable, documéntalo en el PR.
+   - **Caso del usuario:** aunque `AUTH_USER_MODEL = "usuarios.Usuario"`, los demás módulos (carrito, facturación…) **no** usan `ForeignKey(settings.AUTH_USER_MODEL)`. Guardan `usuario_id = models.PositiveBigIntegerField(db_index=True)`, lo toman de `request.user.pk` en la vista y, si necesitan sus datos, llaman a `apps.usuarios.services.obtener_usuario_por_id` u `obtener_direccion`, que devuelven dataclasses en vez de instancias del ORM.
 6. **Una app no escribe en las tablas de otra.** Si `facturacion` necesita descontar stock, llama a `inventario.services`, nunca hace `UPDATE` directo.
 7. Diseña cada módulo pensando en que **podría extraerse a un microservicio** en el futuro.
 
