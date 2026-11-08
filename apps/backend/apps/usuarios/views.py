@@ -7,7 +7,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.usuarios import services
+from apps.usuarios import cookies, services
 from apps.usuarios.csrf import validar_csrf
 from apps.usuarios.exceptions import DemasiadosIntentos, SesionInvalida
 from apps.usuarios.serializers import (
@@ -66,7 +66,7 @@ class LoginView(_ConLimiteDeIntentos, _SinSesion):
         usuario = services.autenticar_usuario(request=request, **serializer.validated_data)
         tokens = services.generar_tokens(usuario)
         respuesta = Response(UsuarioSerializer(usuario).data)
-        return services.establecer_cookies_auth(respuesta, tokens)
+        return cookies.establecer(respuesta, tokens)
 
 
 class RegistroView(_ConLimiteDeIntentos, _SinSesion):
@@ -78,7 +78,7 @@ class RegistroView(_ConLimiteDeIntentos, _SinSesion):
         usuario = services.registrar_usuario(**serializer.validated_data)
         tokens = services.generar_tokens(usuario)
         respuesta = Response(UsuarioSerializer(usuario).data, status=status.HTTP_201_CREATED)
-        return services.establecer_cookies_auth(respuesta, tokens)
+        return cookies.establecer(respuesta, tokens)
 
 
 class TokenRefreshView(_SinSesion):
@@ -90,16 +90,16 @@ class TokenRefreshView(_SinSesion):
                 {"error": error.default_code, "detalle": str(error.detail)},
                 status=error.status_code,
             )
-            return services.eliminar_cookies_auth(respuesta)
+            return cookies.eliminar(respuesta)
         respuesta = Response(status=status.HTTP_204_NO_CONTENT)
-        return services.establecer_cookies_auth(respuesta, tokens)
+        return cookies.establecer(respuesta, tokens)
 
 
 class LogoutView(_SinSesion):
     def post(self, request):
         services.revocar_refresh(_refresh_de_la_cookie(request))
         respuesta = Response(status=status.HTTP_204_NO_CONTENT)
-        return services.eliminar_cookies_auth(respuesta)
+        return cookies.eliminar(respuesta)
 
 
 class YoView(APIView):
@@ -131,7 +131,7 @@ class CambiarPasswordView(_ConLimiteDeIntentos, APIView):
         serializer.is_valid(raise_exception=True)
         tokens = services.cambiar_password(request.user, **serializer.validated_data)
         respuesta = Response(status=status.HTTP_204_NO_CONTENT)
-        return services.establecer_cookies_auth(respuesta, tokens)
+        return cookies.establecer(respuesta, tokens)
 
 
 class DireccionViewSet(viewsets.ModelViewSet):
