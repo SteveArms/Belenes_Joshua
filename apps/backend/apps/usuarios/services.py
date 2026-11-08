@@ -7,7 +7,6 @@ definidas aquí, nunca importando sus modelos directamente.
 
 from dataclasses import dataclass
 
-from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
@@ -142,52 +141,6 @@ def revocar_todos_los_refresh(usuario_id):
     BlacklistedToken.objects.bulk_create(
         [BlacklistedToken(token=token) for token in pendientes], ignore_conflicts=True
     )
-
-
-def _opciones_cookie(path, duracion):
-    opciones = settings.AUTH_COOKIES
-    return {
-        "max_age": int(duracion.total_seconds()),
-        "path": path,
-        "httponly": opciones["HTTPONLY"],
-        "samesite": opciones["SAMESITE"],
-        "secure": opciones["SECURE"],
-    }
-
-
-def establecer_cookies_auth(response, tokens):
-    opciones = settings.AUTH_COOKIES
-    response.set_cookie(
-        opciones["ACCESS_NOMBRE"],
-        tokens["access"],
-        **_opciones_cookie(opciones["ACCESS_PATH"], jwt_settings.ACCESS_TOKEN_LIFETIME),
-    )
-    response.set_cookie(
-        opciones["REFRESH_NOMBRE"],
-        tokens["refresh"],
-        **_opciones_cookie(opciones["REFRESH_PATH"], jwt_settings.REFRESH_TOKEN_LIFETIME),
-    )
-    response.set_cookie(
-        opciones["SESION_NOMBRE"],
-        "1",
-        **_opciones_cookie(opciones["SESION_PATH"], jwt_settings.REFRESH_TOKEN_LIFETIME),
-    )
-    return response
-
-
-def eliminar_cookies_auth(response):
-    # El navegador solo borra la cookie si el path coincide con el de su creación.
-    opciones = settings.AUTH_COOKIES
-    response.delete_cookie(
-        opciones["ACCESS_NOMBRE"], path=opciones["ACCESS_PATH"], samesite=opciones["SAMESITE"]
-    )
-    response.delete_cookie(
-        opciones["REFRESH_NOMBRE"], path=opciones["REFRESH_PATH"], samesite=opciones["SAMESITE"]
-    )
-    response.delete_cookie(
-        opciones["SESION_NOMBRE"], path=opciones["SESION_PATH"], samesite=opciones["SAMESITE"]
-    )
-    return response
 
 
 # Registro, perfil y contraseña
