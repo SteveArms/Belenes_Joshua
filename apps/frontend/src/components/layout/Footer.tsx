@@ -4,37 +4,36 @@ import { Badge } from "@/components/ui/Badge";
 import { Container } from "@/components/ui/Container";
 import { IconoSello } from "@/components/ui/Iconos";
 
-import { FormularioBoletin } from "./FormularioBoletin";
-
 const COLUMNAS = [
   {
     titulo: "Colecciones",
+    columnas: "lg:col-span-3",
     enlaces: [
       { href: "/", etiqueta: "Inicio" },
       { href: "/catalogo", etiqueta: "Catálogo completo" },
-      { href: "/catalogo/nacimientos", etiqueta: "Nacimientos exclusivos" },
-      { href: "/catalogo/arboles", etiqueta: "Árboles & decoración" },
-      { href: "/guia-de-cuidado", etiqueta: "Guía de cuidado" },
+      { href: "/carrito", etiqueta: "Mi carrito" },
+      { href: "/catalogo", etiqueta: "Comprar ahora" },
+      { href: "/perfil", etiqueta: "Mi cuenta" },
     ],
   },
   {
     titulo: "Atención al cliente",
+    columnas: "lg:col-span-3",
     enlaces: [
-      { href: "/preguntas-frecuentes", etiqueta: "Preguntas frecuentes" },
-      { href: "/envios-y-devoluciones", etiqueta: "Envíos & devoluciones" },
-      { href: "/garantia", etiqueta: "Garantía de piezas" },
       { href: "/nosotros", etiqueta: "Sobre el taller" },
       { href: "/contacto", etiqueta: "Contacto directo" },
+      { href: "/login", etiqueta: "Acceso clientes" },
+      { href: "/perfil#pedidos", etiqueta: "Seguimiento de órdenes" },
+      { href: "/soporte", etiqueta: "Soporte" },
     ],
   },
 ];
 
-const METODOS_PAGO = ["Visa", "Mastercard", "PSE", "Mercado Pago"];
+const METODOS_PAGO = ["Yape", "Plin", "BCP", "BBVA", "Visa"];
 
 const LEGALES = [
   { href: "/privacidad", etiqueta: "Privacidad" },
   { href: "/terminos", etiqueta: "Términos & condiciones" },
-  { href: "/taller-de-restauracion", etiqueta: "Taller de restauración" },
 ];
 
 const claseTituloColumna = "font-serif text-lg leading-snug font-bold text-dorado-suave uppercase";
@@ -43,27 +42,27 @@ const claseEnlace = "text-sm text-crema transition-colors duration-150 hover:tex
 export function Footer() {
   return (
     <footer className="bg-marino-oscuro text-bruma">
-      <Container className="grid gap-10 pt-12 pb-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
-        <div className="sm:col-span-2 lg:col-span-4">
+      <Container className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+        <div className="sm:col-span-2 lg:col-span-6">
           <Link href="/" className="inline-block font-serif text-2xl font-bold text-crema">
             Belenes Joshua
           </Link>
           <p className="mt-4 max-w-md text-base leading-relaxed text-pretty">
-            Preservando la tradición del pesebre y la Navidad con devoción artesanal, maderas nobles
-            y diseño sacro contemporáneo de calidad generacional.
+            Casitas y decoraciones hechas a mano para que armes el nacimiento de tus sueños
+            y des vida a tu propia villa navideña, Navidad tras Navidad.    
           </p>
           <p className="mt-6 flex items-center gap-2 text-xs font-bold tracking-wider text-dorado-suave uppercase">
             <IconoSello tamano={18} className="shrink-0" />
-            Certificado de autenticidad artesanal
+            Productos artesanales hechos a mano
           </p>
         </div>
 
         {COLUMNAS.map((columna) => (
-          <nav key={columna.titulo} aria-label={columna.titulo} className="lg:col-span-2">
+          <nav key={columna.titulo} aria-label={columna.titulo} className={columna.columnas}>
             <h2 className={claseTituloColumna}>{columna.titulo}</h2>
             <ul className="mt-4 flex flex-col gap-2.5">
               {columna.enlaces.map((enlace) => (
-                <li key={enlace.href}>
+                <li key={enlace.etiqueta}>
                   <Link href={enlace.href} className={claseEnlace}>
                     {enlace.etiqueta}
                   </Link>
@@ -72,49 +71,38 @@ export function Footer() {
             </ul>
           </nav>
         ))}
-
-        <div className="sm:col-span-2 lg:col-span-4">
-          <h2 className={claseTituloColumna}>Tradición en tu hogar</h2>
-          <p className="mt-4 text-sm leading-relaxed text-pretty">
-            Suscríbete para recibir anuncios de nuevas creaciones limitadas, relatos de imaginería y
-            acceso anticipado de temporada.
-          </p>
-          <div className="mt-5">
-            <FormularioBoletin />
-          </div>
-          <h3 className="mt-6 text-xs font-semibold tracking-wider uppercase">
-            Pagos seguros &amp; métodos autorizados
-          </h3>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {METODOS_PAGO.map((metodo) => (
-              <li key={metodo}>
-                <Badge variante="marino" className="px-3 py-2">
-                  {metodo}
-                </Badge>
-              </li>
-            ))}
-          </ul>
-        </div>
       </Container>
 
       <Container>
-        <div className="flex flex-col gap-4 border-t border-marino py-6 text-sm md:flex-row md:items-center md:justify-between">
-          <p className="text-pretty">
-            © 2026 Belenes Joshua. Todos los derechos reservados. Arte sacro y decoración navideña
-            artesanal.
-          </p>
-          <ul className="flex flex-wrap gap-x-6 gap-y-2">
-            {LEGALES.map((enlace) => (
-              <li key={enlace.href}>
-                <Link
-                  href={enlace.href}
-                  className="transition-colors duration-150 hover:text-dorado-claro"
-                >
-                  {enlace.etiqueta}
-                </Link>
-              </li>
-            ))}
-          </ul>
+        <div className="flex flex-col gap-6 border-t border-marino py-6 text-sm lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+            <p>© 2026 Belenes Joshua. Todos los derechos reservados.</p>
+            <ul className="flex flex-wrap gap-x-6 gap-y-2">
+              {LEGALES.map((enlace) => (
+                <li key={enlace.href}>
+                  <Link
+                    href={enlace.href}
+                    className="transition-colors duration-150 hover:text-dorado-claro"
+                  >
+                    {enlace.etiqueta}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-xs font-semibold tracking-wider uppercase">Pagos seguros</h2>
+            <ul className="flex flex-wrap gap-1.5">
+              {METODOS_PAGO.map((metodo) => (
+                <li key={metodo}>
+                  <Badge variante="marino" className="px-2.5 py-1.5">
+                    {metodo}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </Container>
     </footer>
