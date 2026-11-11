@@ -7,7 +7,7 @@ import { IconoSello } from "@/components/ui/Iconos";
 const COLUMNAS = [
   {
     titulo: "Colecciones",
-    columnas: "lg:col-span-2",
+    columnas: "lg:col-span-3",
     enlaces: [
       { href: "/", etiqueta: "Inicio" },
       { href: "/catalogo", etiqueta: "Catálogo completo" },
@@ -31,6 +31,11 @@ const COLUMNAS = [
 
 const METODOS_PAGO = ["Yape", "Plin", "BCP", "BBVA", "Visa"];
 
+const LEGALES = [
+  { href: "/privacidad", etiqueta: "Privacidad" },
+  { href: "/terminos", etiqueta: "Términos & condiciones" },
+];
+
 const claseTituloColumna = "font-serif text-lg leading-snug font-bold text-dorado-suave uppercase";
 const claseEnlace = "text-sm text-crema transition-colors duration-150 hover:text-dorado-claro";
 
@@ -38,7 +43,7 @@ export function Footer() {
   return (
     <footer className="bg-marino-oscuro text-bruma">
       <Container className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
-        <div className="sm:col-span-2 lg:col-span-4">
+        <div className="sm:col-span-2 lg:col-span-6">
           <Link href="/" className="inline-block font-serif text-2xl font-bold text-crema">
             Belenes Joshua
           </Link>
@@ -66,18 +71,38 @@ export function Footer() {
             </ul>
           </nav>
         ))}
+      </Container>
 
-        <div className="sm:col-span-2 lg:col-span-3">
-          <h2 className={claseTituloColumna}>Pagos seguros</h2>
-          <ul className="mt-4 flex flex-wrap gap-1.5">
-            {METODOS_PAGO.map((metodo) => (
-              <li key={metodo}>
-                <Badge variante="marino" className="px-2.5 py-2">
-                  {metodo}
-                </Badge>
-              </li>
-            ))}
-          </ul>
+      <Container>
+        <div className="flex flex-col gap-6 border-t border-marino py-6 text-sm lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+            <p>© 2026 Belenes Joshua. Todos los derechos reservados.</p>
+            <ul className="flex flex-wrap gap-x-6 gap-y-2">
+              {LEGALES.map((enlace) => (
+                <li key={enlace.href}>
+                  <Link
+                    href={enlace.href}
+                    className="transition-colors duration-150 hover:text-dorado-claro"
+                  >
+                    {enlace.etiqueta}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-xs font-semibold tracking-wider uppercase">Pagos seguros</h2>
+            <ul className="flex flex-wrap gap-1.5">
+              {METODOS_PAGO.map((metodo) => (
+                <li key={metodo}>
+                  <Badge variante="marino" className="px-2.5 py-1.5">
+                    {metodo}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </Container>
     </footer>
