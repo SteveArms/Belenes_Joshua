@@ -48,12 +48,12 @@ export function Footer() {
             Belenes Joshua
           </Link>
           <p className="mt-4 max-w-md text-base leading-relaxed text-pretty">
-            Preservando la tradición del pesebre peruano y las villas navideñas con maderas nobles,
-            adobe tradicional y arte popular de calidad duradera.
+            Casitas y decoraciones hechas a mano para que armes el nacimiento de tus sueños
+            y des vida a tu propia villa navideña, Navidad tras Navidad.    
           </p>
           <p className="mt-6 flex items-center gap-2 text-xs font-bold tracking-wider text-dorado-suave uppercase">
             <IconoSello tamano={18} className="shrink-0" />
-            Hecho a mano en Perú con certificado
+            Productos artesanales hechos a mano
           </p>
         </div>
 
