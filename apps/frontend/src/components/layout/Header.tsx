@@ -38,7 +38,7 @@ export function Header({ cantidadCarrito = 0 }: PropsHeader) {
             </span>
             {/* En móvil el subtítulo no cabe junto a las acciones */}
             <span className="mt-1.5 hidden text-xs leading-none font-semibold tracking-[0.15em] text-dorado-oscuro uppercase sm:block">
-              Tradición &amp; arte sacro
+              Pesebres &amp; arte arequipeño
             </span>
           </Link>
 
