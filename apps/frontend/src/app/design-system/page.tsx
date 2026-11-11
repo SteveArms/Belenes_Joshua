@@ -23,7 +23,7 @@ const COLORES = [
   { grupo: "Tonos del diseño", nombre: "marino-oscuro", hex: "#00365B", rol: "Logo, títulos, footer", clase: "bg-marino-oscuro" },
   { grupo: "Tonos del diseño", nombre: "dorado-oscuro", hex: "#785915", rol: "Texto dorado, precios, botón secundario", clase: "bg-dorado-oscuro" },
   { grupo: "Tonos del diseño", nombre: "dorado-suave", hex: "#FFD485", rol: "Badges, títulos sobre marino", clase: "bg-dorado-suave" },
-  { grupo: "Tonos del diseño", nombre: "olivo-oscuro", hex: "#414F2A", rol: "Barra de anuncios, secciones alternas", clase: "bg-olivo-oscuro" },
+  { grupo: "Tonos del diseño", nombre: "olivo-oscuro", hex: "#414F2A", rol: "Secciones alternas", clase: "bg-olivo-oscuro" },
   { grupo: "Tonos del diseño", nombre: "olivo-suave", hex: "#D7E9B7", rol: "Badges olivo", clase: "bg-olivo-suave" },
   { grupo: "Neutros", nombre: "blanco", hex: "#FFFFFF", rol: "Superficies", clase: "bg-blanco" },
   { grupo: "Neutros", nombre: "tinta", hex: "#42474E", rol: "Texto de cuerpo", clase: "bg-tinta" },

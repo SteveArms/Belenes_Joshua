@@ -5,18 +5,10 @@ import {
   IconoBolsa,
   IconoBuscar,
   IconoCorazon,
-  IconoDestello,
 } from "@/components/ui/Iconos";
 
 import { MenuCuenta } from "./MenuCuenta";
 import { MenuMovil, NavegacionEscritorio } from "./MenuPrincipal";
-
-// Textos de marketing del diseño. El umbral de envío gratis debería venir del backend.
-const ANUNCIOS = [
-  "Envíos asegurados a todo el país",
-  "Piezas talladas a mano con certificado artesanal",
-  "Envío gratis en órdenes superiores a $150.000",
-];
 
 const reglasPlural = new Intl.PluralRules("es");
 
@@ -38,23 +30,6 @@ interface PropsHeader {
 export function Header({ cantidadCarrito = 0 }: PropsHeader) {
   return (
     <header>
-      {/* Barra de anuncios: los tres solo caben a 1280px; por debajo se muestra el primero */}
-      <div className="bg-olivo-oscuro text-crema">
-        <Container>
-          <ul className="flex min-h-7 items-center justify-center gap-x-6 py-1 text-center text-xs font-semibold tracking-wider uppercase">
-            {ANUNCIOS.map((anuncio, indice) => (
-              <li
-                key={anuncio}
-                className={`items-center gap-2 ${indice === 0 ? "flex" : "hidden xl:flex"}`}
-              >
-                <IconoDestello tamano={12} className="shrink-0 text-dorado-suave" />
-                {anuncio}
-              </li>
-            ))}
-          </ul>
-        </Container>
-      </div>
-
       <div className="relative bg-blanco">
         <Container className="flex min-h-16 items-center justify-between gap-4 lg:min-h-20">
           <Link href="/" className="flex flex-col py-2 whitespace-nowrap">
