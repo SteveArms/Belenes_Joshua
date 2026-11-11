@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { Container } from "@/components/ui/Container";
@@ -32,13 +33,24 @@ export function Header({ cantidadCarrito = 0 }: PropsHeader) {
     <header>
       <div className="relative bg-blanco">
         <Container className="flex min-h-16 items-center justify-between gap-4 lg:min-h-20">
-          <Link href="/" className="flex flex-col py-2 whitespace-nowrap">
-            <span className="font-serif text-lg leading-none font-bold text-marino-oscuro sm:text-2xl">
-              Belenes Joshua
-            </span>
-            {/* En móvil el subtítulo no cabe junto a las acciones */}
-            <span className="mt-1.5 hidden text-xs leading-none font-semibold tracking-[0.15em] text-dorado-oscuro uppercase sm:block">
-              Pesebres &amp; arte arequipeño
+          <Link href="/" className="flex items-center gap-2 py-2 whitespace-nowrap">
+            {/* Decorativo: el nombre del enlace lo da el texto de al lado */}
+            <Image
+              src="/logo.png"
+              alt=""
+              width={64}
+              height={64}
+              loading="eager"
+              className="size-12 shrink-0 lg:size-16"
+            />
+            <span className="flex flex-col">
+              <span className="font-serif text-lg leading-none font-bold text-marino-oscuro sm:text-2xl">
+                Belenes Joshua
+              </span>
+              {/* En móvil el subtítulo no cabe junto a las acciones */}
+              <span className="mt-1.5 hidden text-xs leading-none font-semibold tracking-[0.15em] text-dorado-oscuro uppercase sm:block">
+                Pesebres &amp; arte arequipeño
+              </span>
             </span>
           </Link>
 
