@@ -1,6 +1,18 @@
-from django.urls import path  # noqa: F401
+from django.urls import path
+
+from apps.catalogo import views
 
 app_name = "catalogo"
 
-# Rutas montadas bajo /api/catalogo/
-urlpatterns = []
+urlpatterns = [
+    path(
+        "categorias/destacadas/",
+        views.CategoriasDestacadasView.as_view(),
+        name="categorias_destacadas",
+    ),
+    path(
+        "productos/destacados/",
+        views.ProductosDestacadosView.as_view(),
+        name="productos_destacados",
+    ),
+]

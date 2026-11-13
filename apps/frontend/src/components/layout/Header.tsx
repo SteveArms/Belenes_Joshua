@@ -30,8 +30,9 @@ interface PropsHeader {
 
 export function Header({ cantidadCarrito = 0 }: PropsHeader) {
   return (
-    <header>
-      <div className="relative bg-blanco">
+    // Al 85 % de opacidad el texto mantiene 4.5:1 aunque pase el footer oscuro por detrás.
+    <header className="sticky top-0 z-40">
+      <div className="relative border-b border-linea/60 bg-blanco/85 backdrop-blur-md">
         <Container className="flex min-h-16 items-center justify-between gap-4 lg:min-h-20">
           <Link href="/" className="flex items-center gap-2 py-2 whitespace-nowrap">
             {/* Decorativo: el nombre del enlace lo da el texto de al lado */}
