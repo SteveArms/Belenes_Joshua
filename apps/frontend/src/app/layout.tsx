@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${playfair.variable} ${jakarta.variable} h-full antialiased`}>
+    <html lang="es" className={`${playfair.variable} ${jakarta.variable} h-full scroll-pt-16 antialiased lg:scroll-pt-20`}>
       <body className="flex min-h-full flex-col bg-crema font-sans text-tinta">
         <a
           href="#contenido"
