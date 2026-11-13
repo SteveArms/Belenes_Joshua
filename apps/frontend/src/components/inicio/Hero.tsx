@@ -6,7 +6,7 @@ import { clasesBoton } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { IconoCasa, IconoFlecha, IconoSello } from "@/components/ui/Iconos";
 
-const ANTETITULO = "Taller artesanal en Arequipa • Temporada 2025";
+const ANTETITULO = "Taller artesanal en Arequipa • Temporada 2026";
 const TITULO = "Pesebres Navideños Artesanales de Diferentes Tamaños y Precios";
 const SUBTITULO =
   "Casitas y estructuras arquitectónicas para el nacimiento confeccionadas a mano con realismo en poliestireno de alta densidad. Diseñadas a la medida exacta de tu sagrada familia y misterios.";
@@ -25,13 +25,13 @@ const FOTO = {
   sello: "Hecho a mano en Arequipa",
   titulo: "Portal Rústico Tradicional",
   descripcion: "Texturas sillar y vigas policromadas al óleo",
-  anio: "2025",
+  anio: "2026",
 };
 
 export function Hero() {
   return (
     <section aria-labelledby="hero-titulo">
-      <Container className="grid grid-cols-1 items-center gap-12 py-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-16 lg:py-20">
+      <Container className="grid grid-cols-1 items-center gap-12 pt-8 pb-12 sm:pt-10 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-16 lg:pt-12 lg:pb-20">
         <div>
           <p className="inline-flex items-center gap-2 rounded-full border border-linea bg-blanco px-3.5 py-1.5 text-xs font-semibold tracking-wider text-dorado-oscuro uppercase">
             <IconoSello tamano={14} className="shrink-0 text-dorado" />
