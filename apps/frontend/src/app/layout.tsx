@@ -20,9 +20,22 @@ const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
 });
 
+const DESCRIPCION = "Pesebres tallados a mano y decoración navideña artesanal.";
+
 export const metadata: Metadata = {
-  title: "Belenes Joshua",
-  description: "Pesebres tallados a mano y decoración navideña artesanal.",
+  // Base para las URL absolutas de Open Graph y canonical.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  title: { default: "Belenes Joshua", template: "%s | Belenes Joshua" },
+  description: DESCRIPCION,
+  applicationName: "Belenes Joshua",
+  openGraph: {
+    siteName: "Belenes Joshua",
+    title: "Belenes Joshua",
+    description: DESCRIPCION,
+    locale: "es_PE",
+    type: "website",
+    images: [{ url: "/logo.png", alt: "Logo de Belenes Joshua" }],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

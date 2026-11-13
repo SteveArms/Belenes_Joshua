@@ -31,7 +31,7 @@ const FOTO = {
 export function Hero() {
   return (
     <section aria-labelledby="hero-titulo">
-      <Container className="grid items-center gap-12 py-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-16 lg:py-20">
+      <Container className="grid grid-cols-1 items-center gap-12 py-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-16 lg:py-20">
         <div>
           <p className="inline-flex items-center gap-2 rounded-full border border-linea bg-blanco px-3.5 py-1.5 text-xs font-semibold tracking-wider text-dorado-oscuro uppercase">
             <IconoSello tamano={14} className="shrink-0 text-dorado" />
