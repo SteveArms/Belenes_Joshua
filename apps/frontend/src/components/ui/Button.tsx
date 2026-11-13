@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 
-export type VarianteBoton = "primario" | "secundario" | "outline" | "peligro";
+export type VarianteBoton = "primario" | "secundario" | "outline" | "outline-inverso" | "peligro";
 export type TamanoBoton = "sm" | "md" | "lg";
 
 const base =
@@ -10,6 +10,8 @@ const variantes: Record<VarianteBoton, string> = {
   primario: "bg-marino text-blanco hover:bg-marino-oscuro",
   secundario: "bg-dorado-oscuro text-blanco hover:bg-dorado-oscuro/90",
   outline: "border border-marino bg-transparent text-marino-oscuro hover:bg-marino hover:text-blanco",
+  /** Sobre fondos marino u olivo oscuros. */
+  "outline-inverso": "border border-bruma bg-transparent text-blanco hover:border-blanco hover:bg-blanco/10",
   /** Acciones destructivas, como eliminar. */
   peligro: "bg-peligro text-blanco hover:bg-peligro/90",
 };

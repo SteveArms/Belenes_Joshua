@@ -1,6 +1,8 @@
-import { Package, Ruler, ShieldCheck, Sparkle, Truck } from "lucide-react";
+import { Package, Ruler, ShieldCheck, Truck } from "lucide-react";
 
 import { Container } from "@/components/ui/Container";
+
+import { EncabezadoSeccion } from "./EncabezadoSeccion";
 
 const ANTETITULO = "Calidad artesanal desde Arequipa";
 const TITULO = "Garantía y Confianza de Nuestro Taller";
@@ -38,20 +40,13 @@ export function Beneficios() {
   return (
     <section aria-labelledby="beneficios-titulo" className="bg-olivo-oscuro py-16 sm:py-20">
       <Container>
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.2em] text-dorado-suave uppercase">
-            <Sparkle aria-hidden size={10} fill="currentColor" strokeWidth={0} />
-            {ANTETITULO}
-            <Sparkle aria-hidden size={10} fill="currentColor" strokeWidth={0} />
-          </p>
-          <h2
-            id="beneficios-titulo"
-            className="mt-3 font-serif text-3xl leading-tight font-bold tracking-[-0.01em] text-balance text-blanco sm:text-4xl"
-          >
-            {TITULO}
-          </h2>
-          <p className="mx-auto mt-3 max-w-md text-pretty text-bruma">{SUBTITULO}</p>
-        </div>
+        <EncabezadoSeccion
+          id="beneficios-titulo"
+          antetitulo={ANTETITULO}
+          titulo={TITULO}
+          descripcion={SUBTITULO}
+          tono="oscuro"
+        />
 
         <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {BENEFICIOS.map(({ icono: Icono, titulo, descripcion }) => (
