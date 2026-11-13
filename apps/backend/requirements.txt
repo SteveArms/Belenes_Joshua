@@ -4,3 +4,5 @@ djangorestframework-simplejwt>=5.5
 django-cors-headers>=4.7
 psycopg[binary]>=3.2
 django-environ>=0.12
+# Requerido por ImageField (imágenes de categorías y productos del catálogo).
+Pillow>=11

@@ -1,5 +1,7 @@
 """Enrutado raíz: cada módulo de negocio se monta bajo /api/<modulo>/."""
 
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
@@ -14,3 +16,6 @@ urlpatterns = [
     path("api/carrito/", include("apps.carrito.urls")),
     path("api/facturacion/", include("apps.facturacion.urls")),
 ]
+
+# Solo en desarrollo: Django sirve las imágenes subidas. static() no añade nada con DEBUG=False.
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

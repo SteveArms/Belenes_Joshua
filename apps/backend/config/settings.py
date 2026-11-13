@@ -122,6 +122,11 @@ MONEDA = env("MONEDA", default="PEN")
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# Archivos subidos (imágenes del catálogo). En desarrollo los sirve Django (ver config/urls.py);
+# en producción debe servirlos el servidor web o un almacenamiento externo.
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
