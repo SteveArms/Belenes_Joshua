@@ -132,9 +132,9 @@ class ImagenProducto(models.Model):
     def save(self, *args, **kwargs):
         with transaction.atomic():
             if self.es_principal:
-                ImagenProducto.objects.filter(producto_id=self.producto_id, es_principal=True).exclude(
-                    pk=self.pk
-                ).update(es_principal=False)
+                ImagenProducto.objects.filter(
+                    producto_id=self.producto_id, es_principal=True
+                ).exclude(pk=self.pk).update(es_principal=False)
             super().save(*args, **kwargs)
 
     def __str__(self):
