@@ -49,3 +49,58 @@
 :root {
   color-scheme: light;
 }
+
+/*
+ * Degradados de ambiente: solo en superficies grandes (nunca en tarjetas de producto ni botones).
+ * Receta común: tonales (un solo tono), interpolados en oklab y con la luz arriba.
+ * Contraste medido en el punto más claro de cada uno; ver el comentario de cada utilidad.
+ */
+
+/* Brillo cálido de vela en la esquina superior final; se suma al color de fondo existente.
+   Punto más cálido (con bg-blanco/60 sobre crema): tinta 8.13, dorado-oscuro 5.63. */
+@utility luz-vela {
+  background-image: radial-gradient(
+    ellipse 60% 70% at 100% 0% in oklab,
+    color-mix(in oklab, var(--color-dorado-claro) 20%, transparent),
+    transparent
+  );
+
+  &:where([dir="rtl"], [dir="rtl"] *) {
+    background-image: radial-gradient(
+      ellipse 60% 70% at 0% 0% in oklab,
+      color-mix(in oklab, var(--color-dorado-claro) 20%, transparent),
+      transparent
+    );
+  }
+}
+
+/* Foco de luz olivo arriba al centro sobre olivo-oscuro.
+   Punto más claro: bruma 5.24 (4.59 dentro de una tarjeta bg-blanco/5), dorado-suave 5.48,
+   blanco 7.67. Con más del 20 % bruma baja de 4.5 en las tarjetas. */
+@utility luz-olivo {
+  background-color: var(--color-olivo-oscuro);
+  background-image: radial-gradient(
+    ellipse 70% 60% at 50% 0% in oklab,
+    color-mix(in oklab, var(--color-olivo) 18%, transparent),
+    transparent
+  );
+}
+
+/* Marino que cae a marino-oscuro desde la esquina superior inicial.
+   Punto más claro (marino): bruma 6.04, dorado-suave 6.31, blanco 8.83. */
+@utility luz-marino {
+  background-color: var(--color-marino-oscuro);
+  background-image: radial-gradient(
+    ellipse 90% 130% at 0% 0% in oklab,
+    var(--color-marino),
+    transparent
+  );
+
+  &:where([dir="rtl"], [dir="rtl"] *) {
+    background-image: radial-gradient(
+      ellipse 90% 130% at 100% 0% in oklab,
+      var(--color-marino),
+      transparent
+    );
+  }
+}
