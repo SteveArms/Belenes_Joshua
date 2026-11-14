@@ -5,3 +5,5 @@ django-cors-headers>=4.7
 psycopg[binary]>=3.2
 django-environ>=0.12
 Pillow>=11
+cloudinary>=1.47
+django-cloudinary-storage>=0.3
