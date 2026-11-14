@@ -95,7 +95,6 @@ DATABASES = {
 # Cambiarlo después de la primera migración exige rehacer la base de datos.
 AUTH_USER_MODEL = "usuarios.Usuario"
 
-# Solo afecta a `manage.py test` (sin pedir confirmación y con hasher rápido).
 TEST_RUNNER = "config.test_runner.EjecutorTests"
 
 

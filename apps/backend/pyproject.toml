@@ -5,6 +5,4 @@ extend-exclude = ["migrations"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "DJ"]
-# E501: la longitud la controla `ruff format`; las cadenas largas de tests se toleran.
-# DJ012: no se exige el orden de miembros del Django Style Guide en los modelos.
 ignore = ["E501", "DJ012"]
