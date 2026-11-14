@@ -48,6 +48,7 @@ THIRD_PARTY_APPS = [
 
 # Módulos de negocio (monolito modular). Ver AGENTS.md, sección 4.
 LOCAL_APPS = [
+    "apps.core",
     "apps.usuarios",
     "apps.catalogo",
     "apps.inventario",
