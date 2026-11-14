@@ -29,7 +29,7 @@ export function TarjetaProducto({
       <div className="relative aspect-square bg-crema">
         {imagen ? (
           <ImagenCloudinary
-                        src={imagen.url}
+            src={imagen.url}
             alt={imagen.texto_alternativo}
             fill
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"

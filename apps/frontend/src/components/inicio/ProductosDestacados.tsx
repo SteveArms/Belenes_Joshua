@@ -2,7 +2,6 @@ import { TarjetaProducto } from "@/components/catalogo/TarjetaProducto";
 import { Carrusel } from "@/components/ui/Carrusel";
 import { Container } from "@/components/ui/Container";
 import { obtenerProductosDestacados } from "@/lib/api/catalogo";
-import type { ProductoResumen } from "@/types/catalogo";
 
 import { EncabezadoSeccion } from "./EncabezadoSeccion";
 import { EnlaceSeccion } from "./EnlaceSeccion";
@@ -18,16 +17,9 @@ const DESCRIPCION = (
 );
 const ENLACE_TODOS = "Ver todos los modelos de pesebres";
 
-async function cargarProductos(): Promise<ProductoResumen[] | null> {
-  try {
-    return await obtenerProductosDestacados();
-  } catch {
-    return null;
-  }
-}
-
 export async function ProductosDestacados() {
-  const productos = await cargarProductos();
+  const resultado = await obtenerProductosDestacados();
+  const productos = resultado.ok ? resultado.datos : null;
 
   const encabezado = (
     <div>
