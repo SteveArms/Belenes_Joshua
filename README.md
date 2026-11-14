@@ -71,7 +71,7 @@ En PowerShell usa `copy` en lugar de `cp`. Después, cambia `SECRET_KEY` en `app
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
 
-Las imágenes subidas se guardan en Cloudinary. Rellena `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET` en `apps/backend/.env` con los datos de *Cloudinary > Settings > API Keys*; sin ellas Django no arranca.
+Rellena también las variables de Cloudinary en el backend y en el frontend (ver [Cloudinary](#cloudinary)); sin ellas Django no arranca.
 
 **5. Aplicar las migraciones**
 
@@ -112,4 +112,27 @@ cd apps/backend && python manage.py check   # chequeo de Django (con el venv act
 cd apps/backend && ruff check .             # linter del backend (con el venv activo)
 cd apps/backend && python manage.py test    # tests del backend (con el venv activo; --keepdb reutiliza la BD de tests)
 docker compose down                # detener PostgreSQL (los datos se conservan)
+```
+
+## Cloudinary
+
+Las imágenes (catálogo e imágenes base de la interfaz) se guardan y se sirven desde Cloudinary.
+
+1. Crea una cuenta gratuita en [cloudinary.com](https://cloudinary.com/users/register_free).
+2. En *Settings > API Keys* copia el *Cloud name*, la *API Key* y el *API Secret*.
+3. Configura las variables:
+
+| Archivo | Variables |
+| --- | --- |
+| `apps/backend/.env` | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
+| `apps/frontend/.env.local` | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` (el mismo cloud name) |
+
+El API Secret solo va en el backend; nunca en una variable `NEXT_PUBLIC_`.
+
+Para subir imágenes base de la interfaz a `belenes-joshua/base/` (se registran en `apps/backend/datos/imagenes_base.json`):
+
+```bash
+cd apps/backend
+python manage.py subir_imagenes_base <carpeta> --simular   # muestra qué haría
+python manage.py subir_imagenes_base <carpeta>             # sube las que no existan
 ```
