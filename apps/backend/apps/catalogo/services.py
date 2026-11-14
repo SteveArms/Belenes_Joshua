@@ -5,13 +5,23 @@ Otros módulos solo deben comunicarse con catalogo a través de las funciones
 definidas aquí, nunca importando sus modelos directamente.
 """
 
+import math
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
-from django.db.models import Q
+from django.db.models import F, Prefetch, Q
 from django.utils import timezone
 
-from apps.catalogo.models import Categoria, Producto
+from apps.catalogo.models import Categoria, ImagenProducto, Producto
+
+PRODUCTOS_POR_PAGINA = 12
+
+ORDENES = {
+    "recientes": ("-fecha_creacion", "-id"),
+    "precio_asc": ("precio", "id"),
+    "precio_desc": ("-precio", "id"),
+    "nombre": ("nombre", "id"),
+}
 
 
 @dataclass(frozen=True)
@@ -41,14 +51,37 @@ class ProductoDatos:
     categoria_id: int
     categoria_nombre: str
     categoria_slug: str
-    imagen_principal: ImagenDatos | None
-    disponible: bool
+    imagenes: tuple[ImagenDatos, ...]
+
+    @property
+    def imagen_principal(self):
+        return self.imagenes[0] if self.imagenes else None
 
 
-def _en_temporada(fecha):
-    return (Q(disponible_desde__isnull=True) | Q(disponible_desde__lte=fecha)) & (
-        Q(disponible_hasta__isnull=True) | Q(disponible_hasta__gte=fecha)
-    )
+@dataclass(frozen=True)
+class FiltrosProductos:
+    categoria: str | None = None
+    precio_min: Decimal | None = None
+    precio_max: Decimal | None = None
+    busqueda: str = ""
+    con_descuento: bool = False
+    orden: str = "recientes"
+
+
+@dataclass(frozen=True)
+class PaginaProductos:
+    productos: list[ProductoDatos]
+    total: int
+    pagina: int
+    total_paginas: int
+
+
+class PaginaInvalida(Exception):
+    pass
+
+
+def _url_imagen(imagen):
+    return imagen.build_url(fetch_format="auto", quality="auto")
 
 
 def _porcentaje_descuento(precio, precio_anterior):
@@ -58,23 +91,22 @@ def _porcentaje_descuento(precio, precio_anterior):
     return int(porcentaje.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
-def _esta_disponible(producto, hoy):
+def _visibles():
+    hoy = timezone.localdate()
     return (
-        producto.activo
-        and producto.categoria.activa
-        and (producto.disponible_desde is None or producto.disponible_desde <= hoy)
-        and (producto.disponible_hasta is None or producto.disponible_hasta >= hoy)
+        Producto.objects.filter(activo=True, categoria__activa=True)
+        .filter(Q(disponible_desde__isnull=True) | Q(disponible_desde__lte=hoy))
+        .filter(Q(disponible_hasta__isnull=True) | Q(disponible_hasta__gte=hoy))
+        .select_related("categoria")
+        .prefetch_related(
+            Prefetch(
+                "imagenes", queryset=ImagenProducto.objects.order_by("-es_principal", "orden", "id")
+            )
+        )
     )
 
 
-def _con_imagenes(queryset):
-    # El ordering de ImagenProducto pone la principal primero; si no hay, la de menor orden.
-    return queryset.select_related("categoria").prefetch_related("imagenes")
-
-
-def _a_datos(producto, hoy):
-    imagenes = list(producto.imagenes.all())
-    principal = imagenes[0] if imagenes else None
+def _a_datos(producto):
     return ProductoDatos(
         id=producto.pk,
         nombre=producto.nombre,
@@ -86,49 +118,81 @@ def _a_datos(producto, hoy):
         categoria_id=producto.categoria_id,
         categoria_nombre=producto.categoria.nombre,
         categoria_slug=producto.categoria.slug,
-        imagen_principal=(
-            ImagenDatos(url=principal.imagen.url, texto_alternativo=principal.texto_alternativo)
-            if principal
-            else None
+        imagenes=tuple(
+            ImagenDatos(url=_url_imagen(imagen.imagen), texto_alternativo=imagen.texto_alternativo)
+            for imagen in producto.imagenes.all()
         ),
-        disponible=_esta_disponible(producto, hoy),
     )
 
 
-def obtener_categorias_destacadas():
-    """Categorías activas marcadas como destacadas, en el orden configurado."""
-    categorias = Categoria.objects.filter(activa=True, es_destacada=True).order_by(
-        "orden", "nombre"
-    )
+def obtener_categorias(solo_destacadas=False):
+    categorias = Categoria.objects.filter(activa=True)
+    if solo_destacadas:
+        categorias = categorias.filter(es_destacada=True)
     return [
         CategoriaDatos(
             id=categoria.pk,
             nombre=categoria.nombre,
             slug=categoria.slug,
             descripcion=categoria.descripcion,
-            imagen_url=categoria.imagen.url if categoria.imagen else None,
+            imagen_url=_url_imagen(categoria.imagen) if categoria.imagen else None,
         )
-        for categoria in categorias
+        for categoria in categorias.order_by("orden", "nombre")
     ]
 
 
 def obtener_productos_destacados(limite=8):
-    """Productos destacados, activos, de categoría activa y dentro de su temporada."""
-    hoy = timezone.localdate()
-    productos = _con_imagenes(
-        Producto.objects.filter(es_destacado=True, activo=True, categoria__activa=True)
-        .filter(_en_temporada(hoy))
-        .order_by("-fecha_creacion", "-id")
-    )[:limite]
-    return [_a_datos(producto, hoy) for producto in productos]
+    productos = _visibles().filter(es_destacado=True).order_by("-fecha_creacion", "-id")[:limite]
+    return [_a_datos(producto) for producto in productos]
+
+
+def listar_productos(filtros=None, pagina=1, por_pagina=PRODUCTOS_POR_PAGINA):
+    filtros = filtros or FiltrosProductos()
+    productos = _visibles()
+
+    if filtros.categoria:
+        productos = productos.filter(categoria__slug=filtros.categoria)
+    if filtros.precio_min is not None:
+        productos = productos.filter(precio__gte=filtros.precio_min)
+    if filtros.precio_max is not None:
+        productos = productos.filter(precio__lte=filtros.precio_max)
+    if filtros.busqueda:
+        productos = productos.filter(
+            Q(nombre__icontains=filtros.busqueda) | Q(descripcion__icontains=filtros.busqueda)
+        )
+    if filtros.con_descuento:
+        productos = productos.filter(precio_anterior__gt=F("precio"))
+
+    total = productos.count()
+    total_paginas = max(1, math.ceil(total / por_pagina))
+    if pagina < 1 or pagina > total_paginas:
+        raise PaginaInvalida(f"La página {pagina} no existe; hay {total_paginas}.")
+
+    inicio = (pagina - 1) * por_pagina
+    pagina_actual = productos.order_by(*ORDENES[filtros.orden])[inicio : inicio + por_pagina]
+    return PaginaProductos(
+        productos=[_a_datos(producto) for producto in pagina_actual],
+        total=total,
+        pagina=pagina,
+        total_paginas=total_paginas,
+    )
+
+
+def obtener_producto_por_slug(slug):
+    producto = _visibles().filter(slug=slug).first()
+    return _a_datos(producto) if producto else None
 
 
 def obtener_producto_por_id(producto_id):
-    """
-    Devuelve ProductoDatos o None si no existe. Incluye productos inactivos o fuera de
-    temporada: quien lo use debe comprobar `disponible` antes de venderlo.
-    """
-    producto = _con_imagenes(Producto.objects.filter(pk=producto_id)).first()
-    if producto is None:
-        return None
-    return _a_datos(producto, timezone.localdate())
+    producto = _visibles().filter(pk=producto_id).first()
+    return _a_datos(producto) if producto else None
+
+
+def obtener_productos_relacionados(producto, limite=4):
+    relacionados = (
+        _visibles()
+        .filter(categoria_id=producto.categoria_id)
+        .exclude(pk=producto.id)
+        .order_by("-es_destacado", "-fecha_creacion", "-id")[:limite]
+    )
+    return [_a_datos(relacionado) for relacionado in relacionados]
