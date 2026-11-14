@@ -71,6 +71,8 @@ En PowerShell usa `copy` en lugar de `cp`. Después, cambia `SECRET_KEY` en `app
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
 
+Las imágenes subidas se guardan en Cloudinary. Rellena `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET` en `apps/backend/.env` con los datos de *Cloudinary > Settings > API Keys*; sin ellas Django no arranca.
+
 **5. Aplicar las migraciones**
 
 ```bash
