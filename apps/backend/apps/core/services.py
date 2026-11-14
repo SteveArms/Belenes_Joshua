@@ -2,7 +2,6 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-import cloudinary
 import cloudinary.api
 import cloudinary.exceptions
 import cloudinary.uploader
@@ -25,16 +24,6 @@ class ResultadoImagen:
     estado: str
     detalle: str = ""
     url: str | None = None
-
-
-def _configurar_cloudinary():
-    credenciales = settings.CLOUDINARY_STORAGE
-    cloudinary.config(
-        cloud_name=credenciales["CLOUD_NAME"],
-        api_key=credenciales["API_KEY"],
-        api_secret=credenciales["API_SECRET"],
-        secure=True,
-    )
 
 
 def _mensaje_seguro(error):
@@ -67,7 +56,6 @@ def subir_imagenes_base(carpeta, simular=False):
     if not carpeta.is_dir():
         raise NotADirectoryError(f"No existe la carpeta {carpeta}.")
 
-    _configurar_cloudinary()
     resultados = []
     public_ids_usados = set()
 

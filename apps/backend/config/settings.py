@@ -9,6 +9,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
+import cloudinary
 import environ
 from django.core.exceptions import ImproperlyConfigured
 
@@ -151,6 +152,13 @@ if _cloudinary_faltantes and sys.argv[1:2] != ["test"]:
         f"{', '.join(_cloudinary_faltantes)}. Copia las variables de .env.example y rellénalas "
         "con los datos de tu cuenta (Cloudinary > Settings > API Keys)."
     )
+
+cloudinary.config(
+    cloud_name=CLOUDINARY_STORAGE["CLOUD_NAME"],
+    api_key=CLOUDINARY_STORAGE["API_KEY"],
+    api_secret=CLOUDINARY_STORAGE["API_SECRET"],
+    secure=True,
+)
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
