@@ -15,9 +15,8 @@ export function urlCloudinary(publicId: string, transformacion?: string) {
   return `${raizCloudinary()}${prefijo}${publicId}`;
 }
 
-export const cargadorCloudinary: ImageLoader = ({ src, width }) => {
+function conTransformacion(src: string, transformacion: string) {
   const raiz = raizCloudinary();
-  const transformacion = `f_auto,q_auto,c_limit,w_${width}`;
   if (src.startsWith(raiz)) {
     const ruta = src.slice(raiz.length);
     const sinOptimizacion = ruta.startsWith(OPTIMIZACION_DE_LA_API)
@@ -29,4 +28,11 @@ export const cargadorCloudinary: ImageLoader = ({ src, width }) => {
     return src;
   }
   return urlCloudinary(src, transformacion);
-};
+}
+
+export const cargadorCloudinary: ImageLoader = ({ src, width }) =>
+  conTransformacion(src, `f_auto,q_auto,c_limit,w_${width}`);
+
+export function urlImagenParaCompartir(src: string) {
+  return conTransformacion(src, "c_fill,w_1200,h_630,f_jpg,q_auto");
+}

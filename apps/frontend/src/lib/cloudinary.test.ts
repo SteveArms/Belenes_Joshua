@@ -57,3 +57,12 @@ describe("cargadorCloudinary", () => {
     expect(cargadorCloudinary({ src: externa, width: 384 })).toBe(externa);
   });
 });
+
+describe("urlImagenParaCompartir", () => {
+  it("pide un JPG de 1200×630 para Open Graph", async () => {
+    const { urlImagenParaCompartir } = await cargarModulo();
+    expect(urlImagenParaCompartir(`${RAIZ}/f_auto,q_auto/v3/belenes-joshua/base/hero-pesebre`)).toBe(
+      `${RAIZ}/c_fill,w_1200,h_630,f_jpg,q_auto/v3/belenes-joshua/base/hero-pesebre`,
+    );
+  });
+});

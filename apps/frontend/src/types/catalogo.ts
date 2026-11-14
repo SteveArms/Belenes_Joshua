@@ -29,6 +29,7 @@ export interface ProductoResumen {
 /** GET /api/catalogo/productos/<slug>/ */
 export interface ProductoDetalle extends ProductoResumen {
   descripcion: string;
+  descripcion_corta: string;
   imagenes: ImagenProducto[];
 }
 
