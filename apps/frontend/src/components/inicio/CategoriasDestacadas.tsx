@@ -42,7 +42,7 @@ export async function CategoriasDestacadas() {
         <div className="mt-4">
           <EnlaceSeccion href="/catalogo">{ENLACE_CATALOGO}</EnlaceSeccion>
         </div>
-        <ul className="mt-6 grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+        <ul className="mt-6 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-5">
           {categorias.map((categoria) => (
             <li key={categoria.id}>
               <TarjetaCategoria categoria={categoria} />

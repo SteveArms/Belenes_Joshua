@@ -27,7 +27,7 @@ export function TarjetaCategoria({ categoria, nivelTitulo = "h3" }: PropsTarjeta
             src={categoria.imagen}
             alt=""
             fill
-            sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 100vw"
+            sizes="(min-width: 1024px) 20vw, (min-width: 768px) 33vw, 50vw"
             className="object-cover outline -outline-offset-1 outline-black/10"
           />
         ) : (
@@ -36,8 +36,8 @@ export function TarjetaCategoria({ categoria, nivelTitulo = "h3" }: PropsTarjeta
           </div>
         )}
       </div>
-      <div className="flex items-center justify-between gap-3 p-5">
-        <Titulo className="font-serif text-lg leading-snug font-bold text-balance text-marino-oscuro underline-offset-4 group-hover:underline">
+      <div className="flex items-center justify-between gap-2 p-4 sm:gap-3 sm:p-5">
+        <Titulo className="font-serif text-base leading-snug font-bold text-balance text-marino-oscuro underline-offset-4 group-hover:underline sm:text-lg">
           {categoria.nombre}
         </Titulo>
         <IconoFlecha tamano={18} className="shrink-0 text-dorado-oscuro rtl:-scale-x-100" />

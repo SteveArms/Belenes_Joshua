@@ -39,7 +39,9 @@ export async function ProductosDestacados() {
         alineacion="inicio"
       />
       <div className="mt-4">
-        <EnlaceSeccion href="/catalogo">{ENLACE_TODOS}</EnlaceSeccion>
+        <EnlaceSeccion href={{ pathname: "/catalogo", query: { categoria: "pesebres" } }}>
+          {ENLACE_TODOS}
+        </EnlaceSeccion>
       </div>
     </div>
   );
