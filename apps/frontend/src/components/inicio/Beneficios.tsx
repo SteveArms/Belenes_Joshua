@@ -38,7 +38,7 @@ const BENEFICIOS = [
 
 export function Beneficios() {
   return (
-    <section aria-labelledby="beneficios-titulo" className="bg-olivo-oscuro py-16 sm:py-20">
+    <section aria-labelledby="beneficios-titulo" className="luz-olivo py-16 sm:py-20">
       <Container>
         <EncabezadoSeccion
           id="beneficios-titulo"
