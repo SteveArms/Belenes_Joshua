@@ -90,7 +90,7 @@ def subir_imagenes_base(carpeta, simular=False):
                     )
                 )
             elif simular:
-                resultados.append(ResultadoImagen(archivo.name, public_id, SUBIDA, "se subiría"))
+                resultados.append(ResultadoImagen(archivo.name, public_id, SUBIDA))
             else:
                 respuesta = cloudinary.uploader.upload(
                     str(archivo),
