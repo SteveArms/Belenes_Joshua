@@ -1,5 +1,11 @@
 from django.conf import settings
 from django.test.runner import DiscoverRunner
+from django.test.utils import override_settings
+
+ALMACENAMIENTO_TESTS = {
+    **settings.STORAGES,
+    "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+}
 
 
 class EjecutorTests(DiscoverRunner):
@@ -10,3 +16,9 @@ class EjecutorTests(DiscoverRunner):
     def setup_test_environment(self, **kwargs):
         super().setup_test_environment(**kwargs)
         settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+        self._almacenamiento = override_settings(STORAGES=ALMACENAMIENTO_TESTS)
+        self._almacenamiento.enable()
+
+    def teardown_test_environment(self, **kwargs):
+        self._almacenamiento.disable()
+        super().teardown_test_environment(**kwargs)
