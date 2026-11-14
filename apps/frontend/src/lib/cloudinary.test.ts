@@ -37,8 +37,8 @@ describe("cargadorCloudinary", () => {
   it("añade la transformación a las URLs completas de nuestra cuenta", async () => {
     const { cargadorCloudinary } = await cargarModulo();
     expect(
-      cargadorCloudinary({ src: `${RAIZ}/v1/media/catalogo/productos/estrella.png`, width: 384 }),
-    ).toBe(`${RAIZ}/f_auto,q_auto,c_limit,w_384/v1/media/catalogo/productos/estrella.png`);
+      cargadorCloudinary({ src: `${RAIZ}/v1/belenes-joshua/productos/estrella.png`, width: 384 }),
+    ).toBe(`${RAIZ}/f_auto,q_auto,c_limit,w_384/v1/belenes-joshua/productos/estrella.png`);
   });
 
   it("deja intactas las URLs de otros dominios", async () => {
