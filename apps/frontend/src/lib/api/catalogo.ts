@@ -9,6 +9,8 @@ import type {
   RespuestaPaginada,
 } from "@/types/catalogo";
 
+import { construirConsultaProductos } from "@/lib/catalogo/filtros";
+
 import { api, ErrorApi } from "./cliente";
 
 const REVALIDACION = 300;
@@ -33,19 +35,6 @@ async function leerPublico<T>(ruta: string): Promise<ResultadoApi<T>> {
     }
     return { ok: false, error: "error_desconocido", estadoHttp: 0 };
   }
-}
-
-export function construirConsultaProductos(filtros: FiltrosProductos = {}) {
-  const parametros = new URLSearchParams();
-  if (filtros.categoria) parametros.set("categoria", filtros.categoria);
-  if (filtros.precioMin) parametros.set("precio_min", filtros.precioMin);
-  if (filtros.precioMax) parametros.set("precio_max", filtros.precioMax);
-  if (filtros.busqueda?.trim()) parametros.set("q", filtros.busqueda.trim());
-  if (filtros.conDescuento) parametros.set("con_descuento", "true");
-  if (filtros.orden && filtros.orden !== "recientes") parametros.set("orden", filtros.orden);
-  if (filtros.pagina && filtros.pagina > 1) parametros.set("pagina", String(filtros.pagina));
-  const consulta = parametros.toString();
-  return consulta ? `?${consulta}` : "";
 }
 
 export function obtenerCategorias({ soloDestacadas = false } = {}) {

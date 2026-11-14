@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { construirConsultaProductos, listarProductos, obtenerProducto } from "./catalogo";
+import { listarProductos, obtenerProducto } from "./catalogo";
 import { api, ErrorApi } from "./cliente";
 
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
@@ -13,29 +13,6 @@ const get = vi.mocked(api.get);
 
 beforeEach(() => {
   get.mockReset();
-});
-
-describe("construirConsultaProductos", () => {
-  it("sin filtros no añade query string", () => {
-    expect(construirConsultaProductos()).toBe("");
-    expect(construirConsultaProductos({ orden: "recientes", pagina: 1, busqueda: "  " })).toBe("");
-  });
-
-  it("traduce los filtros a los nombres de la API", () => {
-    expect(
-      construirConsultaProductos({
-        categoria: "luces",
-        precioMin: "20",
-        precioMax: "99.90",
-        busqueda: " estrella ",
-        conDescuento: true,
-        orden: "precio_asc",
-        pagina: 2,
-      }),
-    ).toBe(
-      "?categoria=luces&precio_min=20&precio_max=99.90&q=estrella&con_descuento=true&orden=precio_asc&pagina=2",
-    );
-  });
 });
 
 describe("lecturas del catálogo", () => {
