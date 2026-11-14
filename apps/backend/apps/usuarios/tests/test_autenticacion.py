@@ -115,17 +115,19 @@ class EndpointsAutenticacionTests(TestCase):
         self.assertEqual(sesion["path"], "/")
         self.assertEqual(sesion["max-age"], 7 * 24 * 60 * 60)
 
-    @override_settings(AUTH_COOKIES={
-        "ACCESS_NOMBRE": "access",
-        "ACCESS_PATH": "/",
-        "REFRESH_NOMBRE": "refresh",
-        "REFRESH_PATH": "/api/usuarios/token/",
-        "SESION_NOMBRE": "sesion",
-        "SESION_PATH": "/",
-        "HTTPONLY": True,
-        "SAMESITE": "Lax",
-        "SECURE": True,
-    })
+    @override_settings(
+        AUTH_COOKIES={
+            "ACCESS_NOMBRE": "access",
+            "ACCESS_PATH": "/",
+            "REFRESH_NOMBRE": "refresh",
+            "REFRESH_PATH": "/api/usuarios/token/",
+            "SESION_NOMBRE": "sesion",
+            "SESION_PATH": "/",
+            "HTTPONLY": True,
+            "SAMESITE": "Lax",
+            "SECURE": True,
+        }
+    )
     def test_cookies_secure_fuera_de_desarrollo(self):
         respuesta = self.login()
         self.assertTrue(respuesta.cookies["access"]["secure"])

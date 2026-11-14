@@ -10,7 +10,9 @@ Usuario = get_user_model()
 
 class MarcarDireccionPrincipalTests(TestCase):
     def setUp(self):
-        self.usuario = Usuario.objects.create_user(email="ana@ejemplo.com", password="clave-segura-1")
+        self.usuario = Usuario.objects.create_user(
+            email="ana@ejemplo.com", password="clave-segura-1"
+        )
 
     def test_marca_la_primera_principal(self):
         direccion = crear_direccion(self.usuario)

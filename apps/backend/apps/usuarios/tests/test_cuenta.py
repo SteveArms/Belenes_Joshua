@@ -58,7 +58,12 @@ class RegistroTests(TestCase):
         self.assertNotIn("access", respuesta.cookies)
 
     def test_registro_valida_la_password_con_los_validadores_de_django(self):
-        casos = {"corta": "abc", "comun": "password", "numerica": "12345678901", "parecida_al_email": "ana@ejemplo"}
+        casos = {
+            "corta": "abc",
+            "comun": "password",
+            "numerica": "12345678901",
+            "parecida_al_email": "ana@ejemplo",
+        }
         for caso, clave in casos.items():
             with self.subTest(caso=caso):
                 respuesta = self.registrar(password=clave)
@@ -104,7 +109,9 @@ class PerfilTests(TestCase):
 
     def test_editar_nombre_apellido_y_telefono(self):
         respuesta = self.client.patch(
-            PERFIL, {"first_name": "Ana María", "last_name": "Gómez", "telefono": "+51 999 888 777"}, format="json"
+            PERFIL,
+            {"first_name": "Ana María", "last_name": "Gómez", "telefono": "+51 999 888 777"},
+            format="json",
         )
         self.assertEqual(respuesta.status_code, 200)
         self.usuario.refresh_from_db()
@@ -144,7 +151,9 @@ class CambiarPasswordTests(TestCase):
         cache.clear()
         self.client = APIClient()
         self.usuario = Usuario.objects.create_user(email="ana@ejemplo.com", password=CLAVE)
-        login = self.client.post(LOGIN, {"email": "ana@ejemplo.com", "password": CLAVE}, format="json")
+        login = self.client.post(
+            LOGIN, {"email": "ana@ejemplo.com", "password": CLAVE}, format="json"
+        )
         self.refresh_anterior = login.cookies["refresh"].value
 
     def cambiar(self, actual=CLAVE, nueva="Arbolito-2027!"):
@@ -192,7 +201,9 @@ class CambiarPasswordTests(TestCase):
 
     def test_sin_sesion_devuelve_401(self):
         respuesta = APIClient().post(
-            CAMBIAR_PASSWORD, {"password_actual": CLAVE, "password_nueva": "Arbolito-2027!"}, format="json"
+            CAMBIAR_PASSWORD,
+            {"password_actual": CLAVE, "password_nueva": "Arbolito-2027!"},
+            format="json",
         )
         self.assertEqual(respuesta.status_code, 401)
 
@@ -207,7 +218,9 @@ class ServiciosCuentaTests(TestCase):
 
     def test_actualizar_perfil_ignora_campos_no_permitidos(self):
         usuario = Usuario.objects.create_user(email="ana@ejemplo.com", password=CLAVE)
-        services.actualizar_perfil(usuario, {"email": "x@ejemplo.com", "is_staff": True, "telefono": "999"})
+        services.actualizar_perfil(
+            usuario, {"email": "x@ejemplo.com", "is_staff": True, "telefono": "999"}
+        )
         usuario.refresh_from_db()
         self.assertEqual(usuario.email, "ana@ejemplo.com")
         self.assertFalse(usuario.is_staff)
