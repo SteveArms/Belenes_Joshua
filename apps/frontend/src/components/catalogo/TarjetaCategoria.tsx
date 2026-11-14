@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { Card } from "@/components/ui/Card";
 import { IconoEmblema, IconoFlecha } from "@/components/ui/Iconos";
+import { ImagenCloudinary } from "@/components/ui/ImagenCloudinary";
 import type { Categoria } from "@/types/catalogo";
 
 interface PropsTarjetaCategoria {
@@ -23,8 +23,8 @@ export function TarjetaCategoria({ categoria, nivelTitulo = "h3" }: PropsTarjeta
       <div className="relative aspect-[3/2] bg-crema">
         {categoria.imagen ? (
           // Decorativa: el nombre de la categoría ya está en el texto del enlace.
-          <Image
-            src={categoria.imagen}
+          <ImagenCloudinary
+                        src={categoria.imagen}
             alt=""
             fill
             sizes="(min-width: 1024px) 20vw, (min-width: 768px) 33vw, 50vw"
