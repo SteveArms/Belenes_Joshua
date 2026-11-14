@@ -32,14 +32,25 @@ export interface ProductoDetalle extends ProductoResumen {
   imagenes: ImagenProducto[];
 }
 
-/** GET /api/catalogo/productos/ (12 por página) */
-export interface PaginaProductos {
+/** Listados paginados, p. ej. GET /api/catalogo/productos/ (12 por página). */
+export interface RespuestaPaginada<T> {
   count: number;
   total_paginas: number;
   pagina: number;
   next: string | null;
   previous: string | null;
-  results: ProductoResumen[];
+  results: T[];
 }
 
 export type OrdenProductos = "recientes" | "precio_asc" | "precio_desc" | "nombre";
+
+/** Query params de GET /api/catalogo/productos/. Los precios van como texto decimal. */
+export interface FiltrosProductos {
+  categoria?: string;
+  precioMin?: string;
+  precioMax?: string;
+  busqueda?: string;
+  conDescuento?: boolean;
+  orden?: OrdenProductos;
+  pagina?: number;
+}

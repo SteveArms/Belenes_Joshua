@@ -1,25 +1,75 @@
 import { cacheLife } from "next/cache";
 
-import type { Categoria, ProductoResumen } from "@/types/catalogo";
+import type { ResultadoApi } from "@/types/api";
+import type {
+  Categoria,
+  FiltrosProductos,
+  ProductoDetalle,
+  ProductoResumen,
+  RespuestaPaginada,
+} from "@/types/catalogo";
 
-import { api } from "./cliente";
+import { api, ErrorApi } from "./cliente";
 
-// Solo para Server Components. Con cacheComponents activado, fetch solo se cachea dentro de
-// "use cache": next.revalidate por sí solo no tendría efecto.
+const REVALIDACION = 300;
+const REINTENTO_TRAS_FALLO = 30;
+
 const PUBLICO = {
   renovarSesion: false,
   redirigirAlLogin: false,
-  next: { revalidate: 300 },
+  next: { revalidate: REVALIDACION },
 } as const;
 
-export async function obtenerCategoriasDestacadas() {
+async function leerPublico<T>(ruta: string): Promise<ResultadoApi<T>> {
   "use cache";
-  cacheLife({ revalidate: 300 });
-  return api.get<Categoria[]>("catalogo/categorias/?destacadas=true", PUBLICO);
+  try {
+    const datos = await api.get<T>(ruta, PUBLICO);
+    cacheLife({ revalidate: REVALIDACION });
+    return { ok: true, datos };
+  } catch (error) {
+    cacheLife({ revalidate: REINTENTO_TRAS_FALLO });
+    if (error instanceof ErrorApi) {
+      return { ok: false, error: error.codigo, estadoHttp: error.estadoHttp };
+    }
+    return { ok: false, error: "error_desconocido", estadoHttp: 0 };
+  }
 }
 
-export async function obtenerProductosDestacados() {
-  "use cache";
-  cacheLife({ revalidate: 300 });
-  return api.get<ProductoResumen[]>("catalogo/productos/destacados/", PUBLICO);
+export function construirConsultaProductos(filtros: FiltrosProductos = {}) {
+  const parametros = new URLSearchParams();
+  if (filtros.categoria) parametros.set("categoria", filtros.categoria);
+  if (filtros.precioMin) parametros.set("precio_min", filtros.precioMin);
+  if (filtros.precioMax) parametros.set("precio_max", filtros.precioMax);
+  if (filtros.busqueda?.trim()) parametros.set("q", filtros.busqueda.trim());
+  if (filtros.conDescuento) parametros.set("con_descuento", "true");
+  if (filtros.orden && filtros.orden !== "recientes") parametros.set("orden", filtros.orden);
+  if (filtros.pagina && filtros.pagina > 1) parametros.set("pagina", String(filtros.pagina));
+  const consulta = parametros.toString();
+  return consulta ? `?${consulta}` : "";
+}
+
+export function obtenerCategorias({ soloDestacadas = false } = {}) {
+  return leerPublico<Categoria[]>(
+    `catalogo/categorias/${soloDestacadas ? "?destacadas=true" : ""}`,
+  );
+}
+
+export function obtenerProductosDestacados() {
+  return leerPublico<ProductoResumen[]>("catalogo/productos/destacados/");
+}
+
+export function listarProductos(filtros: FiltrosProductos = {}) {
+  return leerPublico<RespuestaPaginada<ProductoResumen>>(
+    `catalogo/productos/${construirConsultaProductos(filtros)}`,
+  );
+}
+
+export function obtenerProducto(slug: string) {
+  return leerPublico<ProductoDetalle>(`catalogo/productos/${encodeURIComponent(slug)}/`);
+}
+
+export function obtenerRelacionados(slug: string) {
+  return leerPublico<ProductoResumen[]>(
+    `catalogo/productos/${encodeURIComponent(slug)}/relacionados/`,
+  );
 }

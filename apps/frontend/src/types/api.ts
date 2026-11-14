@@ -10,3 +10,8 @@ export interface RespuestaError {
 export interface RespuestaSalud {
   estado: "ok";
 }
+
+/** Resultado de una lectura pública que no lanza: los Server Components deciden qué mostrar. */
+export type ResultadoApi<T> =
+  | { ok: true; datos: T }
+  | { ok: false; error: string; estadoHttp: number };
