@@ -32,7 +32,7 @@ export async function ProductosDestacados() {
   const productos = await cargarProductos();
 
   return (
-    <section aria-labelledby="destacados-titulo" className="py-16 sm:py-20">
+    <section aria-labelledby="destacados-titulo" className="pt-10 pb-14 sm:pt-12 sm:pb-16">
       <Container>
         <EncabezadoSeccion
           id="destacados-titulo"
