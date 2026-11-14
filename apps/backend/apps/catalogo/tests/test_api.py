@@ -1,6 +1,10 @@
+from datetime import timedelta
 from decimal import Decimal
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 
 from apps.catalogo.tests.fabricas import crear_categoria, crear_imagen, crear_producto
 
@@ -205,3 +209,86 @@ class AccesoPublicoTests(TestCase):
                 respuesta = self.client.post(url)
                 self.assertEqual(respuesta.status_code, 405)
                 self.assertEqual(respuesta.json()["error"], "metodo_no_permitido")
+
+
+class VisibilidadApiTests(TestCase):
+    def test_inactivos_y_fuera_de_temporada_no_aparecen_en_ningun_endpoint(self):
+        hoy = timezone.localdate()
+        categoria = crear_categoria(nombre="Adornos")
+        visible = crear_producto(categoria, nombre="Visible", es_destacado=True)
+        ocultos = [
+            crear_producto(categoria, nombre="Inactivo", activo=False, es_destacado=True),
+            crear_producto(
+                categoria, nombre="Pasado", es_destacado=True, disponible_hasta=hoy - timedelta(1)
+            ),
+            crear_producto(
+                categoria, nombre="Futuro", es_destacado=True, disponible_desde=hoy + timedelta(1)
+            ),
+        ]
+        crear_producto(categoria, nombre="Hermano")
+
+        listados = {
+            "productos": [
+                p["slug"] for p in self.client.get(f"{API}/productos/").json()["results"]
+            ],
+            "destacados": [
+                p["slug"] for p in self.client.get(f"{API}/productos/destacados/").json()
+            ],
+            "relacionados": [
+                p["slug"]
+                for p in self.client.get(f"{API}/productos/{visible.slug}/relacionados/").json()
+            ],
+            "busqueda": [
+                p["slug"] for p in self.client.get(f"{API}/productos/?q=a").json()["results"]
+            ],
+        }
+        for oculto in ocultos:
+            for nombre, slugs in listados.items():
+                with self.subTest(producto=oculto.nombre, endpoint=nombre):
+                    self.assertNotIn(oculto.slug, slugs)
+            with self.subTest(producto=oculto.nombre, endpoint="detalle"):
+                respuesta = self.client.get(f"{API}/productos/{oculto.slug}/")
+                self.assertEqual(respuesta.status_code, 404)
+                self.assertEqual(respuesta.json()["error"], "producto_no_encontrado")
+
+
+class PorcentajeDescuentoApiTests(TestCase):
+    def test_se_calcula_en_el_backend_y_redondea_a_la_mitad_hacia_arriba(self):
+        categoria = crear_categoria()
+        casos = {
+            "Esfera": ("29.90", "39.90", 25),
+            "Corona": ("87.50", "100.00", 13),
+            "Guirnalda": ("10.00", "30.00", 67),
+            "Estrella": ("50.00", "100.00", 50),
+            "Sin descuento": ("20.00", None, None),
+        }
+        for nombre, (precio, anterior, _) in casos.items():
+            crear_producto(
+                categoria,
+                nombre=nombre,
+                precio=Decimal(precio),
+                precio_anterior=Decimal(anterior) if anterior else None,
+            )
+
+        resultados = self.client.get(f"{API}/productos/").json()["results"]
+
+        porcentajes = {p["nombre"]: p["porcentaje_descuento"] for p in resultados}
+        self.assertEqual(porcentajes, {nombre: caso[2] for nombre, caso in casos.items()})
+
+
+class ConsultasListadoTests(TestCase):
+    def consultas_del_listado(self, cantidad):
+        categoria = crear_categoria(nombre=f"Categoría {cantidad}")
+        for numero in range(cantidad):
+            producto = crear_producto(categoria, nombre=f"Producto {cantidad}-{numero}")
+            crear_imagen(producto)
+            crear_imagen(producto, nombre="otra.png", orden=1)
+        with CaptureQueriesContext(connection) as consultas:
+            respuesta = self.client.get(f"{API}/productos/")
+        self.assertEqual(respuesta.status_code, 200)
+        return len(consultas)
+
+    def test_no_crece_con_la_cantidad_de_productos(self):
+        pocas = self.consultas_del_listado(2)
+        muchas = self.consultas_del_listado(30)
+        self.assertEqual(pocas, muchas)
