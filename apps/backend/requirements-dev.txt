@@ -1,0 +1,4 @@
+-r requirements.txt
+
+# Solo desarrollo: linter y formateador de Python.
+ruff==0.17.5

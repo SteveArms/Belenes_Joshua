@@ -53,8 +53,10 @@ Actívalo según tu sistema:
 | macOS / Linux | `source .venv/bin/activate` |
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # dependencias del proyecto + Ruff (linter)
 ```
+
+En producción basta con `requirements.txt`.
 
 **4. Copiar los archivos de variables de entorno**
 
@@ -105,6 +107,7 @@ pnpm dev:frontend                  # solo Next.js
 pnpm dev:backend                   # solo Django
 pnpm --filter frontend lint        # linter del frontend
 cd apps/backend && python manage.py check   # chequeo de Django (con el venv activo)
-cd apps/backend && python manage.py test    # tests del backend (con el venv activo)
+cd apps/backend && ruff check .             # linter del backend (con el venv activo)
+cd apps/backend && python manage.py test    # tests del backend (con el venv activo; --keepdb reutiliza la BD de tests)
 docker compose down                # detener PostgreSQL (los datos se conservan)
 ```
