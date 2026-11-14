@@ -1,3 +1,4 @@
+import cloudinary
 from django.conf import settings
 from django.test.runner import DiscoverRunner
 from django.test.utils import override_settings
@@ -18,6 +19,7 @@ class EjecutorTests(DiscoverRunner):
         settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
         self._almacenamiento = override_settings(STORAGES=ALMACENAMIENTO_TESTS)
         self._almacenamiento.enable()
+        cloudinary.config(cloud_name="nube-de-pruebas", api_key="clave", api_secret="secreto")
 
     def teardown_test_environment(self, **kwargs):
         self._almacenamiento.disable()

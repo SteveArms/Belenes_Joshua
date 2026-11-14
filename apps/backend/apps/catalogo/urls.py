@@ -5,14 +5,17 @@ from apps.catalogo import views
 app_name = "catalogo"
 
 urlpatterns = [
-    path(
-        "categorias/destacadas/",
-        views.CategoriasDestacadasView.as_view(),
-        name="categorias_destacadas",
-    ),
+    path("categorias/", views.CategoriasView.as_view(), name="categorias"),
+    path("productos/", views.ProductosView.as_view(), name="productos"),
     path(
         "productos/destacados/",
         views.ProductosDestacadosView.as_view(),
         name="productos_destacados",
+    ),
+    path("productos/<slug:slug>/", views.ProductoDetalleView.as_view(), name="producto_detalle"),
+    path(
+        "productos/<slug:slug>/relacionados/",
+        views.ProductosRelacionadosView.as_view(),
+        name="productos_relacionados",
     ),
 ]

@@ -148,3 +148,15 @@ class SubirImagenesBaseTests(SimpleTestCase):
     def test_carpeta_inexistente(self):
         with self.assertRaisesMessage(CommandError, "No existe la carpeta"):
             call_command("subir_imagenes_base", str(self.carpeta / "no-existe"), stdout=StringIO())
+
+
+class ObtenerImagenesBaseTests(SimpleTestCase):
+    def test_lee_el_registro(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = Path(carpeta) / "imagenes_base.json"
+            imagenes = [{"nombre": "a.png", "public_id": "belenes-joshua/base/a", "url": "u"}]
+            ruta.write_text(json.dumps(imagenes), encoding="utf-8")
+            self.assertEqual(services.obtener_imagenes_base(ruta), imagenes)
+
+    def test_sin_registro_devuelve_una_lista_vacia(self):
+        self.assertEqual(services.obtener_imagenes_base(Path("no-existe.json")), [])

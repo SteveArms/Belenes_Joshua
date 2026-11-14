@@ -1,25 +1,64 @@
 import { cacheLife } from "next/cache";
 
-import type { Categoria, ProductoResumen } from "@/types/catalogo";
+import type { ResultadoApi } from "@/types/api";
+import type {
+  Categoria,
+  FiltrosProductos,
+  ProductoDetalle,
+  ProductoResumen,
+  RespuestaPaginada,
+} from "@/types/catalogo";
 
-import { api } from "./cliente";
+import { construirConsultaProductos } from "@/lib/catalogo/filtros";
 
-// Solo para Server Components. Con cacheComponents activado, fetch solo se cachea dentro de
-// "use cache": next.revalidate por sí solo no tendría efecto.
+import { api, ErrorApi } from "./cliente";
+
+const REVALIDACION = 300;
+const REINTENTO_TRAS_FALLO = 30;
+
 const PUBLICO = {
   renovarSesion: false,
   redirigirAlLogin: false,
-  next: { revalidate: 300 },
+  next: { revalidate: REVALIDACION },
 } as const;
 
-export async function obtenerCategoriasDestacadas() {
+async function leerPublico<T>(ruta: string): Promise<ResultadoApi<T>> {
   "use cache";
-  cacheLife({ revalidate: 300 });
-  return api.get<Categoria[]>("catalogo/categorias/destacadas/", PUBLICO);
+  try {
+    const datos = await api.get<T>(ruta, PUBLICO);
+    cacheLife({ revalidate: REVALIDACION });
+    return { ok: true, datos };
+  } catch (error) {
+    cacheLife({ revalidate: REINTENTO_TRAS_FALLO });
+    if (error instanceof ErrorApi) {
+      return { ok: false, error: error.codigo, estadoHttp: error.estadoHttp };
+    }
+    return { ok: false, error: "error_desconocido", estadoHttp: 0 };
+  }
 }
 
-export async function obtenerProductosDestacados() {
-  "use cache";
-  cacheLife({ revalidate: 300 });
-  return api.get<ProductoResumen[]>("catalogo/productos/destacados/", PUBLICO);
+export function obtenerCategorias({ soloDestacadas = false } = {}) {
+  return leerPublico<Categoria[]>(
+    `catalogo/categorias/${soloDestacadas ? "?destacadas=true" : ""}`,
+  );
+}
+
+export function obtenerProductosDestacados() {
+  return leerPublico<ProductoResumen[]>("catalogo/productos/destacados/");
+}
+
+export function listarProductos(filtros: FiltrosProductos = {}) {
+  return leerPublico<RespuestaPaginada<ProductoResumen>>(
+    `catalogo/productos/${construirConsultaProductos(filtros)}`,
+  );
+}
+
+export function obtenerProducto(slug: string) {
+  return leerPublico<ProductoDetalle>(`catalogo/productos/${encodeURIComponent(slug)}/`);
+}
+
+export function obtenerRelacionados(slug: string) {
+  return leerPublico<ProductoResumen[]>(
+    `catalogo/productos/${encodeURIComponent(slug)}/relacionados/`,
+  );
 }

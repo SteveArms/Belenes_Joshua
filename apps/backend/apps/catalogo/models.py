@@ -4,6 +4,8 @@ from django.core.validators import MinValueValidator
 from django.db import models, transaction
 from django.utils.text import slugify
 
+from apps.catalogo.campos import CampoImagenCloudinary
+
 
 def generar_slug_unico(instancia, texto):
     base = slugify(texto)[: instancia._meta.get_field("slug").max_length - 10] or "item"
@@ -19,7 +21,7 @@ class Categoria(models.Model):
     nombre = models.CharField("nombre", max_length=100, unique=True)
     slug = models.SlugField("slug", max_length=120, unique=True, blank=True)
     descripcion = models.TextField("descripción", blank=True)
-    imagen = models.ImageField("imagen", upload_to="catalogo/categorias/", blank=True)
+    imagen = CampoImagenCloudinary("imagen", folder="belenes-joshua/categorias", blank=True)
     orden = models.PositiveSmallIntegerField("orden", default=0)
     es_destacada = models.BooleanField("destacada en Inicio", default=False)
     activa = models.BooleanField("activa", default=True)
@@ -42,6 +44,7 @@ class Producto(models.Model):
     nombre = models.CharField("nombre", max_length=150)
     slug = models.SlugField("slug", max_length=170, unique=True, blank=True)
     descripcion = models.TextField("descripción", blank=True)
+    descripcion_corta = models.CharField("descripción corta", max_length=200, blank=True)
     precio = models.DecimalField(
         "precio",
         max_digits=10,
@@ -71,6 +74,7 @@ class Producto(models.Model):
         "disponible hasta", null=True, blank=True, help_text="Vacío: sin fecha de fin."
     )
     fecha_creacion = models.DateTimeField("fecha de creación", auto_now_add=True)
+    fecha_actualizacion = models.DateTimeField("fecha de actualización", auto_now=True)
 
     class Meta:
         verbose_name = "producto"
@@ -113,7 +117,7 @@ class ImagenProducto(models.Model):
         related_name="imagenes",
         verbose_name="producto",
     )
-    imagen = models.ImageField("imagen", upload_to="catalogo/productos/")
+    imagen = CampoImagenCloudinary("imagen", folder="belenes-joshua/productos")
     texto_alternativo = models.CharField(
         "texto alternativo",
         max_length=255,

@@ -1,34 +1,29 @@
-import math
-import textwrap
-import unicodedata
+from datetime import timedelta
 from decimal import Decimal
-from io import BytesIO
 
-from django.core.files.base import ContentFile
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 from django.utils.text import slugify
-from PIL import Image, ImageDraw, ImageFont
 
 from apps.catalogo.models import Categoria, ImagenProducto, Producto
+from apps.core.services import obtener_imagenes_base
 
-MARINO = "#224D73"
-DORADO = "#B38E46"
-OLIVO = "#728258"
-MARINO_OSCURO = "#00365B"
-BLANCO = "#FFFFFF"
-
-# Texto oscuro sobre dorado: el blanco no llega a un contraste legible.
-COLOR_TEXTO = {MARINO: BLANCO, OLIVO: BLANCO, DORADO: MARINO_OSCURO}
+DESCRIPCION_IMAGENES = {
+    "belenes-joshua/base/hero-pesebre": (
+        "pesebre artesanal con la Sagrada Familia iluminado con luces cálidas"
+    ),
+}
 
 
-def _p(nombre, precio, precio_anterior=None, destacado=False, descripcion=""):
+def _p(nombre, precio, precio_anterior=None, destacado=False, descripcion="", **extra):
     return {
         "nombre": nombre,
         "precio": Decimal(precio),
         "precio_anterior": Decimal(precio_anterior) if precio_anterior else None,
         "es_destacado": destacado,
         "descripcion": descripcion,
+        **extra,
     }
 
 
@@ -36,7 +31,6 @@ CATALOGO = [
     {
         "nombre": "Pesebres",
         "descripcion": "Nacimientos artesanales para el centro de tu Navidad.",
-        "color": MARINO,
         "productos": [
             _p(
                 "Pesebre ayacuchano de retablo",
@@ -62,12 +56,16 @@ CATALOGO = [
                 "69.90",
                 descripcion="Niño Manuelito al estilo cusqueño, con ropón bordado.",
             ),
+            _p(
+                "Portal de Belén en sillar",
+                "219.00",
+                descripcion="Portal tallado en sillar arequipeño, para figuras de hasta 15 cm.",
+            ),
         ],
     },
     {
         "nombre": "Árboles de Navidad",
         "descripcion": "Árboles frondosos que duran muchas temporadas.",
-        "color": OLIVO,
         "productos": [
             _p(
                 "Árbol Pino Alpino 1.80 m",
@@ -91,12 +89,17 @@ CATALOGO = [
                 "49.90",
                 descripcion="Falda tejida en tonos crema para cubrir la base del árbol.",
             ),
+            _p(
+                "Árbol edición Navidad pasada",
+                "199.90",
+                descripcion="Modelo de la campaña anterior, fuera de temporada.",
+                fuera_de_temporada=True,
+            ),
         ],
     },
     {
         "nombre": "Luces",
         "descripcion": "Iluminación cálida para dentro y fuera de casa.",
-        "color": DORADO,
         "productos": [
             _p(
                 "Guirnalda LED cálida 10 m",
@@ -121,12 +124,17 @@ CATALOGO = [
                 destacado=True,
                 descripcion="Estrella dorada con LED para coronar el árbol.",
             ),
+            _p(
+                "Proyector de copos de nieve",
+                "84.90",
+                "99.90",
+                descripcion="Proyecta copos en movimiento sobre fachadas y paredes interiores.",
+            ),
         ],
     },
     {
         "nombre": "Adornos",
         "descripcion": "Esferas, coronas y figuras para vestir el árbol.",
-        "color": MARINO,
         "productos": [
             _p(
                 "Set de 12 esferas rojas 8 cm",
@@ -156,7 +164,6 @@ CATALOGO = [
     {
         "nombre": "Decoración de mesa",
         "descripcion": "Detalles para la cena de Nochebuena.",
-        "color": OLIVO,
         "productos": [
             _p(
                 "Camino de mesa bordado",
@@ -180,83 +187,53 @@ CATALOGO = [
                 "24.90",
                 descripcion="Portavelas en forma de casita con luz de té incluida.",
             ),
+            _p(
+                "Mantel navideño descontinuado",
+                "79.90",
+                descripcion="Mantel de la colección anterior, retirado de la venta.",
+                activo=False,
+            ),
         ],
     },
 ]
 
-COLORES_PRODUCTO = [MARINO, DORADO, OLIVO]
 
-
-def _estrella(cx, cy, radio_externo, radio_interno):
-    puntos = []
-    for i in range(10):
-        radio = radio_externo if i % 2 == 0 else radio_interno
-        angulo = math.pi / 2 + i * math.pi / 5
-        puntos.append((cx + radio * math.cos(angulo), cy - radio * math.sin(angulo)))
-    return puntos
-
-
-FUENTES = ("DejaVuSans.ttf", "arial.ttf", "Arial.ttf", "LiberationSans-Regular.ttf")
-
-
-def _fuente_y_texto(texto, tamano):
-    for nombre in FUENTES:
-        try:
-            return ImageFont.truetype(nombre, tamano), texto
-        except OSError:
-            continue
-    # La fuente integrada de Pillow no tiene tildes ni eñes.
-    sin_tildes = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
-    return ImageFont.load_default(size=tamano), sin_tildes
-
-
-def generar_placeholder(texto, color, ancho=800, alto=800):
-    imagen = Image.new("RGB", (ancho, alto), color)
-    dibujo = ImageDraw.Draw(imagen)
-    color_texto = COLOR_TEXTO[color]
-
-    lado = min(ancho, alto)
-    dibujo.polygon(
-        _estrella(ancho / 2, alto * 0.36, lado * 0.16, lado * 0.065),
-        outline=color_texto,
-        width=max(3, lado // 160),
-    )
-
-    fuente, texto = _fuente_y_texto(texto, lado // 14)
-    lineas = textwrap.wrap(texto, width=18)
-    dibujo.multiline_text(
-        (ancho / 2, alto * 0.68),
-        "\n".join(lineas),
-        font=fuente,
-        fill=color_texto,
-        anchor="mm",
-        align="center",
-        spacing=lado // 50,
-    )
-
-    buffer = BytesIO()
-    imagen.save(buffer, format="PNG", optimize=True)
-    return ContentFile(buffer.getvalue())
+def _texto_alternativo(public_id, producto):
+    descripcion = DESCRIPCION_IMAGENES.get(public_id)
+    if descripcion:
+        return f"Imagen de referencia para {producto}: {descripcion}"
+    return f"Imagen de referencia para {producto}"
 
 
 class Command(BaseCommand):
     help = (
-        "Carga categorías y productos navideños de prueba con imágenes de relleno. "
-        "Se puede ejecutar varias veces: actualiza los datos por slug sin duplicarlos."
+        "Carga 5 categorías y 24 productos navideños de prueba usando las imágenes ya subidas "
+        "a Cloudinary (datos/imagenes_base.json). No sube imágenes. Se puede ejecutar varias "
+        "veces: actualiza los datos por slug sin duplicarlos."
     )
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "--regenerar-imagenes",
+            "--limpiar",
             action="store_true",
-            help="Vuelve a generar las imágenes de las categorías y productos de prueba.",
+            help="Borra antes las categorías y productos de prueba (solo los de este comando).",
         )
 
     @transaction.atomic
     def handle(self, *args, **options):
-        regenerar = options["regenerar_imagenes"]
-        resumen = {"categorias": 0, "productos": 0, "imagenes": 0}
-        indice_producto = 0
+        imagenes = [imagen["public_id"] for imagen in obtener_imagenes_base()]
+        if not imagenes:
+            raise CommandError(
+                "No hay imágenes base registradas. Súbelas primero con "
+                "'python manage.py subir_imagenes_base <carpeta>'."
+            )
+
+        if options["limpiar"]:
+            self._limpiar()
+
+        hoy = timezone.localdate()
+        resumen = {"categorias": 0, "productos": 0}
+        indice = 0
 
         for orden, datos in enumerate(CATALOGO, start=1):
             categoria, creada = Categoria.objects.update_or_create(
@@ -264,50 +241,66 @@ class Command(BaseCommand):
                 defaults={
                     "nombre": datos["nombre"],
                     "descripcion": datos["descripcion"],
+                    "imagen": imagenes[(orden - 1) % len(imagenes)],
                     "orden": orden,
                     "es_destacada": True,
                     "activa": True,
                 },
             )
             resumen["categorias"] += creada
-            if regenerar and categoria.imagen:
-                categoria.imagen.delete(save=False)
-            if not categoria.imagen:
-                categoria.imagen.save(
-                    f"{categoria.slug}.png",
-                    generar_placeholder(categoria.nombre, datos["color"], ancho=1200, alto=800),
-                )
 
             for producto_datos in datos["productos"]:
+                producto_datos = dict(producto_datos)
+                fuera_de_temporada = producto_datos.pop("fuera_de_temporada", False)
                 producto, creado = Producto.objects.update_or_create(
                     slug=slugify(producto_datos["nombre"]),
-                    defaults={**producto_datos, "categoria": categoria, "activo": True},
+                    defaults={
+                        "activo": True,
+                        **producto_datos,
+                        "categoria": categoria,
+                        "disponible_desde": hoy - timedelta(days=400)
+                        if fuera_de_temporada
+                        else None,
+                        "disponible_hasta": hoy - timedelta(days=30)
+                        if fuera_de_temporada
+                        else None,
+                    },
                 )
                 resumen["productos"] += creado
 
-                if regenerar:
-                    for anterior in producto.imagenes.all():
-                        anterior.imagen.delete(save=False)
-                        anterior.delete()
-                if not producto.imagenes.exists():
-                    color = COLORES_PRODUCTO[indice_producto % len(COLORES_PRODUCTO)]
-                    imagen = ImagenProducto(
-                        producto=producto,
-                        texto_alternativo=producto.nombre,
-                        orden=0,
-                        es_principal=True,
-                    )
-                    imagen.imagen.save(
-                        f"{producto.slug}.png",
-                        generar_placeholder(producto.nombre, color),
-                    )
-                    resumen["imagenes"] += 1
-                indice_producto += 1
+                public_id = imagenes[indice % len(imagenes)]
+                ImagenProducto.objects.update_or_create(
+                    producto=producto,
+                    es_principal=True,
+                    defaults={
+                        "imagen": public_id,
+                        "texto_alternativo": _texto_alternativo(public_id, producto.nombre),
+                        "orden": 0,
+                    },
+                )
+                indice += 1
 
+        total = sum(len(datos["productos"]) for datos in CATALOGO)
         self.stdout.write(
             self.style.SUCCESS(
-                "Datos de prueba listos. Nuevos: "
-                f"{resumen['categorias']} categorías, {resumen['productos']} productos, "
-                f"{resumen['imagenes']} imágenes."
+                f"Datos de prueba listos: {len(CATALOGO)} categorías ({resumen['categorias']} "
+                f"nuevas) y {total} productos ({resumen['productos']} nuevos), con "
+                f"{len(imagenes)} imagen(es) base."
             )
+        )
+
+    def _limpiar(self):
+        slugs_productos = [
+            slugify(producto["nombre"]) for datos in CATALOGO for producto in datos["productos"]
+        ]
+        slugs_categorias = [slugify(datos["nombre"]) for datos in CATALOGO]
+        _, productos = Producto.objects.filter(slug__in=slugs_productos).delete()
+        _, categorias = (
+            Categoria.objects.filter(slug__in=slugs_categorias)
+            .exclude(productos__isnull=False)
+            .delete()
+        )
+        self.stdout.write(
+            f"Limpieza: {productos.get('catalogo.Producto', 0)} productos y "
+            f"{categorias.get('catalogo.Categoria', 0)} categorías de prueba borrados."
         )

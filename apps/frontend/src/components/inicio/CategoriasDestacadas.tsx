@@ -1,7 +1,6 @@
 import { TarjetaCategoria } from "@/components/catalogo/TarjetaCategoria";
 import { Container } from "@/components/ui/Container";
-import { obtenerCategoriasDestacadas } from "@/lib/api/catalogo";
-import type { Categoria } from "@/types/catalogo";
+import { obtenerCategorias } from "@/lib/api/catalogo";
 
 import { EncabezadoSeccion } from "./EncabezadoSeccion";
 import { EnlaceSeccion } from "./EnlaceSeccion";
@@ -12,17 +11,10 @@ const DESCRIPCION =
   "Encuentra por categoría lo que necesitas para ambientar tu nacimiento y tu hogar en Navidad.";
 const ENLACE_CATALOGO = "Explorar el catálogo completo";
 
-async function cargarCategorias(): Promise<Categoria[]> {
-  try {
-    return await obtenerCategoriasDestacadas();
-  } catch {
-    return [];
-  }
-}
-
 export async function CategoriasDestacadas() {
-  const categorias = await cargarCategorias();
-  if (categorias.length === 0) return null;
+  const resultado = await obtenerCategorias({ soloDestacadas: true });
+  if (!resultado.ok || resultado.datos.length === 0) return null;
+  const categorias = resultado.datos;
 
   return (
     <section
