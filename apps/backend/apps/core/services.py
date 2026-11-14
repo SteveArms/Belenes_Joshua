@@ -122,3 +122,10 @@ def guardar_registro(resultados, ruta=None):
     )
     ruta.write_text(contenido + "\n", encoding="utf-8")
     return ruta
+
+
+def obtener_imagenes_base(ruta=None):
+    ruta = Path(ruta or RUTA_REGISTRO)
+    if not ruta.exists():
+        return []
+    return json.loads(ruta.read_text(encoding="utf-8"))
