@@ -17,12 +17,9 @@ function leerEstado(api: ApiCarrusel | undefined) {
 }
 
 interface PropsCarrusel {
-  /** Nombre accesible del carrusel, p. ej. "Pesebres destacados". */
   etiqueta: string;
   children: ReactNode;
-  /** Contenido a la izquierda de los botones, como un enlace "Ver todos". */
   acciones?: ReactNode;
-  /** Ancho de cada elemento por breakpoint (clases flex-basis). */
   claseElemento?: string;
 }
 
@@ -64,10 +61,10 @@ export function Carrusel({
 
   return (
     <div role="region" aria-roledescription="carrusel" aria-label={etiqueta}>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         {acciones ?? <span />}
         {/* aria-disabled en vez de disabled: el botón no pierde el foco al llegar al extremo. */}
-        <div className="flex gap-2">
+        <div className="ms-auto flex gap-2">
           <button
             type="button"
             aria-controls={idPista}

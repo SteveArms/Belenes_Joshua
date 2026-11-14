@@ -7,7 +7,6 @@ const tonos = {
 };
 
 interface PropsEncabezadoSeccion {
-  /** id del h2, para el aria-labelledby de la sección. */
   id: string;
   antetitulo: string;
   titulo: string;

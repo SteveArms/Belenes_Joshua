@@ -1,6 +1,3 @@
-import { ChevronRight } from "lucide-react";
-import Link from "next/link";
-
 import { TarjetaProducto } from "@/components/catalogo/TarjetaProducto";
 import { Carrusel } from "@/components/ui/Carrusel";
 import { Container } from "@/components/ui/Container";
@@ -8,6 +5,7 @@ import { obtenerProductosDestacados } from "@/lib/api/catalogo";
 import type { ProductoResumen } from "@/types/catalogo";
 
 import { EncabezadoSeccion } from "./EncabezadoSeccion";
+import { EnlaceSeccion } from "./EnlaceSeccion";
 import { EstadoSinDatos } from "./EstadoSinDatos";
 
 const ANTETITULO = "Estructuras arquitectónicas navideñas";
@@ -31,44 +29,43 @@ async function cargarProductos(): Promise<ProductoResumen[] | null> {
 export async function ProductosDestacados() {
   const productos = await cargarProductos();
 
-  return (
-    <section aria-labelledby="destacados-titulo" className="py-16 sm:py-20">
-      <Container>
-        <EncabezadoSeccion
-          id="destacados-titulo"
-          antetitulo={ANTETITULO}
-          titulo={TITULO}
-          descripcion={DESCRIPCION}
-          alineacion="inicio"
-        />
+  const encabezado = (
+    <div>
+      <EncabezadoSeccion
+        id="destacados-titulo"
+        antetitulo={ANTETITULO}
+        titulo={TITULO}
+        descripcion={DESCRIPCION}
+        alineacion="inicio"
+      />
+      <div className="mt-4">
+        <EnlaceSeccion href={{ pathname: "/catalogo", query: { categoria: "pesebres" } }}>
+          {ENLACE_TODOS}
+        </EnlaceSeccion>
+      </div>
+    </div>
+  );
 
+  return (
+    <section aria-labelledby="destacados-titulo" className="pt-10 pb-14 sm:pt-12 sm:pb-16">
+      <Container>
         {productos && productos.length > 0 ? (
-          <div className="mt-8">
-            <Carrusel
-              etiqueta="Pesebres destacados"
-              acciones={
-                <Link
-                  href="/catalogo"
-                  className="inline-flex min-h-10 items-center gap-1 text-xs font-semibold tracking-wider text-marino-oscuro uppercase underline-offset-4 hover:underline"
-                >
-                  {ENLACE_TODOS}
-                  <ChevronRight aria-hidden size={16} className="rtl:-scale-x-100" />
-                </Link>
-              }
-            >
-              {productos.map((producto) => (
-                <TarjetaProducto key={producto.id} producto={producto} />
-              ))}
-            </Carrusel>
-          </div>
+          <Carrusel etiqueta="Pesebres destacados" acciones={encabezado}>
+            {productos.map((producto) => (
+              <TarjetaProducto key={producto.id} producto={producto} />
+            ))}
+          </Carrusel>
         ) : (
-          <EstadoSinDatos
-            mensaje={
-              productos
-                ? "Pronto mostraremos aquí nuestros pesebres más apreciados. Mientras tanto, recorre el catálogo completo."
-                : "No pudimos cargar los pesebres destacados. Recarga la página en unos minutos o recorre el catálogo completo."
-            }
-          />
+          <>
+            {encabezado}
+            <EstadoSinDatos
+              mensaje={
+                productos
+                  ? "Pronto mostraremos aquí nuestros pesebres más apreciados. Mientras tanto, recorre el catálogo completo."
+                  : "No pudimos cargar los pesebres destacados. Recarga la página en unos minutos o recorre el catálogo completo."
+              }
+            />
+          </>
         )}
       </Container>
     </section>

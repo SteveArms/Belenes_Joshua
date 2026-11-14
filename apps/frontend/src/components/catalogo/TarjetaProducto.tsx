@@ -10,7 +10,6 @@ import type { ProductoResumen } from "@/types/catalogo";
 
 interface PropsTarjetaProducto {
   producto: ProductoResumen;
-  /** Nivel del título según la sección que contiene la tarjeta. */
   nivelTitulo?: "h2" | "h3";
   /** Para las tarjetas visibles en la primera pantalla (LCP). */
   cargaPrioritaria?: boolean;

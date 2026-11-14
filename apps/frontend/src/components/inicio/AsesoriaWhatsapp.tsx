@@ -23,7 +23,7 @@ export function AsesoriaWhatsapp() {
   return (
     <section aria-labelledby="asesoria-titulo" className="bg-blanco/50 pt-8 pb-16 sm:pb-20">
       <Container>
-        <div className="flex flex-col gap-8 rounded-2xl bg-linear-to-br from-marino to-marino-oscuro p-8 shadow-tarjeta sm:p-10 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:p-12">
+        <div className="flex flex-col gap-8 rounded-2xl luz-marino p-8 shadow-tarjeta sm:p-10 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:p-12">
           <div className="max-w-2xl">
             <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.2em] text-dorado-suave uppercase">
               <Sparkle aria-hidden size={10} fill="currentColor" strokeWidth={0} className="shrink-0" />

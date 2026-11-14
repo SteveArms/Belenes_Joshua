@@ -69,10 +69,9 @@ const CUIDADOS = {
 
 export function Material() {
   return (
-    // Sin padding superior: el Hero ya deja el espacio que separa ambas secciones en el diseño.
-    <section aria-labelledby="material-titulo" className="pb-16 sm:pb-20">
+    <section aria-labelledby="material-titulo" className="pb-10 sm:pb-12">
       <Container>
-        <div className="grid grid-cols-1 gap-10 rounded-2xl border border-linea bg-blanco/60 p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-12 lg:p-12">
+        <div className="grid grid-cols-1 gap-10 rounded-2xl border border-linea bg-blanco/60 luz-vela p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-12 lg:p-12">
           <div>
             <EncabezadoSeccion
               id="material-titulo"
