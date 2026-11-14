@@ -50,7 +50,6 @@ export async function ProductosDestacados() {
     <section aria-labelledby="destacados-titulo" className="pt-10 pb-14 sm:pt-12 sm:pb-16">
       <Container>
         {productos && productos.length > 0 ? (
-          // El encabezado va en la fila de las flechas para no dejar una fila solo con ellas.
           <Carrusel etiqueta="Pesebres destacados" acciones={encabezado}>
             {productos.map((producto) => (
               <TarjetaProducto key={producto.id} producto={producto} />

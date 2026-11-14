@@ -22,11 +22,9 @@ async function cargarCategorias(): Promise<Categoria[]> {
 
 export async function CategoriasDestacadas() {
   const categorias = await cargarCategorias();
-  // Sin categorías la sección no aporta nada: el catálogo sigue accesible desde el menú.
   if (categorias.length === 0) return null;
 
   return (
-    // Franja blanca con bordes: separa con claridad los productos del resto del Inicio.
     <section
       aria-labelledby="categorias-titulo"
       className="border-y border-linea bg-blanco py-14 sm:py-16"
