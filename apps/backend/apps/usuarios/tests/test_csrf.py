@@ -71,7 +71,12 @@ class CSRFTests(TestCase):
 
     def test_registro_sin_header_csrf_se_rechaza(self):
         self.obtener_csrf()
-        datos = {"email": "luis@ejemplo.com", "password": CLAVE, "first_name": "Luis", "last_name": "Rojas"}
+        datos = {
+            "email": "luis@ejemplo.com",
+            "password": CLAVE,
+            "first_name": "Luis",
+            "last_name": "Rojas",
+        }
         self.assertRechazoCSRF(self.post(REGISTRO, datos))
         self.assertFalse(Usuario.objects.filter(email="luis@ejemplo.com").exists())
 
@@ -112,14 +117,19 @@ class CSRFTests(TestCase):
         atacante = APIClient(enforce_csrf_checks=True, HTTP_ORIGIN="http://malicioso.example")
         atacante.cookies = self.client.cookies
         respuesta = atacante.post(
-            LOGIN, {"email": "ana@ejemplo.com", "password": CLAVE}, format="json", HTTP_X_CSRFTOKEN=token
+            LOGIN,
+            {"email": "ana@ejemplo.com", "password": CLAVE},
+            format="json",
+            HTTP_X_CSRFTOKEN=token,
         )
         self.assertRechazoCSRF(respuesta)
 
     def test_flujo_completo_con_csrf(self):
         token = self.iniciar_sesion()
 
-        self.assertEqual(self.post(PERFIL, {"first_name": "Ana"}, token, metodo="patch").status_code, 200)
+        self.assertEqual(
+            self.post(PERFIL, {"first_name": "Ana"}, token, metodo="patch").status_code, 200
+        )
         self.assertEqual(self.post(REFRESH, token=token).status_code, 204)
         self.assertEqual(self.client.get(YO).status_code, 200)
         self.assertEqual(self.post(LOGOUT, token=token).status_code, 204)

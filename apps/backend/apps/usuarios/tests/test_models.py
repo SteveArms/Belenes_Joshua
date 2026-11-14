@@ -42,7 +42,9 @@ class UsuarioManagerTests(TestCase):
             Usuario.objects.create_user(email="", password="clave-segura-1")
 
     def test_create_superuser(self):
-        admin = Usuario.objects.create_superuser(email="admin@ejemplo.com", password="clave-segura-1")
+        admin = Usuario.objects.create_superuser(
+            email="admin@ejemplo.com", password="clave-segura-1"
+        )
         self.assertTrue(admin.is_staff)
         self.assertTrue(admin.is_superuser)
 
@@ -70,7 +72,9 @@ class UsuarioManagerTests(TestCase):
 
 class DireccionTests(TestCase):
     def setUp(self):
-        self.usuario = Usuario.objects.create_user(email="ana@ejemplo.com", password="clave-segura-1")
+        self.usuario = Usuario.objects.create_user(
+            email="ana@ejemplo.com", password="clave-segura-1"
+        )
 
     def test_crear_direccion(self):
         direccion = crear_direccion(self.usuario)

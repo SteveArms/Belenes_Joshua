@@ -44,7 +44,13 @@ class LimiteDeLoginTests(TestCase):
         self.assertEqual(self.login("ana@ejemplo.com", ip="10.0.0.99").status_code, 429)
 
     def test_limite_por_email_no_distingue_mayusculas(self):
-        variantes = ["ana@ejemplo.com", "ANA@ejemplo.com", "Ana@Ejemplo.com", "ana@EJEMPLO.com", "aNa@ejemplo.com"]
+        variantes = [
+            "ana@ejemplo.com",
+            "ANA@ejemplo.com",
+            "Ana@Ejemplo.com",
+            "ana@EJEMPLO.com",
+            "aNa@ejemplo.com",
+        ]
         for i, email in enumerate(variantes):
             self.login(email, ip=f"10.0.0.{i + 1}")
         self.assertEqual(self.login("ANA@EJEMPLO.COM", ip="10.0.0.99").status_code, 429)
@@ -57,7 +63,9 @@ class LimiteDeLoginTests(TestCase):
     def test_otra_ip_y_otro_email_no_quedan_bloqueados(self):
         for i in range(10):
             self.login(f"usuario{i}@ejemplo.com")
-        self.assertEqual(self.login("ana@ejemplo.com", password=CLAVE, ip="10.0.0.2").status_code, 200)
+        self.assertEqual(
+            self.login("ana@ejemplo.com", password=CLAVE, ip="10.0.0.2").status_code, 200
+        )
 
     def test_x_forwarded_for_falso_no_salta_el_limite_por_ip(self):
         for i in range(10):

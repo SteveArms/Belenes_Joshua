@@ -9,7 +9,9 @@ Usuario = get_user_model()
 
 class AdminUsuariosTests(TestCase):
     def setUp(self):
-        self.admin = Usuario.objects.create_superuser(email="admin@ejemplo.com", password="clave-segura-1")
+        self.admin = Usuario.objects.create_superuser(
+            email="admin@ejemplo.com", password="clave-segura-1"
+        )
         self.client.force_login(self.admin)
 
     def test_paginas_del_admin_cargan(self):

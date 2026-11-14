@@ -33,8 +33,9 @@ class DireccionesEndpointTests(TestCase):
 
     def principales(self, usuario=None):
         return list(
-            Direccion.objects.filter(usuario=usuario or self.usuario, es_principal=True)
-            .values_list("pk", flat=True)
+            Direccion.objects.filter(
+                usuario=usuario or self.usuario, es_principal=True
+            ).values_list("pk", flat=True)
         )
 
     def test_crear_direccion_para_el_usuario_autenticado(self):
@@ -56,7 +57,9 @@ class DireccionesEndpointTests(TestCase):
         ajena = crear_direccion(self.otro)
         url = detalle(ajena.pk)
         self.assertEqual(self.client.get(url).status_code, 404)
-        self.assertEqual(self.client.patch(url, {"ciudad": "Cusco"}, format="json").status_code, 404)
+        self.assertEqual(
+            self.client.patch(url, {"ciudad": "Cusco"}, format="json").status_code, 404
+        )
         self.assertEqual(self.client.put(url, DATOS, format="json").status_code, 404)
         self.assertEqual(self.client.delete(url).status_code, 404)
         self.assertEqual(self.client.get(url).json()["error"], "no_encontrado")

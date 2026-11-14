@@ -135,9 +135,7 @@ def revocar_refresh(refresh_crudo):
 
 
 def revocar_todos_los_refresh(usuario_id):
-    pendientes = OutstandingToken.objects.filter(
-        user_id=usuario_id, blacklistedtoken__isnull=True
-    )
+    pendientes = OutstandingToken.objects.filter(user_id=usuario_id, blacklistedtoken__isnull=True)
     BlacklistedToken.objects.bulk_create(
         [BlacklistedToken(token=token) for token in pendientes], ignore_conflicts=True
     )

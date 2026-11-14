@@ -13,7 +13,10 @@ def health(request):
             cursor.fetchone()
     except DatabaseError:
         return Response(
-            {"error": "base_de_datos_no_disponible", "detalle": "No se pudo conectar a la base de datos."},
+            {
+                "error": "base_de_datos_no_disponible",
+                "detalle": "No se pudo conectar a la base de datos.",
+            },
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
     return Response({"estado": "ok"})
