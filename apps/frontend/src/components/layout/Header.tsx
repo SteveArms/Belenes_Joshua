@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { Container } from "@/components/ui/Container";
 import {
@@ -9,7 +10,7 @@ import {
 } from "@/components/ui/Iconos";
 
 import { MenuCuenta } from "./MenuCuenta";
-import { MenuMovil, NavegacionEscritorio } from "./MenuPrincipal";
+import { EnlacesEscritorio, MenuMovil, NavegacionEscritorio } from "./MenuPrincipal";
 
 const reglasPlural = new Intl.PluralRules("es");
 
@@ -55,7 +56,9 @@ export function Header({ cantidadCarrito = 0 }: PropsHeader) {
             </span>
           </Link>
 
-          <NavegacionEscritorio />
+          <Suspense fallback={<EnlacesEscritorio ruta="" />}>
+            <NavegacionEscritorio />
+          </Suspense>
 
           <div className="flex items-center gap-1 sm:gap-2">
             <Link href="/catalogo" aria-label="Buscar" className={`${claseIcono} max-md:hidden`}>
@@ -78,9 +81,13 @@ export function Header({ cantidadCarrito = 0 }: PropsHeader) {
 
             <span aria-hidden className="mx-2 hidden h-6 w-px bg-linea sm:block" />
 
-            <MenuCuenta />
+            <Suspense fallback={<span className="inline-flex size-10" />}>
+              <MenuCuenta />
+            </Suspense>
 
-            <MenuMovil />
+            <Suspense fallback={<span className="inline-flex size-10 lg:hidden" />}>
+              <MenuMovil />
+            </Suspense>
           </div>
         </Container>
       </div>

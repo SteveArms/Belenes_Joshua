@@ -10,7 +10,10 @@ import { ENLACES_PRINCIPALES, esRutaActiva } from "./enlaces";
 
 /** Navegación de escritorio (lg en adelante). */
 export function NavegacionEscritorio() {
-  const ruta = usePathname();
+  return <EnlacesEscritorio ruta={usePathname()} />;
+}
+
+export function EnlacesEscritorio({ ruta }: { ruta: string }) {
   return (
     <nav aria-label="Principal" className="hidden lg:block">
       <ul className="flex items-center gap-8">
