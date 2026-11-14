@@ -1,8 +1,8 @@
-import shutil
-import tempfile
+import posixpath
 from io import StringIO
-from pathlib import Path
 
+from django.conf import settings
+from django.core.files.storage import default_storage
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from PIL import Image
@@ -13,9 +13,11 @@ from apps.catalogo.services import obtener_productos_destacados
 
 class CargarDatosPruebaTests(TestCase):
     def setUp(self):
-        media = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
-        ajustes = override_settings(MEDIA_ROOT=media)
+        almacenamiento_limpio = {
+            **settings.STORAGES,
+            "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+        }
+        ajustes = override_settings(STORAGES=almacenamiento_limpio)
         ajustes.enable()
         self.addCleanup(ajustes.disable)
 
@@ -39,7 +41,7 @@ class CargarDatosPruebaTests(TestCase):
 
         self.assertEqual(ImagenProducto.objects.filter(es_principal=True).count(), 20)
         imagen = ImagenProducto.objects.first()
-        with Image.open(imagen.imagen.path) as archivo:
+        with imagen.imagen.open("rb") as fichero, Image.open(fichero) as archivo:
             self.assertEqual(archivo.size, (800, 800))
         self.assertTrue(imagen.texto_alternativo)
         self.assertFalse(Categoria.objects.filter(imagen="").exists())
@@ -57,9 +59,10 @@ class CargarDatosPruebaTests(TestCase):
     def test_regenerar_imagenes_reemplaza_sin_dejar_archivos_huerfanos(self):
         self.cargar()
         imagen = ImagenProducto.objects.first()
-        carpeta = Path(imagen.imagen.path).parent
+        carpeta = posixpath.dirname(imagen.imagen.name)
 
         self.cargar("--regenerar-imagenes")
 
         self.assertEqual(ImagenProducto.objects.count(), 20)
-        self.assertEqual(len(list(carpeta.iterdir())), 20)
+        _, archivos = default_storage.listdir(carpeta)
+        self.assertEqual(len(archivos), 20)

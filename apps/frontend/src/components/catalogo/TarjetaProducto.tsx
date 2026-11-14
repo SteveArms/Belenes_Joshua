@@ -1,10 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/Badge";
 import { clasesBoton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { IconoBolsa, IconoEmblema } from "@/components/ui/Iconos";
+import { ImagenCloudinary } from "@/components/ui/ImagenCloudinary";
 import { formatearPrecio } from "@/lib/formato";
 import type { ProductoResumen } from "@/types/catalogo";
 
@@ -28,8 +28,8 @@ export function TarjetaProducto({
     <Card as="article" relleno={false} className="group relative flex size-full flex-col">
       <div className="relative aspect-square bg-crema">
         {imagen ? (
-          <Image
-            src={imagen.url}
+          <ImagenCloudinary
+                        src={imagen.url}
             alt={imagen.texto_alternativo}
             fill
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"

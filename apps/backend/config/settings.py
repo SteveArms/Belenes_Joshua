@@ -5,10 +5,12 @@ Todos los valores sensibles o dependientes del entorno se leen desde
 variables de entorno (archivo .env en apps/backend/). Ver .env.example.
 """
 
+import sys
 from datetime import timedelta
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -40,10 +42,13 @@ THIRD_PARTY_APPS = [
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
     "corsheaders",
+    "cloudinary_storage",
+    "cloudinary",
 ]
 
 # Módulos de negocio (monolito modular). Ver AGENTS.md, sección 4.
 LOCAL_APPS = [
+    "apps.core",
     "apps.usuarios",
     "apps.catalogo",
     "apps.inventario",
@@ -124,10 +129,28 @@ MONEDA = env("MONEDA", default="PEN")
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-# Archivos subidos (imágenes del catálogo). En desarrollo los sirve Django (ver config/urls.py);
-# en producción debe servirlos el servidor web o un almacenamiento externo.
 MEDIA_URL = "media/"
-MEDIA_ROOT = BASE_DIR / "media"
+
+STORAGES = {
+    "default": {"BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
+CLOUDINARY_STORAGE = {
+    "CLOUD_NAME": env("CLOUDINARY_CLOUD_NAME", default=""),
+    "API_KEY": env("CLOUDINARY_API_KEY", default=""),
+    "API_SECRET": env("CLOUDINARY_API_SECRET", default=""),
+}
+
+_cloudinary_faltantes = [
+    f"CLOUDINARY_{clave}" for clave, valor in CLOUDINARY_STORAGE.items() if not valor
+]
+if _cloudinary_faltantes and sys.argv[1:2] != ["test"]:
+    raise ImproperlyConfigured(
+        "Faltan las credenciales de Cloudinary en apps/backend/.env: "
+        f"{', '.join(_cloudinary_faltantes)}. Copia las variables de .env.example y rellénalas "
+        "con los datos de tu cuenta (Cloudinary > Settings > API Keys)."
+    )
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

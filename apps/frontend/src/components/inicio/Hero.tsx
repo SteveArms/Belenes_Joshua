@@ -1,10 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/Badge";
 import { clasesBoton } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { IconoCasa, IconoFlecha, IconoSello } from "@/components/ui/Iconos";
+import { ImagenCloudinary } from "@/components/ui/ImagenCloudinary";
 
 const ANTETITULO = "Taller artesanal en Arequipa • Temporada 2026";
 const TITULO = "Pesebres Navideños Artesanales de Diferentes Tamaños y Precios";
@@ -18,9 +18,9 @@ const CIFRAS = [
   { valor: "Arequipa", etiqueta: "Envíos a todo el Perú", color: "text-olivo-oscuro" },
 ] as const;
 
-// Placeholder: sustituir por la foto real del pesebre (ver public/inicio/).
+// Placeholder: sustituir por la foto real del pesebre.
 const FOTO = {
-  src: "/inicio/hero-pesebre.png",
+  src: "belenes-joshua/base/hero-pesebre",
   alt: "Pesebre artesanal con la Sagrada Familia iluminado con luces cálidas",
   sello: "Hecho a mano en Arequipa",
   titulo: "Portal Rústico Tradicional",
@@ -80,8 +80,8 @@ export function Hero() {
 
         <figure className="relative mx-auto w-full max-w-xl lg:max-w-none">
           <div className="relative aspect-[20/19] overflow-hidden rounded-[1.25rem] bg-marino-oscuro shadow-tarjeta">
-            <Image
-              src={FOTO.src}
+            <ImagenCloudinary
+                            src={FOTO.src}
               alt={FOTO.alt}
               fill
               preload
