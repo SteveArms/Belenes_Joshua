@@ -13,26 +13,28 @@ interface PropsTarjetaProducto {
   nivelTitulo?: "h2" | "h3";
   /** Para las tarjetas visibles en la primera pantalla (LCP). */
   cargaPrioritaria?: boolean;
+  sizes?: string;
 }
 
 export function TarjetaProducto({
   producto,
   nivelTitulo = "h3",
   cargaPrioritaria = false,
+  sizes = "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw",
 }: PropsTarjetaProducto) {
   const Titulo = nivelTitulo;
   const enlace = `/productos/${producto.slug}`;
   const { imagen_principal: imagen, porcentaje_descuento: descuento } = producto;
 
   return (
-    <Card as="article" relleno={false} className="group relative flex size-full flex-col">
+    <Card as="article" relleno={false} className="group @container relative flex size-full flex-col">
       <div className="relative aspect-square bg-crema">
         {imagen ? (
           <ImagenCloudinary
             src={imagen.url}
             alt={imagen.texto_alternativo}
             fill
-            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+            sizes={sizes}
             loading={cargaPrioritaria ? "eager" : undefined}
             fetchPriority={cargaPrioritaria ? "high" : undefined}
             className="object-cover outline -outline-offset-1 outline-black/10"
@@ -50,11 +52,11 @@ export function TarjetaProducto({
         ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
+      <div className="flex flex-1 flex-col p-4 @3xs:p-5">
         <p className="text-xs font-semibold tracking-wider text-dorado-oscuro uppercase">
           {producto.categoria.nombre}
         </p>
-        <Titulo className="mt-2 font-serif text-lg leading-snug font-bold text-balance text-marino-oscuro">
+        <Titulo className="mt-2 font-serif text-base leading-snug font-bold text-balance text-marino-oscuro @3xs:text-lg">
           <Link
             href={enlace}
             className="underline-offset-4 outline-none group-hover:underline after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-marino"
@@ -65,7 +67,7 @@ export function TarjetaProducto({
 
         <p className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-4">
           <span className="sr-only">Precio: </span>
-          <span className="text-xl font-bold text-dorado-oscuro tabular-nums">
+          <span className="text-lg font-bold text-dorado-oscuro tabular-nums @3xs:text-xl">
             {formatearPrecio(producto.precio)}
           </span>
           {producto.precio_anterior ? (
@@ -82,7 +84,9 @@ export function TarjetaProducto({
         {/* Provisional: lleva al detalle hasta conectar el carrito (Día 5). */}
         <Link href={enlace} className={clasesBoton({ className: "relative z-10 mt-4 w-full" })}>
           <IconoBolsa tamano={18} />
-          Agregar al carrito
+          <span>
+            Agregar<span className="@max-3xs:sr-only"> al carrito</span>
+          </span>
           <span className="sr-only">: {producto.nombre}</span>
         </Link>
       </div>
