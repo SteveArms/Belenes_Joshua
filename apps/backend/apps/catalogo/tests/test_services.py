@@ -28,7 +28,10 @@ class CategoriasDestacadasTests(TestCase):
         crear_categoria(es_destacada=True, imagen="catalogo/categorias/adornos.jpg")
         crear_categoria(nombre="Sin imagen", es_destacada=True)
         con, sin = obtener_categorias_destacadas()
-        self.assertEqual(con.imagen_url, "/media/catalogo/categorias/adornos.jpg")
+        self.assertEqual(
+            con.imagen_url,
+            "https://res.cloudinary.com/nube-de-pruebas/image/upload/v1/catalogo/categorias/adornos.jpg",
+        )
         self.assertIsNone(sin.imagen_url)
 
 
@@ -99,7 +102,10 @@ class ProductoPorIdTests(TestCase):
         self.assertEqual(datos.precio, Decimal("15.00"))
         self.assertEqual(datos.porcentaje_descuento, 25)
         self.assertEqual(datos.categoria_slug, producto.categoria.slug)
-        self.assertEqual(datos.imagen_principal.url, "/media/catalogo/productos/principal.jpg")
+        self.assertEqual(
+            datos.imagen_principal.url,
+            "https://res.cloudinary.com/nube-de-pruebas/image/upload/v1/catalogo/productos/principal.jpg",
+        )
         self.assertEqual(datos.imagen_principal.texto_alternativo, "Vista frontal")
         self.assertTrue(datos.disponible)
 
@@ -109,7 +115,7 @@ class ProductoPorIdTests(TestCase):
         crear_imagen(producto, nombre="primera.jpg", orden=1)
         self.assertEqual(
             obtener_producto_por_id(producto.pk).imagen_principal.url,
-            "/media/catalogo/productos/primera.jpg",
+            "https://res.cloudinary.com/nube-de-pruebas/image/upload/v1/catalogo/productos/primera.jpg",
         )
 
     def test_sin_imagenes_ni_descuento(self):

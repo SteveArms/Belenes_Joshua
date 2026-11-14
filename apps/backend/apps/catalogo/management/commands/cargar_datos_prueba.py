@@ -4,7 +4,7 @@ import unicodedata
 from decimal import Decimal
 from io import BytesIO
 
-from django.core.files.base import ContentFile
+import cloudinary.uploader
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils.text import slugify
@@ -236,7 +236,14 @@ def generar_placeholder(texto, color, ancho=800, alto=800):
 
     buffer = BytesIO()
     imagen.save(buffer, format="PNG", optimize=True)
-    return ContentFile(buffer.getvalue())
+    return buffer.getvalue()
+
+
+def subir_placeholder(public_id, contenido):
+    respuesta = cloudinary.uploader.upload(
+        contenido, public_id=public_id, overwrite=True, invalidate=True, resource_type="image"
+    )
+    return f"image/upload/v{respuesta['version']}/{respuesta['public_id']}.{respuesta['format']}"
 
 
 class Command(BaseCommand):
@@ -270,13 +277,12 @@ class Command(BaseCommand):
                 },
             )
             resumen["categorias"] += creada
-            if regenerar and categoria.imagen:
-                categoria.imagen.delete(save=False)
-            if not categoria.imagen:
-                categoria.imagen.save(
-                    f"{categoria.slug}.png",
+            if regenerar or not categoria.imagen:
+                categoria.imagen = subir_placeholder(
+                    f"belenes-joshua/categorias/{categoria.slug}",
                     generar_placeholder(categoria.nombre, datos["color"], ancho=1200, alto=800),
                 )
+                categoria.save(update_fields=["imagen"])
 
             for producto_datos in datos["productos"]:
                 producto, creado = Producto.objects.update_or_create(
@@ -286,20 +292,18 @@ class Command(BaseCommand):
                 resumen["productos"] += creado
 
                 if regenerar:
-                    for anterior in producto.imagenes.all():
-                        anterior.imagen.delete(save=False)
-                        anterior.delete()
+                    producto.imagenes.all().delete()
                 if not producto.imagenes.exists():
                     color = COLORES_PRODUCTO[indice_producto % len(COLORES_PRODUCTO)]
-                    imagen = ImagenProducto(
+                    ImagenProducto.objects.create(
                         producto=producto,
+                        imagen=subir_placeholder(
+                            f"belenes-joshua/productos/{producto.slug}",
+                            generar_placeholder(producto.nombre, color),
+                        ),
                         texto_alternativo=producto.nombre,
                         orden=0,
                         es_principal=True,
-                    )
-                    imagen.imagen.save(
-                        f"{producto.slug}.png",
-                        generar_placeholder(producto.nombre, color),
                     )
                     resumen["imagenes"] += 1
                 indice_producto += 1

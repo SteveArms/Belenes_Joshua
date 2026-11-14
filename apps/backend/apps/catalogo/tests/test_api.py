@@ -35,7 +35,7 @@ class CategoriasDestacadasApiTests(TestCase):
                     "id": categoria.pk,
                     "nombre": "Luces",
                     "slug": "luces",
-                    "imagen": "http://testserver/media/catalogo/categorias/luces.png",
+                    "imagen": "https://res.cloudinary.com/nube-de-pruebas/image/upload/v1/catalogo/categorias/luces.png",
                 }
             ],
         )
@@ -102,7 +102,7 @@ class ProductosDestacadosApiTests(TestCase):
                     "precio_anterior": "39.90",
                     "porcentaje_descuento": 25,
                     "imagen_principal": {
-                        "url": "http://testserver/media/catalogo/productos/esfera.png",
+                        "url": "https://res.cloudinary.com/nube-de-pruebas/image/upload/v1/catalogo/productos/esfera.png",
                         "texto_alternativo": "Esfera dorada",
                     },
                     "categoria": {"nombre": "Adornos", "slug": "adornos"},
