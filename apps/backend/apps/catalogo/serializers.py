@@ -32,6 +32,7 @@ class ProductoResumenSerializer(serializers.Serializer):
 
 class ProductoDetalleSerializer(ProductoResumenSerializer):
     descripcion = serializers.CharField()
+    descripcion_corta = serializers.CharField()
     imagenes = ImagenSerializer(many=True)
 
 

@@ -45,6 +45,7 @@ class ProductoDatos:
     nombre: str
     slug: str
     descripcion: str
+    descripcion_corta: str
     precio: Decimal
     precio_anterior: Decimal | None
     porcentaje_descuento: int | None
@@ -112,6 +113,7 @@ def _a_datos(producto):
         nombre=producto.nombre,
         slug=producto.slug,
         descripcion=producto.descripcion,
+        descripcion_corta=producto.descripcion_corta,
         precio=producto.precio,
         precio_anterior=producto.precio_anterior,
         porcentaje_descuento=_porcentaje_descuento(producto.precio, producto.precio_anterior),

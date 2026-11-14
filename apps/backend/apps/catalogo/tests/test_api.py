@@ -60,6 +60,7 @@ class ProductosApiTests(TestCase):
             precio_anterior=Decimal("39.90"),
             es_destacado=True,
             descripcion="Esfera de vidrio pintada a mano.",
+            descripcion_corta="Vidrio soplado y pintado a mano",
         )
         crear_imagen(
             self.esfera, nombre="esfera.png", es_principal=True, texto_alternativo="Esfera dorada"
@@ -145,6 +146,7 @@ class ProductosApiTests(TestCase):
         self.assertEqual(respuesta.status_code, 200)
         datos = respuesta.json()
         self.assertEqual(datos["descripcion"], "Esfera de vidrio pintada a mano.")
+        self.assertEqual(datos["descripcion_corta"], "Vidrio soplado y pintado a mano")
         self.assertEqual(
             datos["imagenes"],
             [
