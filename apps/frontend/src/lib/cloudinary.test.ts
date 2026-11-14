@@ -41,6 +41,16 @@ describe("cargadorCloudinary", () => {
     ).toBe(`${RAIZ}/f_auto,q_auto,c_limit,w_384/v1/belenes-joshua/productos/estrella.png`);
   });
 
+  it("no repite la optimización que ya trae la URL de la API", async () => {
+    const { cargadorCloudinary } = await cargarModulo();
+    expect(
+      cargadorCloudinary({
+        src: `${RAIZ}/f_auto,q_auto/v3/belenes-joshua/productos/estrella.png`,
+        width: 640,
+      }),
+    ).toBe(`${RAIZ}/f_auto,q_auto,c_limit,w_640/v3/belenes-joshua/productos/estrella.png`);
+  });
+
   it("deja intactas las URLs de otros dominios", async () => {
     const { cargadorCloudinary } = await cargarModulo();
     const externa = "https://ejemplo.com/foto.png";

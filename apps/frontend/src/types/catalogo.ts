@@ -1,8 +1,9 @@
-/** GET /api/catalogo/categorias/destacadas/ */
+/** GET /api/catalogo/categorias/ */
 export interface Categoria {
   id: number;
   nombre: string;
   slug: string;
+  descripcion: string;
   /** URL absoluta, o null si la categoría no tiene imagen. */
   imagen: string | null;
 }
@@ -24,3 +25,21 @@ export interface ProductoResumen {
   imagen_principal: ImagenProducto | null;
   categoria: Pick<Categoria, "nombre" | "slug">;
 }
+
+/** GET /api/catalogo/productos/<slug>/ */
+export interface ProductoDetalle extends ProductoResumen {
+  descripcion: string;
+  imagenes: ImagenProducto[];
+}
+
+/** GET /api/catalogo/productos/ (12 por página) */
+export interface PaginaProductos {
+  count: number;
+  total_paginas: number;
+  pagina: number;
+  next: string | null;
+  previous: string | null;
+  results: ProductoResumen[];
+}
+
+export type OrdenProductos = "recientes" | "precio_asc" | "precio_desc" | "nombre";

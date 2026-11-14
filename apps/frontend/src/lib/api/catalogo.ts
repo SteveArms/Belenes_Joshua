@@ -15,7 +15,7 @@ const PUBLICO = {
 export async function obtenerCategoriasDestacadas() {
   "use cache";
   cacheLife({ revalidate: 300 });
-  return api.get<Categoria[]>("catalogo/categorias/destacadas/", PUBLICO);
+  return api.get<Categoria[]>("catalogo/categorias/?destacadas=true", PUBLICO);
 }
 
 export async function obtenerProductosDestacados() {
