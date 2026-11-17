@@ -6,8 +6,8 @@ import { Suspense } from "react";
 
 import { TarjetaProducto } from "@/components/catalogo/TarjetaProducto";
 import { EncabezadoSeccion } from "@/components/inicio/EncabezadoSeccion";
-import { CompraProducto } from "@/components/producto/CompraProducto";
-import { Disponibilidad } from "@/components/producto/Disponibilidad";
+import { CompraProducto, ControlesCompra } from "@/components/producto/CompraProducto";
+import { Disponibilidad, DisponibilidadElegida } from "@/components/producto/Disponibilidad";
 import { GaleriaProducto } from "@/components/producto/GaleriaProducto";
 import { PanelPrecio, SelectorTamano } from "@/components/producto/SelectorTamano";
 import { clasesBoton } from "@/components/ui/Button";
@@ -15,7 +15,9 @@ import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { IconoEscudo } from "@/components/ui/Iconos";
 import { obtenerProducto, obtenerRelacionados } from "@/lib/api/catalogo";
+import { obtenerMapaDisponibilidad, obtenerProductosAgotados } from "@/lib/api/inventario";
 import { urlCatalogo } from "@/lib/catalogo/filtros";
+import { elegirVariante } from "@/lib/catalogo/variantes";
 import { urlImagenParaCompartir } from "@/lib/cloudinary";
 
 interface PropsPagina {
@@ -72,6 +74,10 @@ export default async function PaginaProducto({ params }: PropsPagina) {
 
   const producto = resultado.datos;
   const { categoria, variantes } = producto;
+  const disponibilidad = await obtenerMapaDisponibilidad(variantes.map((variante) => variante.id));
+  // Mientras se lee ?tamano= en el cliente se muestra la variante por defecto.
+  const inicial = elegirVariante(variantes, null, disponibilidad);
+  const disponibilidadInicial = disponibilidad?.[inicial.id] ?? null;
 
   return (
     <>
@@ -137,13 +143,19 @@ export default async function PaginaProducto({ params }: PropsPagina) {
 
             <Card relleno={false} className="mt-6 overflow-hidden">
               <Suspense
-                fallback={<PanelPrecio variantes={variantes} seleccionada={variantes[0]} />}
+                fallback={
+                  <PanelPrecio
+                    variantes={variantes}
+                    seleccionada={inicial}
+                    disponibilidad={disponibilidad}
+                  />
+                }
               >
-                <SelectorTamano variantes={variantes} />
+                <SelectorTamano variantes={variantes} disponibilidad={disponibilidad} />
               </Suspense>
-              <div className="border-t border-linea bg-crema/70 px-5 py-3 sm:px-6">
-                <Disponibilidad />
-              </div>
+              <Suspense fallback={<Disponibilidad estado={disponibilidadInicial?.estado ?? null} />}>
+                <DisponibilidadElegida variantes={variantes} disponibilidad={disponibilidad} />
+              </Suspense>
             </Card>
 
             {producto.descripcion ? (
@@ -161,7 +173,17 @@ export default async function PaginaProducto({ params }: PropsPagina) {
             ) : null}
 
             <div className="mt-8">
-              <CompraProducto nombre={producto.nombre} />
+              <Suspense
+                fallback={
+                  <ControlesCompra nombre={producto.nombre} disponibilidad={disponibilidadInicial} />
+                }
+              >
+                <CompraProducto
+                  nombre={producto.nombre}
+                  variantes={variantes}
+                  disponibilidad={disponibilidad}
+                />
+              </Suspense>
             </div>
           </div>
         </div>
@@ -185,6 +207,7 @@ function Separador() {
 async function Relacionados({ slug }: { slug: string }) {
   const resultado = await obtenerRelacionados(slug);
   if (!resultado.ok || resultado.datos.length === 0) return null;
+  const agotados = await obtenerProductosAgotados(resultado.datos.map((producto) => producto.id));
 
   return (
     <section aria-labelledby="relacionados-titulo" className="border-t border-linea bg-blanco/50 py-14 sm:py-16">
@@ -200,6 +223,7 @@ async function Relacionados({ slug }: { slug: string }) {
             <li key={producto.id}>
               <TarjetaProducto
                 producto={producto}
+                agotado={agotados.has(producto.id)}
                 sizes="(min-width: 1024px) 22vw, 50vw"
               />
             </li>

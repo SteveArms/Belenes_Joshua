@@ -1,9 +1,10 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { useId } from "react";
 
 import { Badge } from "@/components/ui/Badge";
+import { useVarianteElegida } from "@/lib/catalogo/useVarianteElegida";
+import { estaAgotada, type MapaDisponibilidad } from "@/lib/catalogo/variantes";
 import { formatearMedida, formatearPrecio } from "@/lib/formato";
 import type { Variante } from "@/types/catalogo";
 
@@ -12,6 +13,7 @@ const SLUG_UNICO = "unico";
 interface PropsPanel {
   variantes: Variante[];
   seleccionada: Variante;
+  disponibilidad: MapaDisponibilidad;
   alElegir?: (variante: Variante) => void;
 }
 
@@ -22,7 +24,7 @@ function medidas({ alto_cm: alto, ancho_cm: ancho }: Variante) {
   return null;
 }
 
-export function PanelPrecio({ variantes, seleccionada, alElegir }: PropsPanel) {
+export function PanelPrecio({ variantes, seleccionada, disponibilidad, alElegir }: PropsPanel) {
   const id = useId();
   const descuento = seleccionada.porcentaje_descuento;
   const conSelector = variantes.length > 1 || variantes[0]?.slug !== SLUG_UNICO;
@@ -38,10 +40,11 @@ export function PanelPrecio({ variantes, seleccionada, alElegir }: PropsPanel) {
           <div className="mt-3 flex flex-wrap gap-2">
             {variantes.map((variante) => {
               const medida = medidas(variante);
+              const agotada = estaAgotada(variante, disponibilidad);
               return (
                 <label
                   key={variante.id}
-                  className="group relative inline-flex min-h-11 min-w-20 cursor-pointer flex-col items-center justify-center rounded-sm border border-marino px-4 py-1.5 text-center text-marino-oscuro transition-[background-color,color] duration-150 not-has-checked:hover:bg-crema has-checked:bg-marino has-checked:text-blanco has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-marino"
+                  className={`group relative inline-flex min-h-11 min-w-20 cursor-pointer flex-col items-center justify-center rounded-sm border px-4 py-1.5 text-center transition-[background-color,color] duration-150 not-has-checked:hover:bg-crema has-checked:bg-marino has-checked:text-blanco has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-marino ${agotada ? "border-dashed border-tinta-suave text-tinta" : "border-marino text-marino-oscuro"}`}
                 >
                   <input
                     type="radio"
@@ -52,8 +55,12 @@ export function PanelPrecio({ variantes, seleccionada, alElegir }: PropsPanel) {
                     readOnly={!alElegir}
                     className="sr-only"
                   />
-                  <span className="text-sm font-semibold">{variante.nombre}</span>
-                  {medida ? (
+                  <span className={`text-sm font-semibold ${agotada ? "line-through" : ""}`}>
+                    {variante.nombre}
+                  </span>
+                  {agotada ? (
+                    <span className="text-xs font-semibold group-has-checked:text-crema">Agotado</span>
+                  ) : medida ? (
                     <span className="text-xs text-tinta tabular-nums group-has-checked:text-crema">
                       {medida}
                     </span>
@@ -101,16 +108,20 @@ export function PanelPrecio({ variantes, seleccionada, alElegir }: PropsPanel) {
   );
 }
 
-export function SelectorTamano({ variantes }: { variantes: Variante[] }) {
-  const parametros = useSearchParams();
-  const pedido = parametros.get("tamano");
-  const seleccionada = variantes.find((variante) => variante.slug === pedido) ?? variantes[0];
-
-  function elegir(variante: Variante) {
-    const url = new URL(window.location.href);
-    url.searchParams.set("tamano", variante.slug);
-    window.history.replaceState(null, "", url);
-  }
-
-  return <PanelPrecio variantes={variantes} seleccionada={seleccionada} alElegir={elegir} />;
+export function SelectorTamano({
+  variantes,
+  disponibilidad,
+}: {
+  variantes: Variante[];
+  disponibilidad: MapaDisponibilidad;
+}) {
+  const { seleccionada, elegir } = useVarianteElegida(variantes, disponibilidad);
+  return (
+    <PanelPrecio
+      variantes={variantes}
+      seleccionada={seleccionada}
+      disponibilidad={disponibilidad}
+      alElegir={elegir}
+    />
+  );
 }
