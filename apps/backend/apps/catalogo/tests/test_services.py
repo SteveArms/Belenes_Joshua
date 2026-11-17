@@ -425,6 +425,19 @@ class VariantesParaAdministracionTests(TestCase):
         )
         self.assertEqual(services.obtener_variantes_por_ids([]), {})
 
+    def test_obtener_ids_variantes_activas_por_producto(self):
+        nro_0 = self.casa.variantes.get(nombre="Nro 0")
+        with self.assertNumQueries(1):
+            ids = services.obtener_ids_variantes_activas([self.casa.pk, self.oculta.pk, 999_999])
+        self.assertEqual(
+            ids,
+            {
+                self.casa.pk: [nro_0.pk],
+                self.oculta.pk: [self.oculta.variantes.get().pk],
+                999_999: [],
+            },
+        )
+
     def test_buscar_ids_variantes_por_sku_producto_o_tamano(self):
         todas = set(self.casa.variantes.values_list("pk", flat=True))
         self.assertEqual(set(services.buscar_ids_variantes("colonial-nro-1")), {self.nro_1.pk})
