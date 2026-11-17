@@ -1,6 +1,6 @@
 "use client";
 
-import { Package, ShieldCheck, Truck } from "lucide-react";
+import { Droplets, House, Lightbulb } from "lucide-react";
 
 import { useVarianteElegida } from "@/lib/catalogo/useVarianteElegida";
 import { type MapaDisponibilidad, tieneTamanos } from "@/lib/catalogo/variantes";
@@ -8,11 +8,10 @@ import type { Variante } from "@/types/catalogo";
 
 import { medidas } from "./SelectorTamano";
 
-// Mismas promesas que la sección de beneficios del Inicio.
-const GARANTIAS = [
-  { icono: Package, texto: "Embalaje acolchado para envíos a provincias" },
-  { icono: Truck, texto: "Despacho diario a Lima y provincias" },
-  { icono: ShieldCheck, texto: "Estructura liviana, no inflamable y libre de moho" },
+const CARACTERISTICAS = [
+  { icono: Lightbulb, texto: "Iluminación con sistema eléctrico" },
+  { icono: House, texto: "Estructura duradera para muchas Navidades" },
+  { icono: Droplets, texto: "Resistente al agua" },
 ];
 
 interface PropsFicha {
@@ -62,10 +61,10 @@ export function FichaElegida({
   return <FichaProducto variantes={variantes} variante={seleccionada} categoria={categoria} />;
 }
 
-export function GarantiasCompra() {
+export function CaracteristicasPieza() {
   return (
-    <ul className="grid gap-3 sm:grid-cols-3">
-      {GARANTIAS.map(({ icono: Icono, texto }) => (
+    <ul aria-label="Características de la pieza" className="grid gap-3 sm:grid-cols-3">
+      {CARACTERISTICAS.map(({ icono: Icono, texto }) => (
         <li
           key={texto}
           className="flex items-center gap-3 rounded-lg border border-linea bg-blanco/60 p-3 text-xs leading-snug text-tinta sm:flex-col sm:text-center"

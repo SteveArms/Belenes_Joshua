@@ -8,7 +8,7 @@ import { TarjetaProducto } from "@/components/catalogo/TarjetaProducto";
 import { EncabezadoSeccion } from "@/components/inicio/EncabezadoSeccion";
 import { CompraProducto, ControlesCompra } from "@/components/producto/CompraProducto";
 import { Disponibilidad, DisponibilidadElegida } from "@/components/producto/Disponibilidad";
-import { FichaElegida, FichaProducto, GarantiasCompra } from "@/components/producto/FichaProducto";
+import { CaracteristicasPieza, FichaElegida, FichaProducto } from "@/components/producto/FichaProducto";
 import { GaleriaProducto } from "@/components/producto/GaleriaProducto";
 import { PanelPrecio, SelectorTamano } from "@/components/producto/SelectorTamano";
 import { clasesBoton } from "@/components/ui/Button";
@@ -206,7 +206,7 @@ export default async function PaginaProducto({ params }: PropsPagina) {
             </div>
 
             <div className="mt-6">
-              <GarantiasCompra />
+              <CaracteristicasPieza />
             </div>
           </div>
         </div>
