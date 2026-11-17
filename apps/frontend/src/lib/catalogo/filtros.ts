@@ -1,4 +1,4 @@
-import type { FiltrosProductos, OrdenProductos } from "@/types/catalogo";
+import type { CategoriaArbol, FiltrosProductos, OrdenProductos } from "@/types/catalogo";
 
 export const ORDENES: { valor: OrdenProductos; etiqueta: string }[] = [
   { valor: "recientes", etiqueta: "Más recientes" },
@@ -25,12 +25,14 @@ function leer(parametros: Parametros, clave: string) {
 
 export function leerFiltros(parametros: Parametros): FiltrosProductos {
   const categoria = leer(parametros, "categoria");
+  const tamano = leer(parametros, "tamano");
   const precioMin = leer(parametros, "precio_min");
   const precioMax = leer(parametros, "precio_max");
   const orden = leer(parametros, "orden");
   const pagina = Number(leer(parametros, "pagina"));
   return {
     categoria: categoria && SLUG.test(categoria) ? categoria : undefined,
+    tamano: tamano && SLUG.test(tamano) ? tamano : undefined,
     precioMin: precioMin && PRECIO.test(precioMin) ? precioMin : undefined,
     precioMax: precioMax && PRECIO.test(precioMax) ? precioMax : undefined,
     busqueda: leer(parametros, "q")?.slice(0, 100),
@@ -43,6 +45,7 @@ export function leerFiltros(parametros: Parametros): FiltrosProductos {
 export function construirConsultaProductos(filtros: FiltrosProductos = {}) {
   const parametros = new URLSearchParams();
   if (filtros.categoria) parametros.set("categoria", filtros.categoria);
+  if (filtros.tamano) parametros.set("tamano", filtros.tamano);
   if (filtros.precioMin) parametros.set("precio_min", filtros.precioMin);
   if (filtros.precioMax) parametros.set("precio_max", filtros.precioMax);
   if (filtros.busqueda?.trim()) parametros.set("q", filtros.busqueda.trim());
@@ -60,8 +63,25 @@ export function urlCatalogo(filtros: FiltrosProductos = {}) {
 export function contarFiltrosActivos(filtros: FiltrosProductos) {
   return [
     filtros.categoria,
+    filtros.tamano,
     filtros.precioMin || filtros.precioMax,
     filtros.conDescuento,
     filtros.busqueda,
   ].filter(Boolean).length;
+}
+
+/** Busca la categoría por slug entre las principales y sus subcategorías. */
+export function buscarCategoria(arbol: CategoriaArbol[], slug?: string) {
+  if (!slug) return undefined;
+  for (const principal of arbol) {
+    if (principal.slug === slug) return { categoria: principal, padre: undefined };
+    const subcategoria = principal.subcategorias.find((opcion) => opcion.slug === slug);
+    if (subcategoria) return { categoria: subcategoria, padre: principal };
+  }
+  return undefined;
+}
+
+export function urlProducto(slug: string, tamano?: string) {
+  const ruta = `/productos/${slug}`;
+  return tamano ? `${ruta}?${new URLSearchParams({ tamano })}` : ruta;
 }

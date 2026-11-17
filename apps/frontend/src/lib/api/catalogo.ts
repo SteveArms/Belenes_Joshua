@@ -3,10 +3,12 @@ import { cacheLife } from "next/cache";
 import type { ResultadoApi } from "@/types/api";
 import type {
   Categoria,
+  CategoriaArbol,
   FiltrosProductos,
   ProductoDetalle,
   ProductoResumen,
   RespuestaPaginada,
+  Tamano,
 } from "@/types/catalogo";
 
 import { construirConsultaProductos } from "@/lib/catalogo/filtros";
@@ -37,10 +39,16 @@ async function leerPublico<T>(ruta: string): Promise<ResultadoApi<T>> {
   }
 }
 
-export function obtenerCategorias({ soloDestacadas = false } = {}) {
-  return leerPublico<Categoria[]>(
-    `catalogo/categorias/${soloDestacadas ? "?destacadas=true" : ""}`,
-  );
+export function obtenerCategoriasDestacadas() {
+  return leerPublico<Categoria[]>("catalogo/categorias/?destacadas=true");
+}
+
+export function obtenerArbolCategorias() {
+  return leerPublico<CategoriaArbol[]>("catalogo/categorias/");
+}
+
+export function obtenerTamanos() {
+  return leerPublico<Tamano[]>("catalogo/tamanos/");
 }
 
 export function obtenerProductosDestacados() {
