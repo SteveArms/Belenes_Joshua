@@ -15,7 +15,8 @@ export function GaleriaProducto({ imagenes }: PropsGaleriaProducto) {
   const actual = imagenes[indice];
 
   return (
-    <div>
+    // En pantallas anchas el ancho sale del alto visible, para que la imagen entera quepa bajo el header.
+    <div className="lg:sticky lg:top-26 lg:w-[clamp(20rem,calc((100dvh-12rem)*4/5),40rem)] lg:self-start">
       <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-crema shadow-tarjeta">
         {actual ? (
           <ImagenCloudinary
@@ -25,7 +26,7 @@ export function GaleriaProducto({ imagenes }: PropsGaleriaProducto) {
             fill
             loading="eager"
             fetchPriority="high"
-            sizes="(min-width: 1024px) 55vw, 100vw"
+            sizes="(min-width: 1024px) 40rem, 100vw"
             className="object-cover outline -outline-offset-1 outline-black/10"
           />
         ) : (
@@ -50,7 +51,7 @@ export function GaleriaProducto({ imagenes }: PropsGaleriaProducto) {
                   src={imagen.url}
                   alt=""
                   fill
-                  sizes="(min-width: 1024px) 12vw, 25vw"
+                  sizes="(min-width: 1024px) 10rem, 25vw"
                   className="object-cover"
                 />
               </button>

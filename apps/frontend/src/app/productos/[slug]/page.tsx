@@ -130,7 +130,7 @@ export default async function PaginaProducto({ params }: PropsPagina) {
           </p>
         </div>
 
-        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
+        <div className="mt-6 grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-12">
           <GaleriaProducto imagenes={producto.imagenes} />
 
           <div>
