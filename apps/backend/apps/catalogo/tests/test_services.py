@@ -403,6 +403,36 @@ class VariantesTests(TestCase):
         self.assertIsNone(services.obtener_variante_por_id(oculta.pk))
 
 
+class VariantesParaAdministracionTests(TestCase):
+    def setUp(self):
+        categoria = crear_categoria(nombre="Casas para villa")
+        self.casa = _casa(categoria, "Casa colonial", ["30.00", "45.00"])
+        self.oculta = _casa(categoria, "Molino retirado", ["20.00"], activo=False)
+        self.nro_1 = self.casa.variantes.get(nombre="Nro 1")
+        self.nro_1.activa = False
+        self.nro_1.save()
+
+    def test_obtener_variantes_por_ids_incluye_inactivas_en_una_consulta(self):
+        ids = [self.nro_1.pk, self.oculta.variantes.get().pk, 999_999]
+
+        with self.assertNumQueries(1):
+            variantes = services.obtener_variantes_por_ids(ids)
+
+        self.assertEqual(set(variantes), set(ids[:2]))
+        self.assertEqual(
+            (variantes[self.nro_1.pk].producto_nombre, variantes[self.nro_1.pk].nombre),
+            ("Casa colonial", "Nro 1"),
+        )
+        self.assertEqual(services.obtener_variantes_por_ids([]), {})
+
+    def test_buscar_ids_variantes_por_sku_producto_o_tamano(self):
+        todas = set(self.casa.variantes.values_list("pk", flat=True))
+        self.assertEqual(set(services.buscar_ids_variantes("colonial-nro-1")), {self.nro_1.pk})
+        self.assertEqual(set(services.buscar_ids_variantes("casa COLONIAL")), todas)
+        self.assertIn(self.oculta.variantes.get().pk, services.buscar_ids_variantes("molino"))
+        self.assertEqual(services.buscar_ids_variantes("   "), [])
+
+
 class RelacionadosTests(TestCase):
     def test_misma_categoria_sin_el_propio_producto_y_con_limite(self):
         categoria = crear_categoria(nombre="Pesebres")

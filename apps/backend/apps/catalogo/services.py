@@ -339,6 +339,27 @@ def obtener_variante_por_id(variante_id):
     return _variante_a_datos(variante, variante.producto) if variante else None
 
 
+def obtener_variantes_por_ids(variante_ids):
+    """Para administración: incluye variantes y productos inactivos u ocultos."""
+    variantes = VarianteProducto.objects.filter(pk__in=list(variante_ids)).select_related(
+        "producto"
+    )
+    return {variante.pk: _variante_a_datos(variante, variante.producto) for variante in variantes}
+
+
+def buscar_ids_variantes(texto):
+    texto = texto.strip()
+    if not texto:
+        return []
+    return list(
+        VarianteProducto.objects.filter(
+            Q(sku__icontains=texto)
+            | Q(nombre__icontains=texto)
+            | Q(producto__nombre__icontains=texto)
+        ).values_list("pk", flat=True)
+    )
+
+
 def obtener_productos_relacionados(producto, limite=4):
     relacionados = (
         _visibles()
