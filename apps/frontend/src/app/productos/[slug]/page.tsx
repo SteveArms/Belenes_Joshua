@@ -9,7 +9,7 @@ import { EncabezadoSeccion } from "@/components/inicio/EncabezadoSeccion";
 import { CompraProducto } from "@/components/producto/CompraProducto";
 import { Disponibilidad } from "@/components/producto/Disponibilidad";
 import { GaleriaProducto } from "@/components/producto/GaleriaProducto";
-import { Badge } from "@/components/ui/Badge";
+import { PanelPrecio, SelectorTamano } from "@/components/producto/SelectorTamano";
 import { clasesBoton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
@@ -17,7 +17,6 @@ import { IconoEscudo } from "@/components/ui/Iconos";
 import { obtenerProducto, obtenerRelacionados } from "@/lib/api/catalogo";
 import { urlCatalogo } from "@/lib/catalogo/filtros";
 import { urlImagenParaCompartir } from "@/lib/cloudinary";
-import { formatearPrecio } from "@/lib/formato";
 
 interface PropsPagina {
   params: Promise<{ slug: string }>;
@@ -72,7 +71,7 @@ export default async function PaginaProducto({ params }: PropsPagina) {
   }
 
   const producto = resultado.datos;
-  const { categoria, porcentaje_descuento: descuento } = producto;
+  const { categoria, variantes } = producto;
 
   return (
     <>
@@ -91,6 +90,19 @@ export default async function PaginaProducto({ params }: PropsPagina) {
                   Catálogo
                 </Link>
               </li>
+              {categoria.padre ? (
+                <>
+                  <Separador />
+                  <li>
+                    <Link
+                      href={urlCatalogo({ categoria: categoria.padre.slug })}
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {categoria.padre.nombre}
+                    </Link>
+                  </li>
+                </>
+              ) : null}
               <Separador />
               <li>
                 <Link
@@ -124,33 +136,11 @@ export default async function PaginaProducto({ params }: PropsPagina) {
             </h1>
 
             <Card relleno={false} className="mt-6 overflow-hidden">
-              <div className="p-5 sm:p-6">
-                <div className="flex items-start justify-between gap-4">
-                  <p className="text-xs font-semibold tracking-wider text-tinta uppercase">Precio</p>
-                  {descuento ? (
-                    <Badge variante="dorado" aria-hidden>
-                      −{descuento}&nbsp;%
-                    </Badge>
-                  ) : null}
-                </div>
-                <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="sr-only">Precio: </span>
-                  <span className="font-serif text-4xl font-bold text-dorado-oscuro tabular-nums">
-                    {formatearPrecio(producto.precio)}
-                  </span>
-                  {producto.precio_anterior ? (
-                    <>
-                      <span className="sr-only">, antes </span>
-                      <s className="text-base text-tinta-suave tabular-nums">
-                        {formatearPrecio(producto.precio_anterior)}
-                      </s>
-                      {descuento ? (
-                        <span className="sr-only">, {descuento}&nbsp;% de descuento</span>
-                      ) : null}
-                    </>
-                  ) : null}
-                </p>
-              </div>
+              <Suspense
+                fallback={<PanelPrecio variantes={variantes} seleccionada={variantes[0]} />}
+              >
+                <SelectorTamano variantes={variantes} />
+              </Suspense>
               <div className="border-t border-linea bg-crema/70 px-5 py-3 sm:px-6">
                 <Disponibilidad />
               </div>
