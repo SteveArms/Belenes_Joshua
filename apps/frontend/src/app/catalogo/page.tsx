@@ -16,6 +16,7 @@ import { clasesBoton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { listarProductos, obtenerArbolCategorias, obtenerTamanos } from "@/lib/api/catalogo";
+import { obtenerProductosAgotados } from "@/lib/api/inventario";
 import { buscarCategoria, leerFiltros, urlCatalogo } from "@/lib/catalogo/filtros";
 import type { FiltrosProductos } from "@/types/catalogo";
 
@@ -198,6 +199,7 @@ async function ResultadosCatalogo({ filtros }: { filtros: FiltrosProductos }) {
   }
 
   const { results, count, pagina, total_paginas } = resultado.datos;
+  const agotados = await obtenerProductosAgotados(results.map((producto) => producto.id));
   if (count === 0) {
     return (
       <Aviso
@@ -221,6 +223,7 @@ async function ResultadosCatalogo({ filtros }: { filtros: FiltrosProductos }) {
               producto={producto}
               cargaPrioritaria={indice < 3}
               tamano={filtros.tamano}
+              agotado={agotados.has(producto.id)}
               sizes="(min-width: 1280px) 22vw, (min-width: 1024px) 33vw, 50vw"
             />
           </li>

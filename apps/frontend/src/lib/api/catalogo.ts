@@ -1,6 +1,3 @@
-import { cacheLife } from "next/cache";
-
-import type { ResultadoApi } from "@/types/api";
 import type {
   Categoria,
   CategoriaArbol,
@@ -13,30 +10,12 @@ import type {
 
 import { construirConsultaProductos } from "@/lib/catalogo/filtros";
 
-import { api, ErrorApi } from "./cliente";
+import { leerPublico as leer } from "./publico";
 
 const REVALIDACION = 300;
-const REINTENTO_TRAS_FALLO = 30;
 
-const PUBLICO = {
-  renovarSesion: false,
-  redirigirAlLogin: false,
-  next: { revalidate: REVALIDACION },
-} as const;
-
-async function leerPublico<T>(ruta: string): Promise<ResultadoApi<T>> {
-  "use cache";
-  try {
-    const datos = await api.get<T>(ruta, PUBLICO);
-    cacheLife({ revalidate: REVALIDACION });
-    return { ok: true, datos };
-  } catch (error) {
-    cacheLife({ revalidate: REINTENTO_TRAS_FALLO });
-    if (error instanceof ErrorApi) {
-      return { ok: false, error: error.codigo, estadoHttp: error.estadoHttp };
-    }
-    return { ok: false, error: "error_desconocido", estadoHttp: 0 };
-  }
+function leerPublico<T>(ruta: string) {
+  return leer<T>(ruta, REVALIDACION);
 }
 
 export function obtenerCategoriasDestacadas() {

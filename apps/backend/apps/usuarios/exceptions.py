@@ -41,3 +41,11 @@ class CSRFInvalido(APIException):
     status_code = status.HTTP_403_FORBIDDEN
     default_code = "csrf_invalido"
     default_detail = "Falta el token CSRF o no es válido. Pídelo en /api/usuarios/csrf/."
+
+
+class RolInvalido(ValueError):
+    pass
+
+
+class UsuarioNoEncontrado(LookupError):
+    pass

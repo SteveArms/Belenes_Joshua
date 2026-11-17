@@ -34,6 +34,13 @@ class UsuarioAdmin(UserAdmin):
     ordering = ("email",)
     readonly_fields = ("fecha_creacion", "last_login", "date_joined")
 
+    def get_readonly_fields(self, request, obj=None):
+        campos = super().get_readonly_fields(request, obj)
+        if request.user.is_superuser:
+            return campos
+        # Sin esto, un Administrador podría darse permisos de superusuario.
+        return (*campos, "is_superuser", "user_permissions")
+
     fieldsets = (
         (None, {"fields": ("email", "password")}),
         ("Datos personales", {"fields": ("first_name", "last_name", "telefono")}),

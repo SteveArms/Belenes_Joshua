@@ -17,6 +17,8 @@ interface PropsTarjetaProducto {
   sizes?: string;
   /** Tamaño filtrado en el catálogo: el detalle se abre con él seleccionado. */
   tamano?: string;
+  /** Ninguna variante tiene stock. */
+  agotado?: boolean;
 }
 
 export function TarjetaProducto({
@@ -25,6 +27,7 @@ export function TarjetaProducto({
   cargaPrioritaria = false,
   sizes = "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw",
   tamano,
+  agotado = false,
 }: PropsTarjetaProducto) {
   const Titulo = nivelTitulo;
   const enlace = urlProducto(producto.slug, tamano);
@@ -56,6 +59,12 @@ export function TarjetaProducto({
           // El descuento se anuncia junto al precio; aquí es solo visual.
           <Badge variante="dorado" aria-hidden className="absolute start-3 top-3">
             {variosTamanos ? "Hasta " : null}−{descuento}&nbsp;%
+          </Badge>
+        ) : null}
+        {agotado ? (
+          // Se anuncia junto al precio; aquí es solo visual.
+          <Badge variante="marino" aria-hidden className="absolute end-3 top-3">
+            Agotado
           </Badge>
         ) : null}
       </div>
@@ -93,6 +102,7 @@ export function TarjetaProducto({
               {descuento}&nbsp;% de descuento
             </span>
           ) : null}
+          {agotado ? <span className="sr-only">. Agotado</span> : null}
         </p>
 
         {/* Provisional: lleva al detalle hasta conectar el carrito (Día 5). */}

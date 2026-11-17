@@ -2,6 +2,7 @@ import { TarjetaProducto } from "@/components/catalogo/TarjetaProducto";
 import { Carrusel } from "@/components/ui/Carrusel";
 import { Container } from "@/components/ui/Container";
 import { obtenerProductosDestacados } from "@/lib/api/catalogo";
+import { obtenerProductosAgotados } from "@/lib/api/inventario";
 
 import { EncabezadoSeccion } from "./EncabezadoSeccion";
 import { EnlaceSeccion } from "./EnlaceSeccion";
@@ -20,6 +21,7 @@ const ENLACE_TODOS = "Ver todos los modelos de pesebres";
 export async function ProductosDestacados() {
   const resultado = await obtenerProductosDestacados();
   const productos = resultado.ok ? resultado.datos : null;
+  const agotados = await obtenerProductosAgotados(productos?.map((producto) => producto.id) ?? []);
 
   const encabezado = (
     <div>
@@ -44,7 +46,11 @@ export async function ProductosDestacados() {
         {productos && productos.length > 0 ? (
           <Carrusel etiqueta="Pesebres destacados" acciones={encabezado}>
             {productos.map((producto) => (
-              <TarjetaProducto key={producto.id} producto={producto} />
+              <TarjetaProducto
+                key={producto.id}
+                producto={producto}
+                agotado={agotados.has(producto.id)}
+              />
             ))}
           </Carrusel>
         ) : (

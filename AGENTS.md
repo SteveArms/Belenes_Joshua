@@ -124,6 +124,20 @@ Estas reglas son la razón de ser de la arquitectura. No las rompas.
 - No registres en logs datos de pago ni contraseñas.
 - Los datos de tarjeta **no se almacenan** en nuestra base de datos; se delegan a la pasarela de pagos.
 
+### Roles de gestión
+
+Son grupos de Django creados por la migración `usuarios/0002_roles`, definidos en `apps/usuarios/roles.py`. Se asignan con `python manage.py asignar_rol <email> <administrador|inventario|catalogo>`, que además marca al usuario como staff.
+
+| Rol | Puede |
+| --- | --- |
+| Administrador | Todo el admin de la tienda: catálogo, inventario, usuarios y pedidos. No puede darse permisos de superusuario. |
+| Encargado de inventario | Ver productos y variantes sin editarlos; ver y gestionar el stock (entradas y ajustes), en el admin y en `/api/inventario/`. |
+| Encargado de catálogo | Crear y editar categorías, productos, variantes e imágenes. Ver el stock solo en lectura. |
+
+- **Los permisos siempre se revisan en el backend**: en el admin con los permisos de Django y en la API con clases de permiso, por ejemplo `inventario.permisos.GestionaInventario`. Ocultar un botón en el frontend no protege nada.
+- `MovimientoInventario` y `ReservaStock` son de solo lectura para todos, incluido el superusuario.
+- Si cambian los roles, edita `roles.py` y crea una migración nueva que vuelva a llamar a `sincronizar_roles`.
+
 ## 9. Tests y calidad
 
 - Todo cambio en `services.py` debe venir con tests.
