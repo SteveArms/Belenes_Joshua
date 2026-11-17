@@ -5,6 +5,7 @@ import { clasesBoton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { IconoBolsa, IconoEmblema } from "@/components/ui/Iconos";
 import { ImagenCloudinary } from "@/components/ui/ImagenCloudinary";
+import { urlProducto } from "@/lib/catalogo/filtros";
 import { formatearPrecio } from "@/lib/formato";
 import type { ProductoResumen } from "@/types/catalogo";
 
@@ -14,6 +15,8 @@ interface PropsTarjetaProducto {
   /** Para las tarjetas visibles en la primera pantalla (LCP). */
   cargaPrioritaria?: boolean;
   sizes?: string;
+  /** Tamaño filtrado en el catálogo: el detalle se abre con él seleccionado. */
+  tamano?: string;
 }
 
 export function TarjetaProducto({
@@ -21,10 +24,15 @@ export function TarjetaProducto({
   nivelTitulo = "h3",
   cargaPrioritaria = false,
   sizes = "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw",
+  tamano,
 }: PropsTarjetaProducto) {
   const Titulo = nivelTitulo;
-  const enlace = `/productos/${producto.slug}`;
-  const { imagen_principal: imagen, porcentaje_descuento: descuento } = producto;
+  const enlace = urlProducto(producto.slug, tamano);
+  const {
+    imagen_principal: imagen,
+    porcentaje_descuento: descuento,
+    tiene_varios_tamanos: variosTamanos,
+  } = producto;
 
   return (
     <Card as="article" relleno={false} className="group @container relative flex size-full flex-col">
@@ -47,7 +55,7 @@ export function TarjetaProducto({
         {descuento ? (
           // El descuento se anuncia junto al precio; aquí es solo visual.
           <Badge variante="dorado" aria-hidden className="absolute start-3 top-3">
-            −{descuento}&nbsp;%
+            {variosTamanos ? "Hasta " : null}−{descuento}&nbsp;%
           </Badge>
         ) : null}
       </div>
@@ -67,8 +75,9 @@ export function TarjetaProducto({
 
         <p className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-4">
           <span className="sr-only">Precio: </span>
+          {variosTamanos ? <span className="text-sm text-tinta">Desde</span> : null}
           <span className="text-lg font-bold text-dorado-oscuro tabular-nums @3xs:text-xl">
-            {formatearPrecio(producto.precio)}
+            {formatearPrecio(producto.precio_desde)}
           </span>
           {producto.precio_anterior ? (
             <>
@@ -76,8 +85,13 @@ export function TarjetaProducto({
               <s className="text-sm text-tinta-suave tabular-nums">
                 {formatearPrecio(producto.precio_anterior)}
               </s>
-              {descuento ? <span className="sr-only">, {descuento}&nbsp;% de descuento</span> : null}
             </>
+          ) : null}
+          {descuento ? (
+            <span className="sr-only">
+              , {variosTamanos ? "hasta " : null}
+              {descuento}&nbsp;% de descuento
+            </span>
           ) : null}
         </p>
 

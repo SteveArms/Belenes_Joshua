@@ -8,7 +8,7 @@ import { IconoBuscar } from "@/components/ui/Iconos";
 import { Input } from "@/components/ui/Input";
 import { contarFiltrosActivos, ORDENES } from "@/lib/catalogo/filtros";
 import { useNavegarCatalogo } from "@/lib/catalogo/useNavegarCatalogo";
-import type { Categoria, OrdenProductos } from "@/types/catalogo";
+import type { CategoriaArbol, OrdenProductos, Tamano } from "@/types/catalogo";
 
 import { FiltrosCatalogo } from "./FiltrosCatalogo";
 
@@ -65,7 +65,13 @@ export function SelectorOrden() {
   );
 }
 
-export function BotonFiltrosMovil({ categorias }: { categorias: Categoria[] }) {
+export function BotonFiltrosMovil({
+  categorias,
+  tamanos,
+}: {
+  categorias: CategoriaArbol[];
+  tamanos: Tamano[];
+}) {
   const [abierto, setAbierto] = useState(false);
   const { actuales } = useNavegarCatalogo();
   const activos = contarFiltrosActivos(actuales);
@@ -87,7 +93,12 @@ export function BotonFiltrosMovil({ categorias }: { categorias: Categoria[] }) {
         ) : null}
       </button>
       <Dialogo abierto={abierto} alCerrar={() => setAbierto(false)} titulo="Filtrar colección">
-        <FiltrosCatalogo categorias={categorias} enDialogo alAplicar={() => setAbierto(false)} />
+        <FiltrosCatalogo
+          categorias={categorias}
+          tamanos={tamanos}
+          enDialogo
+          alAplicar={() => setAbierto(false)}
+        />
       </Dialogo>
     </>
   );

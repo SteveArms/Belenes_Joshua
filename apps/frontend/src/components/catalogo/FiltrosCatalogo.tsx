@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, CircleCheck, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
 import { Badge } from "@/components/ui/Badge";
@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { contarFiltrosActivos, esPrecioValido } from "@/lib/catalogo/filtros";
 import { useNavegarCatalogo } from "@/lib/catalogo/useNavegarCatalogo";
-import type { Categoria } from "@/types/catalogo";
+import type { CategoriaArbol, Tamano } from "@/types/catalogo";
 
 interface PropsFiltrosCatalogo {
-  categorias: Categoria[];
+  categorias: CategoriaArbol[];
+  tamanos: Tamano[];
   enDialogo?: boolean;
   alAplicar?: () => void;
 }
@@ -21,9 +22,28 @@ const claseOpcion =
   "flex min-h-9 cursor-pointer items-center gap-3 text-sm text-tinta has-checked:font-semibold has-checked:text-marino-oscuro";
 const claseMarca = "size-4 shrink-0 accent-marino";
 
-export function FiltrosCatalogo({ categorias, enDialogo = false, alAplicar }: PropsFiltrosCatalogo) {
+function principalesAbiertas(categorias: CategoriaArbol[], seleccionada?: string) {
+  return new Set(
+    categorias
+      .filter(
+        (principal) =>
+          principal.slug === seleccionada ||
+          principal.subcategorias.some((sub) => sub.slug === seleccionada),
+      )
+      .map((principal) => principal.slug),
+  );
+}
+
+export function FiltrosCatalogo({
+  categorias,
+  tamanos,
+  enDialogo = false,
+  alAplicar,
+}: PropsFiltrosCatalogo) {
   const { actuales, navegar } = useNavegarCatalogo();
   const [categoria, setCategoria] = useState(actuales.categoria ?? "");
+  const [tamano, setTamano] = useState(actuales.tamano ?? "");
+  const [abiertas, setAbiertas] = useState(() => principalesAbiertas(categorias, actuales.categoria));
   const [precioMin, setPrecioMin] = useState(actuales.precioMin ?? "");
   const [precioMax, setPrecioMax] = useState(actuales.precioMax ?? "");
   const [conDescuento, setConDescuento] = useState(actuales.conDescuento ?? false);
@@ -50,6 +70,7 @@ export function FiltrosCatalogo({ categorias, enDialogo = false, alAplicar }: Pr
     }
     navegar({
       categoria: categoria || undefined,
+      tamano: tamano || undefined,
       precioMin: min || undefined,
       precioMax: max || undefined,
       conDescuento,
@@ -57,8 +78,17 @@ export function FiltrosCatalogo({ categorias, enDialogo = false, alAplicar }: Pr
     alAplicar?.();
   }
 
+  function alternar(slug: string) {
+    setAbiertas((anteriores) => {
+      const siguientes = new Set(anteriores);
+      if (!siguientes.delete(slug)) siguientes.add(slug);
+      return siguientes;
+    });
+  }
+
   function limpiar() {
     setCategoria("");
+    setTamano("");
     setPrecioMin("");
     setPrecioMax("");
     setConDescuento(false);
@@ -98,21 +128,97 @@ export function FiltrosCatalogo({ categorias, enDialogo = false, alAplicar }: Pr
             />
             Todas las categorías
           </label>
-          {categorias.map((opcion) => (
-            <label key={opcion.slug} className={claseOpcion}>
-              <input
-                type="radio"
-                name="categoria"
-                value={opcion.slug}
-                checked={categoria === opcion.slug}
-                onChange={() => setCategoria(opcion.slug)}
-                className={claseMarca}
-              />
-              {opcion.nombre}
-            </label>
-          ))}
+          {categorias.map((principal) => {
+            const opcion = (
+              <label className={`${claseOpcion} flex-1`}>
+                <input
+                  type="radio"
+                  name="categoria"
+                  value={principal.slug}
+                  checked={categoria === principal.slug}
+                  onChange={() => setCategoria(principal.slug)}
+                  className={claseMarca}
+                />
+                {principal.nombre}
+              </label>
+            );
+            if (principal.subcategorias.length === 0) {
+              return <div key={principal.slug} className="flex">{opcion}</div>;
+            }
+            const abierta = abiertas.has(principal.slug);
+            const idLista = `${id}-${principal.slug}`;
+            return (
+              <div key={principal.slug}>
+                <div className="flex items-center gap-2">
+                  {opcion}
+                  <button
+                    type="button"
+                    aria-expanded={abierta}
+                    aria-controls={idLista}
+                    aria-label={`Subcategorías de ${principal.nombre}`}
+                    onClick={() => alternar(principal.slug)}
+                    className="-me-2 inline-flex size-9 shrink-0 items-center justify-center rounded-sm text-marino-oscuro transition-colors duration-150 hover:bg-crema"
+                  >
+                    <ChevronDown
+                      aria-hidden
+                      size={18}
+                      strokeWidth={1.75}
+                      className={`motion-safe:transition-[rotate] motion-safe:duration-150 motion-safe:ease-out ${abierta ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                </div>
+                <div id={idLista} hidden={!abierta} className="ms-2 flex flex-col border-s border-linea ps-5">
+                  {principal.subcategorias.map((sub) => (
+                    <label key={sub.slug} className={claseOpcion}>
+                      <input
+                        type="radio"
+                        name="categoria"
+                        value={sub.slug}
+                        checked={categoria === sub.slug}
+                        onChange={() => setCategoria(sub.slug)}
+                        className={claseMarca}
+                      />
+                      {sub.nombre}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </fieldset>
+
+      {tamanos.length > 0 ? (
+        <fieldset className="mt-6">
+          <legend className={claseLeyenda}>Tamaño</legend>
+          <div className="mt-2 grid grid-cols-2 gap-x-4">
+            <label className={`${claseOpcion} col-span-2`}>
+              <input
+                type="radio"
+                name="tamano"
+                value=""
+                checked={tamano === ""}
+                onChange={() => setTamano("")}
+                className={claseMarca}
+              />
+              Todos los tamaños
+            </label>
+            {tamanos.map((opcion) => (
+              <label key={opcion.slug} className={claseOpcion}>
+                <input
+                  type="radio"
+                  name="tamano"
+                  value={opcion.slug}
+                  checked={tamano === opcion.slug}
+                  onChange={() => setTamano(opcion.slug)}
+                  className={claseMarca}
+                />
+                {opcion.nombre}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
 
       <fieldset className="mt-6">
         <legend className={claseLeyenda}>Rango de precio</legend>
