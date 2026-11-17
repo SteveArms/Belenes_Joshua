@@ -6,6 +6,7 @@ app_name = "catalogo"
 
 urlpatterns = [
     path("categorias/", views.CategoriasView.as_view(), name="categorias"),
+    path("tamanos/", views.TamanosView.as_view(), name="tamanos"),
     path("productos/", views.ProductosView.as_view(), name="productos"),
     path(
         "productos/destacados/",

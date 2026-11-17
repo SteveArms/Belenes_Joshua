@@ -56,7 +56,7 @@ export function CompraProducto({ nombre }: { nombre: string }) {
         </button>
       </div>
 
-      {/* TODO(Día 5): agregar `cantidad` de este producto al carrito. */}
+      {/* TODO(Día 5): enviar al carrito el id de la variante elegida (?tamano=) y la `cantidad`, nunca solo el id del producto. */}
       <Button variante="secundario" tamano="lg" className="flex-1">
         <IconoBolsa tamano={18} />
         Agregar al carrito

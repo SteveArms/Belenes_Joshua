@@ -6,7 +6,12 @@ from django.test import TestCase
 
 from apps.catalogo import services
 from apps.catalogo.services import FiltrosProductos, PaginaInvalida
-from apps.catalogo.tests.fabricas import crear_categoria, crear_imagen, crear_producto
+from apps.catalogo.tests.fabricas import (
+    crear_categoria,
+    crear_imagen,
+    crear_producto,
+    crear_variante,
+)
 
 HOY = date(2026, 12, 10)
 URL = "https://res.cloudinary.com/nube-de-pruebas/image/upload/f_auto,q_auto/v1/catalogo"
@@ -146,7 +151,7 @@ class ListarProductosTests(TestCase):
         for producto in self.luces.productos.all():
             crear_imagen(producto)
             crear_imagen(producto, nombre="otra.jpg")
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):
             services.listar_productos()
 
 
@@ -175,7 +180,9 @@ class ProductoTests(TestCase):
     def test_datos_con_descuento_e_imagenes_ordenadas(self):
         datos = services.obtener_producto_por_slug("esfera-dorada")
 
-        self.assertEqual(datos.precio, Decimal("15.00"))
+        self.assertEqual(datos.precio_desde, Decimal("15.00"))
+        self.assertEqual(datos.precio_anterior, Decimal("20.00"))
+        self.assertFalse(datos.tiene_varios_tamanos)
         self.assertEqual(datos.porcentaje_descuento, 25)
         self.assertEqual(
             [imagen.url for imagen in datos.imagenes],
@@ -196,6 +203,204 @@ class ProductoTests(TestCase):
         datos = services.obtener_producto_por_id(crear_producto(nombre="Simple").pk)
         self.assertIsNone(datos.imagen_principal)
         self.assertIsNone(datos.porcentaje_descuento)
+
+
+class JerarquiaCategoriasTests(TestCase):
+    def setUp(self):
+        self.pesebres = crear_categoria(nombre="Pesebres", orden=1, es_destacada=True)
+        self.complementos = crear_categoria(nombre="Complementos", orden=2)
+        self.arboles = crear_categoria(
+            nombre="Árboles", padre=self.complementos, orden=1, es_destacada=True
+        )
+        self.casas = crear_categoria(nombre="Casas para villa", padre=self.complementos, orden=0)
+        crear_categoria(nombre="Oculta", padre=self.complementos, activa=False)
+
+    def test_arbol_con_principales_y_subcategorias_activas_en_orden(self):
+        arbol = services.obtener_arbol_categorias()
+        self.assertEqual([c.nombre for c in arbol], ["Pesebres", "Complementos"])
+        self.assertEqual(arbol[0].subcategorias, ())
+        self.assertEqual(
+            [c.nombre for c in arbol[1].subcategorias], ["Casas para villa", "Árboles"]
+        )
+
+    def test_destacadas_pueden_ser_principales_o_subcategorias(self):
+        nombres = [c.nombre for c in services.obtener_categorias(solo_destacadas=True)]
+        self.assertCountEqual(nombres, ["Árboles", "Pesebres"])
+
+    def test_subcategorias_de_una_principal_inactiva_no_aparecen(self):
+        self.complementos.activa = False
+        self.complementos.save()
+        nombres = [c.nombre for c in services.obtener_categorias()]
+        self.assertEqual(nombres, ["Pesebres"])
+        self.assertEqual([c.nombre for c in services.obtener_arbol_categorias()], ["Pesebres"])
+
+    def test_filtrar_por_principal_incluye_sus_subcategorias(self):
+        crear_producto(self.pesebres, nombre="Pesebre andino")
+        crear_producto(self.complementos, nombre="Musgo")
+        crear_producto(self.arboles, nombre="Pino")
+        crear_producto(self.casas, nombre="Casa colonial")
+
+        def nombres(categoria):
+            filtros = FiltrosProductos(categoria=categoria)
+            return {p.nombre for p in services.listar_productos(filtros).productos}
+
+        self.assertEqual(nombres("complementos"), {"Musgo", "Pino", "Casa colonial"})
+        self.assertEqual(nombres("arboles"), {"Pino"})
+        self.assertEqual(nombres("pesebres"), {"Pesebre andino"})
+
+    def test_productos_de_una_principal_inactiva_no_son_visibles(self):
+        pino = crear_producto(self.arboles, nombre="Pino")
+        self.complementos.activa = False
+        self.complementos.save()
+        self.assertIsNone(services.obtener_producto_por_id(pino.pk))
+
+    def test_el_producto_informa_su_categoria_padre(self):
+        datos = services.obtener_producto_por_id(crear_producto(self.casas, nombre="Casa").pk)
+        self.assertEqual(datos.categoria_padre.slug, "complementos")
+        self.assertIsNone(
+            services.obtener_producto_por_id(crear_producto(self.pesebres).pk).categoria_padre
+        )
+
+
+def _casa(categoria, nombre, precios, **campos):
+    return crear_producto(
+        categoria,
+        nombre=nombre,
+        variantes=[
+            {"nombre": f"Nro {numero}", "precio": precio} for numero, precio in enumerate(precios)
+        ],
+        **campos,
+    )
+
+
+class VariantesTests(TestCase):
+    def setUp(self):
+        self.categoria = crear_categoria(nombre="Casas para villa")
+
+    def test_precio_desde_y_varios_tamanos(self):
+        casa = _casa(self.categoria, "Casa colonial", ["60.00", "45.00", "90.00"])
+        crear_variante(casa, nombre="Nro 9", precio="10.00", activa=False)
+
+        datos = services.obtener_producto_por_id(casa.pk)
+
+        self.assertEqual(datos.precio_desde, Decimal("45.00"))
+        self.assertTrue(datos.tiene_varios_tamanos)
+        self.assertIsNone(datos.precio_anterior)
+
+    def test_con_una_sola_variante_activa_no_tiene_varios_tamanos(self):
+        casa = _casa(self.categoria, "Casa", ["30.00", "50.00"])
+        casa.variantes.filter(nombre="Nro 1").update(activa=False)
+        datos = services.obtener_producto_por_id(casa.pk)
+        self.assertFalse(datos.tiene_varios_tamanos)
+        self.assertEqual(datos.precio_desde, Decimal("30.00"))
+
+    def test_el_descuento_es_el_mayor_entre_variantes(self):
+        casa = crear_producto(
+            self.categoria,
+            nombre="Casa",
+            variantes=[
+                {"nombre": "Nro 0", "precio": "90.00", "precio_anterior": "100.00"},
+                {"nombre": "Nro 1", "precio": "150.00", "precio_anterior": "200.00"},
+                {"nombre": "Nro 2", "precio": "250.00"},
+            ],
+        )
+        self.assertEqual(services.obtener_producto_por_id(casa.pk).porcentaje_descuento, 25)
+
+    def test_las_variantes_inactivas_no_aparecen_en_el_detalle(self):
+        casa = _casa(self.categoria, "Casa", ["30.00", "50.00", "70.00"])
+        casa.variantes.filter(nombre="Nro 1").update(activa=False)
+        casa.variantes.filter(nombre="Nro 2").update(orden=0)
+        casa.variantes.filter(nombre="Nro 0").update(orden=5)
+
+        datos = services.obtener_producto_por_slug(casa.slug)
+
+        self.assertEqual([v.nombre for v in datos.variantes], ["Nro 2", "Nro 0"])
+        self.assertEqual(datos.variantes[0].slug, "nro-2")
+
+    def test_un_producto_sin_variantes_activas_no_aparece(self):
+        sin_variantes = crear_producto(self.categoria, nombre="Sin variantes", variantes=[])
+        inactivas = _casa(self.categoria, "Inactivas", ["30.00"], es_destacado=True)
+        inactivas.variantes.update(activa=False)
+        crear_producto(self.categoria, nombre="Visible", es_destacado=True)
+
+        self.assertEqual([p.nombre for p in services.listar_productos().productos], ["Visible"])
+        self.assertEqual([p.nombre for p in services.obtener_productos_destacados()], ["Visible"])
+        for oculto in (sin_variantes, inactivas):
+            with self.subTest(producto=oculto.nombre):
+                self.assertIsNone(services.obtener_producto_por_slug(oculto.slug))
+
+    def test_filtro_por_tamano(self):
+        _casa(self.categoria, "Casa chica", ["30.00"])
+        _casa(self.categoria, "Casa mediana", ["40.00", "55.00"])
+        grande = _casa(self.categoria, "Casa grande", ["50.00", "65.00", "80.00"])
+        grande.variantes.filter(nombre="Nro 1").update(activa=False)
+
+        def nombres(**filtros):
+            filtros = FiltrosProductos(orden="nombre", **filtros)
+            return [p.nombre for p in services.listar_productos(filtros).productos]
+
+        self.assertEqual(nombres(tamano="nro-1"), ["Casa mediana"])
+        self.assertEqual(nombres(tamano="nro-2"), ["Casa grande"])
+        self.assertEqual(nombres(tamano="nro-7"), [])
+        self.assertEqual(nombres(tamano="nro-1", precio_max=Decimal("50.00")), [])
+
+    def test_ordena_por_el_precio_minimo_de_las_variantes_activas(self):
+        _casa(self.categoria, "Desde 40", ["90.00", "40.00"])
+        _casa(self.categoria, "Desde 35", ["35.00", "200.00"])
+        barata_inactiva = _casa(self.categoria, "Desde 50", ["5.00", "50.00"])
+        barata_inactiva.variantes.filter(nombre="Nro 0").update(activa=False)
+
+        def nombres(orden):
+            filtros = FiltrosProductos(orden=orden)
+            return [p.nombre for p in services.listar_productos(filtros).productos]
+
+        self.assertEqual(nombres("precio_asc"), ["Desde 35", "Desde 40", "Desde 50"])
+        self.assertEqual(nombres("precio_desc"), ["Desde 50", "Desde 40", "Desde 35"])
+
+    def test_rango_de_precio_basta_con_una_variante(self):
+        _casa(self.categoria, "Casa", ["30.00", "120.00"])
+        filtros = FiltrosProductos(precio_min=Decimal("100"), precio_max=Decimal("150"))
+        self.assertEqual(services.listar_productos(filtros).total, 1)
+
+    def test_tamanos_disponibles_en_orden_natural_y_sin_unico(self):
+        _casa(self.categoria, "Casa", ["10.00", "20.00", "30.00"])
+        crear_producto(
+            self.categoria,
+            nombre="Gigante",
+            variantes=[{"nombre": "Nro 10"}, {"nombre": "Nro 3", "activa": False}],
+        )
+        crear_producto(self.categoria, nombre="Musgo")
+        crear_producto(
+            self.categoria, nombre="Inactivo", activo=False, variantes=[{"nombre": "Nro 5"}]
+        )
+
+        tamanos = services.obtener_tamanos_disponibles()
+
+        self.assertEqual([t.nombre for t in tamanos], ["Nro 0", "Nro 1", "Nro 2", "Nro 10"])
+        self.assertEqual(tamanos[0].slug, "nro-0")
+
+    def test_obtener_variante_por_id(self):
+        casa = _casa(self.categoria, "Casa colonial", ["30.00", "45.00"])
+        nro_1 = casa.variantes.get(nombre="Nro 1")
+
+        variante = services.obtener_variante_por_id(nro_1.pk)
+
+        self.assertEqual(
+            (variante.nombre, variante.precio, variante.producto_id, variante.producto_slug),
+            ("Nro 1", Decimal("45.00"), casa.pk, "casa-colonial"),
+        )
+        self.assertEqual(variante.sku, "CASA-COLONIAL-NRO-1")
+        self.assertIsNone(services.obtener_variante_por_id(999_999))
+
+    def test_obtener_variante_por_id_ignora_inactivas_y_productos_ocultos(self):
+        casa = _casa(self.categoria, "Casa", ["30.00", "45.00"])
+        inactiva = casa.variantes.get(nombre="Nro 1")
+        inactiva.activa = False
+        inactiva.save()
+        oculta = _casa(self.categoria, "Oculta", ["30.00"], activo=False).variantes.get()
+
+        self.assertIsNone(services.obtener_variante_por_id(inactiva.pk))
+        self.assertIsNone(services.obtener_variante_por_id(oculta.pk))
 
 
 class RelacionadosTests(TestCase):

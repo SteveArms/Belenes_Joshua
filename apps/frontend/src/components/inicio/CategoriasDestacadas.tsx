@@ -1,6 +1,6 @@
 import { TarjetaCategoria } from "@/components/catalogo/TarjetaCategoria";
 import { Container } from "@/components/ui/Container";
-import { obtenerCategorias } from "@/lib/api/catalogo";
+import { obtenerCategoriasDestacadas } from "@/lib/api/catalogo";
 
 import { EncabezadoSeccion } from "./EncabezadoSeccion";
 import { EnlaceSeccion } from "./EnlaceSeccion";
@@ -12,7 +12,7 @@ const DESCRIPCION =
 const ENLACE_CATALOGO = "Explorar el catálogo completo";
 
 export async function CategoriasDestacadas() {
-  const resultado = await obtenerCategorias({ soloDestacadas: true });
+  const resultado = await obtenerCategoriasDestacadas();
   if (!resultado.ok || resultado.datos.length === 0) return null;
   const categorias = resultado.datos;
 

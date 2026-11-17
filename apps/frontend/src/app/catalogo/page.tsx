@@ -15,8 +15,8 @@ import { TarjetaProducto } from "@/components/catalogo/TarjetaProducto";
 import { clasesBoton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
-import { listarProductos, obtenerCategorias } from "@/lib/api/catalogo";
-import { leerFiltros, urlCatalogo } from "@/lib/catalogo/filtros";
+import { listarProductos, obtenerArbolCategorias, obtenerTamanos } from "@/lib/api/catalogo";
+import { buscarCategoria, leerFiltros, urlCatalogo } from "@/lib/catalogo/filtros";
 import type { FiltrosProductos } from "@/types/catalogo";
 
 const TITULO = "Catálogo de Pesebres y Decoración Navideña";
@@ -30,10 +30,11 @@ interface PropsPagina {
 
 async function leerContexto(searchParams: PropsPagina["searchParams"]) {
   const filtros = leerFiltros(await searchParams);
-  const resultado = await obtenerCategorias();
-  const categorias = resultado.ok ? resultado.datos : [];
-  const categoria = categorias.find((opcion) => opcion.slug === filtros.categoria);
-  return { filtros, categorias, categoria };
+  const [arbol, listaTamanos] = await Promise.all([obtenerArbolCategorias(), obtenerTamanos()]);
+  const categorias = arbol.ok ? arbol.datos : [];
+  const tamanos = listaTamanos.ok ? listaTamanos.datos : [];
+  const { categoria, padre } = buscarCategoria(categorias, filtros.categoria) ?? {};
+  return { filtros, categorias, tamanos, categoria, padre };
 }
 
 export async function generateMetadata({ searchParams }: PropsPagina): Promise<Metadata> {
@@ -48,7 +49,7 @@ export async function generateMetadata({ searchParams }: PropsPagina): Promise<M
 }
 
 export default async function PaginaCatalogo({ searchParams }: PropsPagina) {
-  const { filtros, categorias, categoria } = await leerContexto(searchParams);
+  const { filtros, categorias, tamanos, categoria, padre } = await leerContexto(searchParams);
   const clave = urlCatalogo(filtros);
 
   return (
@@ -74,6 +75,19 @@ export default async function PaginaCatalogo({ searchParams }: PropsPagina) {
                   </span>
                 )}
               </li>
+              {padre ? (
+                <>
+                  <Separador />
+                  <li>
+                    <Link
+                      href={urlCatalogo({ categoria: padre.slug })}
+                      className="text-marino underline-offset-4 hover:underline"
+                    >
+                      {padre.nombre}
+                    </Link>
+                  </li>
+                </>
+              ) : null}
               {categoria ? (
                 <>
                   <Separador />
@@ -101,7 +115,7 @@ export default async function PaginaCatalogo({ searchParams }: PropsPagina) {
       <Container className="pb-20">
         <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8 xl:gap-10">
           <aside className="hidden lg:block">
-            <FiltrosCatalogo key={clave} categorias={categorias} />
+            <FiltrosCatalogo key={clave} categorias={categorias} tamanos={tamanos} />
           </aside>
 
           <section aria-labelledby="resultados-titulo">
@@ -116,7 +130,7 @@ export default async function PaginaCatalogo({ searchParams }: PropsPagina) {
               </p>
               <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
                 <BuscadorCatalogo key={`buscador-${clave}`} />
-                <BotonFiltrosMovil key={clave} categorias={categorias} />
+                <BotonFiltrosMovil key={clave} categorias={categorias} tamanos={tamanos} />
                 <SelectorOrden />
               </div>
             </div>
@@ -188,7 +202,7 @@ async function ResultadosCatalogo({ filtros }: { filtros: FiltrosProductos }) {
     return (
       <Aviso
         titulo="No encontramos productos con estos filtros"
-        texto="Prueba con otra categoría, amplía el rango de precio o quita la búsqueda."
+        texto="Prueba con otra categoría u otro tamaño, amplía el rango de precio o quita la búsqueda."
         accion={
           <Link href="/catalogo" className={clasesBoton({ variante: "outline" })}>
             Limpiar filtros
@@ -206,6 +220,7 @@ async function ResultadosCatalogo({ filtros }: { filtros: FiltrosProductos }) {
             <TarjetaProducto
               producto={producto}
               cargaPrioritaria={indice < 3}
+              tamano={filtros.tamano}
               sizes="(min-width: 1280px) 22vw, (min-width: 1024px) 33vw, 50vw"
             />
           </li>
