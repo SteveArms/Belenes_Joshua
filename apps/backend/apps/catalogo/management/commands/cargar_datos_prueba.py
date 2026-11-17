@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.text import slugify
 
+from apps.catalogo.management import imagenes_relleno
 from apps.catalogo.models import Categoria, ImagenProducto, Producto, VarianteProducto
 from apps.catalogo.services import NOMBRE_UNICO
 from apps.core.services import obtener_imagenes_base
@@ -279,6 +280,10 @@ def _categorias_planas():
             yield sub, datos
 
 
+def _public_id(imagen):
+    return getattr(imagen, "public_id", imagen) or ""
+
+
 def _texto_alternativo(public_id, producto):
     descripcion = DESCRIPCION_IMAGENES.get(public_id)
     if descripcion:
@@ -290,8 +295,8 @@ class Command(BaseCommand):
     help = (
         "Carga las categorías reales (Pesebres y Complementos con sus subcategorías) y productos "
         "de prueba con variantes por tamaño, usando las imágenes ya subidas a Cloudinary "
-        "(datos/imagenes_base.json). No sube imágenes. Se puede ejecutar varias veces: actualiza "
-        "los datos por slug sin duplicarlos."
+        "(datos/imagenes_base.json). Solo sube imágenes con --imagenes-relleno. Se puede ejecutar "
+        "varias veces: actualiza los datos por slug sin duplicarlos."
     )
 
     def add_arguments(self, parser):
@@ -300,11 +305,21 @@ class Command(BaseCommand):
             action="store_true",
             help="Borra antes las categorías y productos de prueba (solo los de este comando).",
         )
+        parser.add_argument(
+            "--imagenes-relleno",
+            action="store_true",
+            help=(
+                "Genera una imagen de relleno con el nombre de cada categoría y producto y la sube "
+                "a Cloudinary (no sobrescribe las que ya existen). Sin esta opción se reutilizan "
+                "las imágenes base y se conservan las de relleno ya asignadas."
+            ),
+        )
 
     @transaction.atomic
     def handle(self, *args, **options):
+        relleno = options["imagenes_relleno"]
         imagenes = [imagen["public_id"] for imagen in obtener_imagenes_base()]
-        if not imagenes:
+        if not imagenes and not relleno:
             raise CommandError(
                 "No hay imágenes base registradas. Súbelas primero con "
                 "'python manage.py subir_imagenes_base <carpeta>'."
@@ -314,18 +329,35 @@ class Command(BaseCommand):
             self._limpiar()
 
         hoy = timezone.localdate()
-        resumen = {"categorias": 0, "productos": 0, "variantes": 0}
+        resumen = {"categorias": 0, "productos": 0, "variantes": 0, "imagenes": 0}
         categorias = {}
         indice = 0
 
         for orden, (datos, padre) in enumerate(_categorias_planas(), start=1):
+            slug_categoria = slugify(datos["nombre"])
+            imagen_categoria = _public_id(
+                Categoria.objects.filter(slug=slug_categoria)
+                .values_list("imagen", flat=True)
+                .first()
+            )
+            if relleno:
+                imagen_categoria = imagenes_relleno.subir(
+                    imagenes_relleno.CARPETA_CATEGORIAS,
+                    slug_categoria,
+                    datos["nombre"],
+                    imagenes_relleno.COLORES[(orden - 1) % len(imagenes_relleno.COLORES)],
+                    ancho=1200,
+                )
+                resumen["imagenes"] += 1
+            elif not imagenes_relleno.es_relleno(imagen_categoria):
+                imagen_categoria = imagenes[(orden - 1) % len(imagenes)]
             categoria, creada = Categoria.objects.update_or_create(
-                slug=slugify(datos["nombre"]),
+                slug=slug_categoria,
                 defaults={
                     "nombre": datos["nombre"],
                     "padre": categorias[padre["nombre"]] if padre else None,
                     "descripcion": datos["descripcion"],
-                    "imagen": imagenes[(orden - 1) % len(imagenes)],
+                    "imagen": imagen_categoria,
                     "orden": orden,
                     "es_destacada": datos["destacada"],
                     "activa": True,
@@ -363,15 +395,25 @@ class Command(BaseCommand):
                     )
                     resumen["variantes"] += creada_variante
 
-                public_id = imagenes[indice % len(imagenes)]
+                principal = producto.imagenes.filter(es_principal=True).first()
+                if relleno:
+                    imagen = imagenes_relleno.subir(
+                        imagenes_relleno.CARPETA_PRODUCTOS,
+                        producto.slug,
+                        producto.nombre,
+                        imagenes_relleno.COLORES[indice % len(imagenes_relleno.COLORES)],
+                    )
+                    texto = f"Imagen de prueba con el nombre de {producto.nombre}"
+                    resumen["imagenes"] += 1
+                elif principal and imagenes_relleno.es_relleno(_public_id(principal.imagen)):
+                    imagen, texto = principal.imagen, principal.texto_alternativo
+                else:
+                    imagen = imagenes[indice % len(imagenes)]
+                    texto = _texto_alternativo(imagen, producto.nombre)
                 ImagenProducto.objects.update_or_create(
                     producto=producto,
                     es_principal=True,
-                    defaults={
-                        "imagen": public_id,
-                        "texto_alternativo": _texto_alternativo(public_id, producto.nombre),
-                        "orden": 0,
-                    },
+                    defaults={"imagen": imagen, "texto_alternativo": texto, "orden": 0},
                 )
                 indice += 1
 
@@ -381,7 +423,8 @@ class Command(BaseCommand):
             self.style.SUCCESS(
                 f"Datos de prueba listos: {total_categorias} categorías ({resumen['categorias']} "
                 f"nuevas), {total_productos} productos ({resumen['productos']} nuevos) y "
-                f"{resumen['variantes']} variantes nuevas, con {len(imagenes)} imagen(es) base."
+                f"{resumen['variantes']} variantes nuevas, con {len(imagenes)} imagen(es) base"
+                f" y {resumen['imagenes']} imagen(es) de relleno subidas o reutilizadas."
             )
         )
 

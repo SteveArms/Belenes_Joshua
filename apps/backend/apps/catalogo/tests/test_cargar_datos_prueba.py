@@ -1,9 +1,10 @@
 from decimal import Decimal
-from io import StringIO
+from io import BytesIO, StringIO
 from unittest import mock
 
 from django.core.management import CommandError, call_command
 from django.test import TestCase
+from PIL import Image
 
 from apps.catalogo import services
 from apps.catalogo.models import Categoria, ImagenProducto, Producto, VarianteProducto
@@ -146,6 +147,53 @@ class CargarDatosPruebaTests(TestCase):
 
         self.assertFalse(Categoria.objects.filter(pk__in=[luces.pk, decoracion.pk]).exists())
         self.assertFalse(Producto.objects.filter(slug="guirnalda-led-calida-10-m").exists())
+
+    def subida_falsa(self, contenido, public_id, **opciones):
+        self.subidas.append((public_id, opciones, Image.open(BytesIO(contenido)).size))
+        return {"version": 7, "public_id": public_id, "format": "png"}
+
+    def cargar_con_relleno(self, *args):
+        self.subidas = []
+        with mock.patch("cloudinary.uploader.upload", side_effect=self.subida_falsa):
+            return self.cargar("--imagenes-relleno", *args)
+
+    def test_imagenes_relleno_por_categoria_y_producto(self):
+        salida = self.cargar_con_relleno()
+
+        self.assertIn("29 imagen(es) de relleno", salida)
+        self.assertEqual(len(self.subidas), 29)
+        public_id, opciones, tamano = next(
+            subida for subida in self.subidas if subida[0].endswith("casa-colonial-con-balcon")
+        )
+        self.assertEqual(public_id, "belenes-joshua/productos/casa-colonial-con-balcon")
+        self.assertEqual(tamano, (800, 800))
+        self.assertFalse(opciones["overwrite"])
+        self.assertIn(("belenes-joshua/categorias/palmeras", mock.ANY, (1200, 800)), self.subidas)
+
+        casa = ImagenProducto.objects.get(producto__slug="casa-colonial-con-balcon")
+        self.assertEqual(casa.imagen.public_id, "belenes-joshua/productos/casa-colonial-con-balcon")
+        self.assertIn("Casa colonial con balcón", casa.texto_alternativo)
+        self.assertEqual(
+            Categoria.objects.get(slug="palmeras").imagen.public_id,
+            "belenes-joshua/categorias/palmeras",
+        )
+
+    def test_sin_la_opcion_conserva_las_imagenes_de_relleno(self):
+        self.cargar_con_relleno()
+        self.cargar()
+
+        self.assertFalse(
+            ImagenProducto.objects.filter(imagen__startswith="belenes-joshua/base/").exists()
+        )
+        self.assertEqual(
+            Categoria.objects.get(slug="pesebres").imagen.public_id,
+            "belenes-joshua/categorias/pesebres",
+        )
+
+    def test_relleno_no_necesita_imagenes_base(self):
+        with mock.patch(f"{COMANDO}.obtener_imagenes_base", return_value=[]):
+            self.cargar_con_relleno()
+        self.assertEqual(Producto.objects.count(), 22)
 
     def test_sin_imagenes_base_avisa_como_subirlas(self):
         with mock.patch(f"{COMANDO}.obtener_imagenes_base", return_value=[]):
