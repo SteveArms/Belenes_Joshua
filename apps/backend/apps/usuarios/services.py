@@ -8,7 +8,7 @@ definidas aquí, nunca importando sus modelos directamente.
 from dataclasses import dataclass
 
 from django.contrib.auth import authenticate
-from django.contrib.auth.models import update_last_login
+from django.contrib.auth.models import Group, Permission, update_last_login
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
@@ -19,11 +19,14 @@ from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.usuarios import roles
 from apps.usuarios.exceptions import (
     CredencialesInvalidas,
     DireccionNoEncontrada,
     PasswordActualIncorrecta,
+    RolInvalido,
     SesionInvalida,
+    UsuarioNoEncontrado,
 )
 from apps.usuarios.models import Direccion, Usuario, normalizar_email
 
@@ -246,3 +249,22 @@ def eliminar_direccion(usuario_id, direccion_id):
 
 def marcar_direccion_principal(usuario_id, direccion_id):
     return actualizar_direccion(usuario_id, direccion_id, {"es_principal": True})
+
+
+@transaction.atomic
+def asignar_rol(email, rol):
+    """Deja al usuario con un solo rol de la tienda y lo marca como staff."""
+    nombre_rol = roles.resolver_rol(rol)
+    if nombre_rol is None:
+        disponibles = ", ".join(f"{alias} ({nombre})" for alias, nombre in roles.ALIAS.items())
+        raise RolInvalido(f"El rol '{rol}' no existe. Roles disponibles: {disponibles}.")
+    usuario = Usuario.objects.filter(email=normalizar_email(email)).first()
+    if usuario is None:
+        raise UsuarioNoEncontrado(f"No existe un usuario con el email {email}.")
+
+    roles.sincronizar_roles(Group, Permission)
+    usuario.groups.remove(*Group.objects.filter(name__in=roles.PERMISOS))
+    usuario.groups.add(Group.objects.get(name=nombre_rol))
+    usuario.is_staff = True
+    usuario.save(update_fields=["is_staff"])
+    return nombre_rol
