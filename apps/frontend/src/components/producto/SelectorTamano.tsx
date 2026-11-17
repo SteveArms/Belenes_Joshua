@@ -41,7 +41,7 @@ export function PanelPrecio({ variantes, seleccionada, alElegir }: PropsPanel) {
               return (
                 <label
                   key={variante.id}
-                  className="group inline-flex min-h-11 min-w-20 cursor-pointer flex-col items-center justify-center rounded-sm border border-marino px-4 py-1.5 text-center text-marino-oscuro transition-[background-color,color] duration-150 not-has-checked:hover:bg-crema has-checked:bg-marino has-checked:text-blanco has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-marino"
+                  className="group relative inline-flex min-h-11 min-w-20 cursor-pointer flex-col items-center justify-center rounded-sm border border-marino px-4 py-1.5 text-center text-marino-oscuro transition-[background-color,color] duration-150 not-has-checked:hover:bg-crema has-checked:bg-marino has-checked:text-blanco has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-marino"
                 >
                   <input
                     type="radio"
@@ -109,7 +109,7 @@ export function SelectorTamano({ variantes }: { variantes: Variante[] }) {
   function elegir(variante: Variante) {
     const url = new URL(window.location.href);
     url.searchParams.set("tamano", variante.slug);
-    window.history.replaceState(window.history.state, "", url);
+    window.history.replaceState(null, "", url);
   }
 
   return <PanelPrecio variantes={variantes} seleccionada={seleccionada} alElegir={elegir} />;
