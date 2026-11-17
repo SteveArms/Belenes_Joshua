@@ -6,7 +6,8 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.text import slugify
 
-from apps.catalogo.models import Categoria, ImagenProducto, Producto
+from apps.catalogo.models import Categoria, ImagenProducto, Producto, VarianteProducto
+from apps.catalogo.services import NOMBRE_UNICO
 from apps.core.services import obtener_imagenes_base
 
 DESCRIPCION_IMAGENES = {
@@ -15,82 +16,122 @@ DESCRIPCION_IMAGENES = {
     ),
 }
 
+SLUGS_SEED_ANTERIOR = {
+    "productos": [
+        "pesebre-ayacuchano-de-retablo",
+        "nacimiento-de-ceramica-de-11-piezas",
+        "pesebre-de-madera-tallada",
+        "nino-manuelito-de-resina-20-cm",
+        "portal-de-belen-en-sillar",
+        "arbol-pino-alpino-180-m",
+        "arbol-nevado-150-m",
+        "arbol-de-mesa-60-cm",
+        "pie-de-arbol-tejido",
+        "arbol-edicion-navidad-pasada",
+        "guirnalda-led-calida-10-m",
+        "cortina-de-luces-3-2-m",
+        "luces-solares-para-jardin",
+        "estrella-luminosa-para-punta",
+        "proyector-de-copos-de-nieve",
+        "set-de-12-esferas-rojas-8-cm",
+        "esferas-doradas-de-vidrio-x6",
+        "angeles-de-tela-andina-x4",
+        "corona-navidena-de-pino-45-cm",
+        "camino-de-mesa-bordado",
+        "centro-de-mesa-con-velas",
+        "set-de-6-servilletas-navidenas",
+        "portavelas-de-ceramica",
+        "mantel-navideno-descontinuado",
+    ],
+    "categorias": ["arboles-de-navidad", "luces", "adornos", "decoracion-de-mesa"],
+}
 
-def _p(nombre, precio, precio_anterior=None, destacado=False, descripcion="", **extra):
+
+def _v(nombre, precio, precio_anterior=None, alto=None, ancho=None):
     return {
         "nombre": nombre,
         "precio": Decimal(precio),
         "precio_anterior": Decimal(precio_anterior) if precio_anterior else None,
+        "alto_cm": Decimal(alto) if alto else None,
+        "ancho_cm": Decimal(ancho) if ancho else None,
+    }
+
+
+def _tamanos(*precios, medidas=None):
+    variantes = []
+    medidas = medidas or [(None, None)] * len(precios)
+    for numero, (precio, (alto, ancho)) in enumerate(zip(precios, medidas, strict=True)):
+        precio, anterior = precio if isinstance(precio, tuple) else (precio, None)
+        variantes.append(_v(f"Nro {numero}", precio, anterior, alto, ancho))
+    return variantes
+
+
+def _p(nombre, variantes, destacado=False, descripcion="", **extra):
+    if isinstance(variantes, str | tuple):
+        precio, anterior = variantes if isinstance(variantes, tuple) else (variantes, None)
+        variantes = [_v(NOMBRE_UNICO, precio, anterior)]
+    return {
+        "nombre": nombre,
+        "variantes": variantes,
         "es_destacado": destacado,
         "descripcion": descripcion,
         **extra,
     }
 
 
+MEDIDAS_CASA = [("10", "8"), ("14", "11"), ("20", "16")]
+MEDIDAS_ARBOL = [("12", "6"), ("18", "9"), ("25", "12")]
+
 CATALOGO = [
     {
         "nombre": "Pesebres",
-        "descripcion": "Nacimientos artesanales para el centro de tu Navidad.",
+        "descripcion": "Estructuras artesanales para el nacimiento, en varias escalas.",
+        "destacada": True,
         "productos": [
             _p(
-                "Pesebre ayacuchano de retablo",
-                "189.90",
-                "229.90",
+                "Pesebre colonial arequipeño",
+                _tamanos(
+                    "149.90",
+                    ("219.90", "259.90"),
+                    "329.90",
+                    medidas=[("30", "40"), ("40", "55"), ("55", "75")],
+                ),
                 destacado=True,
-                descripcion="Retablo pintado a mano por artesanos de Ayacucho, 35 cm de alto.",
+                descripcion="Arcos de sillar y techos de teja inspirados en las casonas del centro "
+                "histórico. No incluye figuras.",
             ),
             _p(
-                "Nacimiento de cerámica de 11 piezas",
-                "149.90",
+                "Pesebre andino de piedra",
+                [
+                    _v("Nro 1", "189.90", alto="35", ancho="45"),
+                    _v("Nro 2", "279.90", alto="50", ancho="65"),
+                ],
                 destacado=True,
-                descripcion="Cerámica esmaltada: el Niño, la Virgen, San José y los Reyes Magos.",
-            ),
-            _p(
-                "Pesebre de madera tallada",
-                "259.00",
-                descripcion="Establo y figuras talladas en madera de cedro.",
-            ),
-            _p(
-                "Niño Manuelito de resina 20 cm",
-                "59.90",
-                "69.90",
-                descripcion="Niño Manuelito al estilo cusqueño, con ropón bordado.",
+                descripcion="Muros de piedra pircada y techo de ichu, como las casas del valle del "
+                "Colca.",
             ),
             _p(
                 "Portal de Belén en sillar",
                 "219.00",
+                destacado=True,
                 descripcion="Portal tallado en sillar arequipeño, para figuras de hasta 15 cm.",
             ),
-        ],
-    },
-    {
-        "nombre": "Árboles de Navidad",
-        "descripcion": "Árboles frondosos que duran muchas temporadas.",
-        "productos": [
             _p(
-                "Árbol Pino Alpino 1.80 m",
-                "399.90",
-                "499.90",
+                "Pesebre rústico de madera",
+                [
+                    _v("Nro 0", "99.90", "119.90", "25", "35"),
+                    _v("Nro 1", "159.90", None, "35", "50"),
+                ],
                 destacado=True,
-                descripcion="Ramas tupidas con puntas de PE y base metálica plegable.",
+                descripcion="Establo de madera envejecida con pesebrera y escalera.",
             ),
             _p(
-                "Árbol nevado 1.50 m",
-                "289.90",
-                descripcion="Ramas con efecto nieve y piñas decorativas.",
+                "Pesebre retablo ayacuchano",
+                ("189.90", "229.90"),
+                descripcion="Retablo de dos pisos pintado a mano por artesanos de Ayacucho.",
             ),
             _p(
-                "Árbol de mesa 60 cm",
-                "79.90",
-                descripcion="Ideal para escritorios y espacios pequeños.",
-            ),
-            _p(
-                "Pie de árbol tejido",
-                "49.90",
-                descripcion="Falda tejida en tonos crema para cubrir la base del árbol.",
-            ),
-            _p(
-                "Árbol edición Navidad pasada",
+                "Pesebre edición Navidad pasada",
                 "199.90",
                 descripcion="Modelo de la campaña anterior, fuera de temporada.",
                 fuera_de_temporada=True,
@@ -98,104 +139,144 @@ CATALOGO = [
         ],
     },
     {
-        "nombre": "Luces",
-        "descripcion": "Iluminación cálida para dentro y fuera de casa.",
-        "productos": [
-            _p(
-                "Guirnalda LED cálida 10 m",
-                "39.90",
-                destacado=True,
-                descripcion="100 LED de luz cálida con 8 modos de encendido.",
-            ),
-            _p(
-                "Cortina de luces 3 × 2 m",
-                "69.90",
-                "89.90",
-                descripcion="Cortina LED para ventanas y paredes, con control remoto.",
-            ),
-            _p(
-                "Luces solares para jardín",
-                "59.90",
-                descripcion="Se cargan de día y se encienden solas al anochecer.",
-            ),
-            _p(
-                "Estrella luminosa para punta",
-                "34.90",
-                destacado=True,
-                descripcion="Estrella dorada con LED para coronar el árbol.",
-            ),
-            _p(
-                "Proyector de copos de nieve",
-                "84.90",
-                "99.90",
-                descripcion="Proyecta copos en movimiento sobre fachadas y paredes interiores.",
-            ),
-        ],
-    },
-    {
-        "nombre": "Adornos",
-        "descripcion": "Esferas, coronas y figuras para vestir el árbol.",
-        "productos": [
-            _p(
-                "Set de 12 esferas rojas 8 cm",
-                "44.90",
-                "54.90",
-                destacado=True,
-                descripcion="Esferas irrompibles con acabado brillante, mate y escarchado.",
-            ),
-            _p(
-                "Esferas doradas de vidrio x6",
-                "52.90",
-                descripcion="Vidrio soplado con detalles pintados a mano.",
-            ),
-            _p(
-                "Ángeles de tela andina x4",
-                "36.90",
-                destacado=True,
-                descripcion="Ángeles hechos con textiles andinos para colgar.",
-            ),
-            _p(
-                "Corona navideña de pino 45 cm",
-                "89.90",
-                descripcion="Corona con piñas, bayas rojas y lazo dorado.",
-            ),
-        ],
-    },
-    {
-        "nombre": "Decoración de mesa",
-        "descripcion": "Detalles para la cena de Nochebuena.",
-        "productos": [
-            _p(
-                "Camino de mesa bordado",
-                "64.90",
-                destacado=True,
-                descripcion="Lino con bordados de hojas de acebo, 180 × 35 cm.",
-            ),
-            _p(
-                "Centro de mesa con velas",
-                "99.90",
-                "119.90",
-                descripcion="Arreglo de pino natural preservado con tres velas.",
-            ),
-            _p(
-                "Set de 6 servilletas navideñas",
-                "29.90",
-                descripcion="Servilletas de algodón con estampado de estrellas.",
-            ),
-            _p(
-                "Portavelas de cerámica",
-                "24.90",
-                descripcion="Portavelas en forma de casita con luz de té incluida.",
-            ),
-            _p(
-                "Mantel navideño descontinuado",
-                "79.90",
-                descripcion="Mantel de la colección anterior, retirado de la venta.",
-                activo=False,
-            ),
+        "nombre": "Complementos",
+        "descripcion": "Casas, árboles y detalles para ambientar todo el nacimiento.",
+        "destacada": False,
+        "productos": [],
+        "subcategorias": [
+            {
+                "nombre": "Casas para villa",
+                "descripcion": "Casitas para armar el pueblo de Belén alrededor del portal.",
+                "destacada": True,
+                "productos": [
+                    _p(
+                        "Casa colonial con balcón",
+                        _tamanos("39.90", "59.90", "89.90", medidas=MEDIDAS_CASA),
+                        destacado=True,
+                        descripcion="Fachada encalada con balcón de madera tallada y puerta en arco.",
+                    ),
+                    _p(
+                        "Casa de adobe con techo de teja",
+                        _tamanos("34.90", ("52.90", "64.90"), "79.90", medidas=MEDIDAS_CASA),
+                        descripcion="Muros de adobe, techo de teja a dos aguas y ventana con reja.",
+                    ),
+                    _p(
+                        "Molino de piedra",
+                        _tamanos("44.90", "69.90", "99.90", medidas=MEDIDAS_CASA),
+                        descripcion="Molino con rueda de madera y canal para agua.",
+                    ),
+                    _p(
+                        "Pozo de agua con techito",
+                        _tamanos("24.90", "36.90", "54.90"),
+                        descripcion="Pozo de piedra con roldana, balde y techito de teja.",
+                    ),
+                ],
+            },
+            {
+                "nombre": "Árboles",
+                "descripcion": "Árboles en miniatura para dar profundidad al paisaje.",
+                "destacada": True,
+                "productos": [
+                    _p(
+                        "Pino frondoso",
+                        _tamanos("9.90", "14.90", "22.90", medidas=MEDIDAS_ARBOL),
+                        destacado=True,
+                        descripcion="Copa tupida de color verde bosque sobre base de madera.",
+                    ),
+                    _p(
+                        "Ciprés para pesebre",
+                        [
+                            _v("Nro 1", "12.90", alto="18", ancho="5"),
+                            _v("Nro 2", "19.90", alto="25", ancho="7"),
+                        ],
+                        descripcion="Ciprés esbelto para marcar caminos y entradas.",
+                    ),
+                    _p(
+                        "Olivo en miniatura",
+                        "18.90",
+                        descripcion="Tronco retorcido y hojas plateadas, como los olivos de Belén.",
+                    ),
+                ],
+            },
+            {
+                "nombre": "Palmeras",
+                "descripcion": "Palmeras para el ambiente de Palestina.",
+                "destacada": True,
+                "productos": [
+                    _p(
+                        "Palmera datilera",
+                        _tamanos("11.90", "17.90", ("26.90", "32.90"), medidas=MEDIDAS_ARBOL),
+                        destacado=True,
+                        descripcion="Tronco texturizado y hojas flexibles con racimos de dátiles.",
+                    ),
+                    _p(
+                        "Palmera doble",
+                        [_v("Nro 1", "24.90"), _v("Nro 2", "34.90")],
+                        descripcion="Dos palmeras de distinta altura sobre una misma base.",
+                    ),
+                ],
+            },
+            {
+                "nombre": "Viñedos",
+                "descripcion": "Parras y viñedos para los campos del nacimiento.",
+                "destacada": True,
+                "productos": [
+                    _p(
+                        "Viñedo con parras",
+                        "29.90",
+                        destacado=True,
+                        descripcion="Hileras de parras con racimos de uva sobre base de tierra.",
+                    ),
+                    _p(
+                        "Viñedo en terrazas",
+                        ("44.90", "54.90"),
+                        descripcion="Tres terrazas de cultivo con muro de piedra.",
+                    ),
+                ],
+            },
+            {
+                "nombre": "Otros complementos",
+                "descripcion": "Puentes, cercos, fogatas y musgo para completar el escenario.",
+                "destacada": False,
+                "productos": [
+                    _p(
+                        "Puente de piedra",
+                        "27.90",
+                        descripcion="Puente de un arco para cruzar el río del nacimiento.",
+                    ),
+                    _p(
+                        "Cerco de madera x10",
+                        "14.90",
+                        descripcion="Diez tramos de cerco rústico para corrales y caminos.",
+                    ),
+                    _p(
+                        "Fogata con luz LED",
+                        ("22.90", "26.90"),
+                        descripcion="Leños con luz LED parpadeante, funciona con pilas.",
+                    ),
+                    _p(
+                        "Musgo natural preservado 200 g",
+                        "12.90",
+                        descripcion="Musgo verde preservado para cubrir la base del nacimiento.",
+                    ),
+                    _p(
+                        "Establo descontinuado",
+                        "49.90",
+                        descripcion="Modelo retirado de la venta.",
+                        activo=False,
+                    ),
+                ],
+            },
         ],
     },
 ]
+
+
+def _categorias_planas():
+    for datos in CATALOGO:
+        yield datos, None
+        for sub in datos.get("subcategorias", []):
+            yield sub, datos
 
 
 def _texto_alternativo(public_id, producto):
@@ -207,9 +288,10 @@ def _texto_alternativo(public_id, producto):
 
 class Command(BaseCommand):
     help = (
-        "Carga 5 categorías y 24 productos navideños de prueba usando las imágenes ya subidas "
-        "a Cloudinary (datos/imagenes_base.json). No sube imágenes. Se puede ejecutar varias "
-        "veces: actualiza los datos por slug sin duplicarlos."
+        "Carga las categorías reales (Pesebres y Complementos con sus subcategorías) y productos "
+        "de prueba con variantes por tamaño, usando las imágenes ya subidas a Cloudinary "
+        "(datos/imagenes_base.json). No sube imágenes. Se puede ejecutar varias veces: actualiza "
+        "los datos por slug sin duplicarlos."
     )
 
     def add_arguments(self, parser):
@@ -232,26 +314,30 @@ class Command(BaseCommand):
             self._limpiar()
 
         hoy = timezone.localdate()
-        resumen = {"categorias": 0, "productos": 0}
+        resumen = {"categorias": 0, "productos": 0, "variantes": 0}
+        categorias = {}
         indice = 0
 
-        for orden, datos in enumerate(CATALOGO, start=1):
+        for orden, (datos, padre) in enumerate(_categorias_planas(), start=1):
             categoria, creada = Categoria.objects.update_or_create(
                 slug=slugify(datos["nombre"]),
                 defaults={
                     "nombre": datos["nombre"],
+                    "padre": categorias[padre["nombre"]] if padre else None,
                     "descripcion": datos["descripcion"],
                     "imagen": imagenes[(orden - 1) % len(imagenes)],
                     "orden": orden,
-                    "es_destacada": True,
+                    "es_destacada": datos["destacada"],
                     "activa": True,
                 },
             )
+            categorias[datos["nombre"]] = categoria
             resumen["categorias"] += creada
 
             for producto_datos in datos["productos"]:
                 producto_datos = dict(producto_datos)
                 fuera_de_temporada = producto_datos.pop("fuera_de_temporada", False)
+                variantes = producto_datos.pop("variantes")
                 producto, creado = Producto.objects.update_or_create(
                     slug=slugify(producto_datos["nombre"]),
                     defaults={
@@ -268,6 +354,15 @@ class Command(BaseCommand):
                 )
                 resumen["productos"] += creado
 
+                producto.variantes.exclude(nombre__in=[v["nombre"] for v in variantes]).delete()
+                for orden_variante, variante in enumerate(variantes):
+                    _, creada_variante = VarianteProducto.objects.update_or_create(
+                        producto=producto,
+                        nombre=variante["nombre"],
+                        defaults={**variante, "orden": orden_variante, "activa": True},
+                    )
+                    resumen["variantes"] += creada_variante
+
                 public_id = imagenes[indice % len(imagenes)]
                 ImagenProducto.objects.update_or_create(
                     producto=producto,
@@ -280,27 +375,36 @@ class Command(BaseCommand):
                 )
                 indice += 1
 
-        total = sum(len(datos["productos"]) for datos in CATALOGO)
+        total_categorias = sum(1 for _ in _categorias_planas())
+        total_productos = sum(len(datos["productos"]) for datos, _ in _categorias_planas())
         self.stdout.write(
             self.style.SUCCESS(
-                f"Datos de prueba listos: {len(CATALOGO)} categorías ({resumen['categorias']} "
-                f"nuevas) y {total} productos ({resumen['productos']} nuevos), con "
-                f"{len(imagenes)} imagen(es) base."
+                f"Datos de prueba listos: {total_categorias} categorías ({resumen['categorias']} "
+                f"nuevas), {total_productos} productos ({resumen['productos']} nuevos) y "
+                f"{resumen['variantes']} variantes nuevas, con {len(imagenes)} imagen(es) base."
             )
         )
 
     def _limpiar(self):
         slugs_productos = [
-            slugify(producto["nombre"]) for datos in CATALOGO for producto in datos["productos"]
-        ]
-        slugs_categorias = [slugify(datos["nombre"]) for datos in CATALOGO]
+            slugify(producto["nombre"])
+            for datos, _ in _categorias_planas()
+            for producto in datos["productos"]
+        ] + SLUGS_SEED_ANTERIOR["productos"]
+        slugs_categorias = [
+            slugify(datos["nombre"]) for datos, _ in _categorias_planas()
+        ] + SLUGS_SEED_ANTERIOR["categorias"]
+
         _, productos = Producto.objects.filter(slug__in=slugs_productos).delete()
-        _, categorias = (
-            Categoria.objects.filter(slug__in=slugs_categorias)
-            .exclude(productos__isnull=False)
-            .delete()
+        candidatas = Categoria.objects.filter(slug__in=slugs_categorias).exclude(
+            productos__isnull=False
+        )
+        _, subcategorias = candidatas.filter(padre__isnull=False).delete()
+        _, principales = candidatas.filter(padre__isnull=True, subcategorias__isnull=True).delete()
+        borradas = subcategorias.get("catalogo.Categoria", 0) + principales.get(
+            "catalogo.Categoria", 0
         )
         self.stdout.write(
             f"Limpieza: {productos.get('catalogo.Producto', 0)} productos y "
-            f"{categorias.get('catalogo.Categoria', 0)} categorías de prueba borrados."
+            f"{borradas} categorías de prueba borrados."
         )
