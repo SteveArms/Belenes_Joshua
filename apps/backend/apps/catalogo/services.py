@@ -347,6 +347,21 @@ def obtener_variantes_por_ids(variante_ids):
     return {variante.pk: _variante_a_datos(variante, variante.producto) for variante in variantes}
 
 
+def obtener_variantes_por_slug_producto(slugs):
+    """Para administración y datos de prueba: incluye variantes inactivas."""
+    variantes = (
+        VarianteProducto.objects.filter(producto__slug__in=list(slugs))
+        .select_related("producto")
+        .order_by("producto__slug", "orden", "id")
+    )
+    resultado = {}
+    for variante in variantes:
+        resultado.setdefault(variante.producto.slug, []).append(
+            _variante_a_datos(variante, variante.producto)
+        )
+    return resultado
+
+
 def obtener_ids_variantes_activas(producto_ids):
     ids_por_producto = {producto_id: [] for producto_id in producto_ids}
     variantes = (
