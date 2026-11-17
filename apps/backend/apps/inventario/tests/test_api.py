@@ -8,6 +8,7 @@ from rest_framework.test import APIClient
 from apps.catalogo.tests.fabricas import crear_categoria, crear_producto
 from apps.inventario import services
 from apps.inventario.models import MovimientoInventario, Stock, TipoMovimiento
+from apps.usuarios.services import asignar_rol
 
 API = "/api/inventario"
 Usuario = get_user_model()
@@ -139,9 +140,8 @@ class PermisosAdminTests(BaseApi):
 class BaseAdminApi(BaseApi):
     def setUp(self):
         super().setUp()
-        self.admin = Usuario.objects.create_user(
-            email="admin@ejemplo.com", password="Clave-123!", is_staff=True
-        )
+        self.admin = Usuario.objects.create_user(email="admin@ejemplo.com", password="Clave-123!")
+        asignar_rol(self.admin.email, "inventario")
         self.client.force_authenticate(self.admin)
 
 

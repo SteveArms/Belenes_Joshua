@@ -128,7 +128,7 @@ class StockAdmin(admin.ModelAdmin):
             EstadoStock(obj.estado).label,
         )
 
-    @admin.action(description="Registrar entrada o ajuste")
+    @admin.action(description="Registrar entrada o ajuste", permissions=["change"])
     def registrar_movimiento(self, request, queryset):
         if queryset.count() != 1:
             self.message_user(

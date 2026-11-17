@@ -1,11 +1,12 @@
 from rest_framework import status
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.inventario import services
 from apps.inventario.excepciones import InventarioError
+from apps.inventario.permisos import GestionaInventario
 from apps.inventario.serializers import (
     ESTADOS_FILTRO,
     AjusteSerializer,
@@ -54,7 +55,7 @@ class _Publica(APIView):
 
 
 class _SoloAdmin(APIView):
-    permission_classes = (IsAdminUser,)
+    permission_classes = (GestionaInventario,)
 
 
 class DisponibilidadVariantesView(_Publica):
@@ -90,6 +91,7 @@ class StockView(_SoloAdmin):
 
 class MovimientosView(_SoloAdmin):
     http_method_names = ("get", "head", "options")
+    permisos_extra = ("inventario.view_movimientoinventario",)
 
     def get(self, request):
         filtros = _validar(FiltrosMovimientosSerializer, request.query_params)
