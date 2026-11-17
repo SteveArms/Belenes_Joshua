@@ -8,6 +8,7 @@ import { TarjetaProducto } from "@/components/catalogo/TarjetaProducto";
 import { EncabezadoSeccion } from "@/components/inicio/EncabezadoSeccion";
 import { CompraProducto, ControlesCompra } from "@/components/producto/CompraProducto";
 import { Disponibilidad, DisponibilidadElegida } from "@/components/producto/Disponibilidad";
+import { FichaElegida, FichaProducto, GarantiasCompra } from "@/components/producto/FichaProducto";
 import { GaleriaProducto } from "@/components/producto/GaleriaProducto";
 import { PanelPrecio, SelectorTamano } from "@/components/producto/SelectorTamano";
 import { clasesBoton } from "@/components/ui/Button";
@@ -184,6 +185,28 @@ export default async function PaginaProducto({ params }: PropsPagina) {
                   disponibilidad={disponibilidad}
                 />
               </Suspense>
+            </div>
+
+            <div className="mt-4">
+              <Suspense
+                fallback={
+                  <FichaProducto
+                    variantes={variantes}
+                    variante={inicial}
+                    categoria={categoria.nombre}
+                  />
+                }
+              >
+                <FichaElegida
+                  variantes={variantes}
+                  disponibilidad={disponibilidad}
+                  categoria={categoria.nombre}
+                />
+              </Suspense>
+            </div>
+
+            <div className="mt-6">
+              <GarantiasCompra />
             </div>
           </div>
         </div>
