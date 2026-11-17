@@ -5,7 +5,13 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.test import TestCase
 
-from apps.catalogo.tests.fabricas import crear_categoria, crear_imagen, crear_producto
+from apps.catalogo.models import Categoria
+from apps.catalogo.tests.fabricas import (
+    crear_categoria,
+    crear_imagen,
+    crear_producto,
+    crear_variante,
+)
 
 
 class SlugTests(TestCase):
@@ -32,7 +38,7 @@ class SlugTests(TestCase):
         self.assertEqual(producto.slug, "esfera-roja-8cm")
 
 
-class RestriccionesProductoTests(TestCase):
+class RestriccionesVarianteTests(TestCase):
     def test_precio_anterior_debe_ser_mayor(self):
         with self.assertRaises(IntegrityError):
             crear_producto(precio=Decimal("20.00"), precio_anterior=Decimal("15.00"))
@@ -41,6 +47,53 @@ class RestriccionesProductoTests(TestCase):
         with self.assertRaises(IntegrityError):
             crear_producto(precio=Decimal("0"))
 
+    def test_nombre_unico_por_producto(self):
+        producto = crear_producto()
+        with self.assertRaises(IntegrityError):
+            crear_variante(producto, nombre="Único")
+
+
+class SkuTests(TestCase):
+    def test_genera_sku_desde_producto_y_tamano(self):
+        producto = crear_producto(nombre="Casa colonial", variantes=[{"nombre": "Nro 1"}])
+        self.assertEqual(producto.variantes.get().sku, "CASA-COLONIAL-NRO-1")
+
+    def test_sku_repetido_recibe_sufijo(self):
+        crear_variante(crear_producto(nombre="Otro", variantes=[]), nombre="A", sku="CASA-NRO-0")
+        producto = crear_producto(nombre="Casa", variantes=[{"nombre": "Nro 0"}])
+        self.assertEqual(producto.variantes.get().sku, "CASA-NRO-0-2")
+
+    def test_respeta_sku_manual(self):
+        producto = crear_producto(variantes=[{"sku": "MANUAL-1"}])
+        self.assertEqual(producto.variantes.get().sku, "MANUAL-1")
+
+
+class JerarquiaCategoriasTests(TestCase):
+    def setUp(self):
+        self.complementos = crear_categoria(nombre="Complementos")
+        self.arboles = crear_categoria(nombre="Árboles", padre=self.complementos)
+
+    def test_subcategoria_de_una_principal_es_valida(self):
+        self.arboles.full_clean()
+        self.assertEqual(str(self.arboles), "Complementos › Árboles")
+
+    def test_no_admite_un_tercer_nivel(self):
+        nieta = Categoria(nombre="Pinos", padre=self.arboles)
+        with self.assertRaisesMessage(ValidationError, "dos niveles"):
+            nieta.full_clean()
+
+    def test_una_categoria_con_hijas_no_puede_tener_padre(self):
+        self.complementos.padre = crear_categoria(nombre="Pesebres")
+        with self.assertRaisesMessage(ValidationError, "subcategorías"):
+            self.complementos.full_clean()
+
+    def test_no_puede_ser_su_propio_padre(self):
+        self.complementos.padre = self.complementos
+        with self.assertRaisesMessage(ValidationError, "propio padre"):
+            self.complementos.full_clean()
+
+
+class TemporadaTests(TestCase):
     def test_temporada_invertida_no_es_valida(self):
         producto = crear_producto()
         producto.disponible_desde = date(2026, 12, 31)
