@@ -1,7 +1,6 @@
 from django.contrib import admin, messages
 from django.contrib.admin.views.main import ChangeList
 from django.core.exceptions import PermissionDenied
-from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
@@ -30,14 +29,7 @@ class EstadoStockFilter(admin.SimpleListFilter):
     def queryset(self, request, queryset):
         if self.value() is None:
             return queryset
-        queryset = queryset.annotate(vendible=F("cantidad_disponible") - F("cantidad_reservada"))
-        if self.value() == EstadoStock.AGOTADO:
-            return queryset.filter(vendible__lte=0)
-        if self.value() == EstadoStock.STOCK_BAJO:
-            return queryset.filter(vendible__gt=0, vendible__lte=F("umbral_stock_bajo"))
-        if self.value() == EstadoStock.OK:
-            return queryset.filter(vendible__gt=F("umbral_stock_bajo"))
-        return queryset
+        return queryset.filter(pk__in=services.filtrar_stock(self.value()).values("pk"))
 
 
 class StockChangeList(ChangeList):

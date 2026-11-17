@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from apps.catalogo import services as catalogo
@@ -21,6 +22,7 @@ from apps.inventario.excepciones import (
 )
 from apps.inventario.models import (
     EstadoReserva,
+    EstadoStock,
     MovimientoInventario,
     ReservaStock,
     Stock,
@@ -28,6 +30,12 @@ from apps.inventario.models import (
 )
 
 MINUTOS_RESERVA = 15
+# Tope público de unidades por compra: evita revelar el stock exacto.
+TOPE_CANTIDAD_MAXIMA = 10
+
+DISPONIBLE = "disponible"
+POCAS_UNIDADES = "pocas_unidades"
+AGOTADO = "agotado"
 
 
 @dataclass(frozen=True)
@@ -36,6 +44,27 @@ class StockDatos:
     disponible: int
     reservada: int
     vendible: int
+
+
+@dataclass(frozen=True)
+class DisponibilidadVariante:
+    variante_id: int
+    estado: str
+    cantidad_maxima: int
+
+
+@dataclass(frozen=True)
+class StockAdminDatos:
+    variante_id: int
+    producto: str | None
+    variante: str | None
+    sku: str | None
+    disponible: int
+    reservada: int
+    vendible: int
+    umbral_stock_bajo: int
+    estado: str
+    fecha_actualizacion: object
 
 
 @dataclass(frozen=True)
@@ -129,6 +158,79 @@ def obtener_disponibilidad_productos(producto_ids):
         producto_id: any(vendibles[variante_id] > 0 for variante_id in ids)
         for producto_id, ids in variantes.items()
     }
+
+
+def obtener_disponibilidad_variantes(variante_ids):
+    filas = {
+        variante_id: (disponible - reservada, umbral)
+        for variante_id, disponible, reservada, umbral in Stock.objects.filter(
+            variante_id__in=list(variante_ids)
+        ).values_list(
+            "variante_id", "cantidad_disponible", "cantidad_reservada", "umbral_stock_bajo"
+        )
+    }
+    resultado = []
+    for variante_id in variante_ids:
+        vendible, umbral = filas.get(variante_id, (0, 0))
+        if vendible <= 0:
+            estado = AGOTADO
+        elif vendible <= umbral:
+            estado = POCAS_UNIDADES
+        else:
+            estado = DISPONIBLE
+        resultado.append(
+            DisponibilidadVariante(variante_id, estado, max(0, min(vendible, TOPE_CANTIDAD_MAXIMA)))
+        )
+    return resultado
+
+
+def filtrar_stock(estado=None):
+    stocks = Stock.objects.annotate(
+        vendible=F("cantidad_disponible") - F("cantidad_reservada")
+    ).order_by("variante_id")
+    if estado == EstadoStock.AGOTADO:
+        return stocks.filter(vendible__lte=0)
+    if estado == EstadoStock.STOCK_BAJO:
+        return stocks.filter(vendible__gt=0, vendible__lte=F("umbral_stock_bajo"))
+    if estado == EstadoStock.OK:
+        return stocks.filter(vendible__gt=F("umbral_stock_bajo"))
+    return stocks
+
+
+def detallar_stock(stocks):
+    stocks = list(stocks)
+    variantes = catalogo.obtener_variantes_por_ids(s.variante_id for s in stocks)
+    resultado = []
+    for stock in stocks:
+        variante = variantes.get(stock.variante_id)
+        resultado.append(
+            StockAdminDatos(
+                variante_id=stock.variante_id,
+                producto=variante.producto_nombre if variante else None,
+                variante=variante.nombre if variante else None,
+                sku=variante.sku if variante else None,
+                disponible=stock.cantidad_disponible,
+                reservada=stock.cantidad_reservada,
+                vendible=stock.cantidad_vendible,
+                umbral_stock_bajo=stock.umbral_stock_bajo,
+                estado=stock.estado,
+                fecha_actualizacion=stock.fecha_actualizacion,
+            )
+        )
+    return resultado
+
+
+def filtrar_movimientos(variante_id=None, tipo=None, desde=None, hasta=None):
+    movimientos = MovimientoInventario.objects.all()
+    if variante_id is not None:
+        movimientos = movimientos.filter(variante_id=variante_id)
+    if tipo:
+        movimientos = movimientos.filter(tipo=tipo)
+    if desde:
+        movimientos = movimientos.filter(fecha__date__gte=desde)
+    if hasta:
+        movimientos = movimientos.filter(fecha__date__lte=hasta)
+    return movimientos.order_by("-fecha", "-id")
 
 
 def verificar_stock(items):
