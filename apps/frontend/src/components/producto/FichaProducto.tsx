@@ -1,6 +1,6 @@
 "use client";
 
-import { Droplets, House, Lightbulb } from "lucide-react";
+import { House, Lightbulb, Paintbrush } from "lucide-react";
 
 import { useVarianteElegida } from "@/lib/catalogo/useVarianteElegida";
 import { type MapaDisponibilidad, tieneTamanos } from "@/lib/catalogo/variantes";
@@ -11,7 +11,7 @@ import { medidas } from "./SelectorTamano";
 const CARACTERISTICAS = [
   { icono: Lightbulb, texto: "Iluminación con sistema eléctrico" },
   { icono: House, texto: "Estructura duradera para muchas Navidades" },
-  { icono: Droplets, texto: "Resistente al agua" },
+  { icono: Paintbrush, texto: "Fácil de mantener: puedes retocar los detalles pequeños en casa" },
 ];
 
 interface PropsFicha {
