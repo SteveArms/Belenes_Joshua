@@ -8,7 +8,9 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 
 from apps.catalogo import services as catalogo
-from apps.inventario.forms import MovimientoStockForm, StockForm
+from apps.inventario import services
+from apps.inventario.excepciones import InventarioError
+from apps.inventario.forms import ENTRADA, MovimientoStockForm, StockForm
 from apps.inventario.models import EstadoStock, MovimientoInventario, ReservaStock, Stock
 
 COLORES_ESTADO = {
@@ -159,15 +161,24 @@ class StockAdmin(admin.ModelAdmin):
             raise PermissionDenied
         form = MovimientoStockForm(request.POST or None)
         if request.method == "POST" and form.is_valid():
-            # TODO(Fase 2): registrar el movimiento con inventario.services dentro de
-            # transaction.atomic y con select_for_update sobre el stock.
-            self.message_user(
-                request,
-                "El registro de movimientos se conectará a los servicios de inventario en la "
-                "Fase 2. No se guardó ningún cambio.",
-                messages.WARNING,
+            datos = form.cleaned_data
+            registrar = (
+                services.registrar_entrada if datos["tipo"] == ENTRADA else services.ajustar_stock
             )
-            return redirect(reverse("admin:inventario_stock_changelist"))
+            try:
+                resultado = registrar(
+                    stock.variante_id, datos["cantidad"], datos["motivo"], request.user.pk
+                )
+            except InventarioError as error:
+                form.add_error(None, str(error))
+            else:
+                self.message_user(
+                    request,
+                    f"Movimiento registrado. Disponible: {resultado.disponible}, "
+                    f"vendible: {resultado.vendible}.",
+                    messages.SUCCESS,
+                )
+                return redirect(reverse("admin:inventario_stock_changelist"))
         contexto = {
             **self.admin_site.each_context(request),
             "title": "Registrar entrada o ajuste",

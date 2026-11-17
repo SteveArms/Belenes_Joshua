@@ -1,16 +1,10 @@
 from django import forms
 
 from apps.catalogo import services as catalogo
-from apps.inventario.models import Stock, TipoMovimiento
+from apps.inventario.models import Stock
 
-TIPOS_MANUALES = [
-    (tipo.value, tipo.label)
-    for tipo in (
-        TipoMovimiento.ENTRADA,
-        TipoMovimiento.AJUSTE_POSITIVO,
-        TipoMovimiento.AJUSTE_NEGATIVO,
-    )
-]
+ENTRADA = "entrada"
+AJUSTE = "ajuste"
 
 
 class StockForm(forms.ModelForm):
@@ -27,11 +21,16 @@ class StockForm(forms.ModelForm):
 
 
 class MovimientoStockForm(forms.Form):
-    tipo = forms.ChoiceField(label="Tipo de movimiento", choices=TIPOS_MANUALES)
+    tipo = forms.ChoiceField(
+        label="Tipo de movimiento",
+        choices=[(ENTRADA, "Entrada de mercadería"), (AJUSTE, "Ajuste por conteo")],
+    )
     cantidad = forms.IntegerField(
         label="Cantidad",
-        min_value=1,
-        error_messages={"min_value": "Escribe una cantidad de 1 o más unidades."},
+        min_value=0,
+        help_text="En una entrada, las unidades que llegan. En un ajuste, la cantidad "
+        "disponible real después de contar.",
+        error_messages={"min_value": "Escribe una cantidad de 0 o más unidades."},
     )
     motivo = forms.CharField(
         label="Motivo",
@@ -39,3 +38,9 @@ class MovimientoStockForm(forms.Form):
         help_text="Por ejemplo: compra al taller, conteo físico o pieza dañada.",
         error_messages={"required": "Escribe el motivo del movimiento."},
     )
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get("tipo") == ENTRADA and datos.get("cantidad") == 0:
+            self.add_error("cantidad", "Una entrada debe sumar al menos 1 unidad.")
+        return datos

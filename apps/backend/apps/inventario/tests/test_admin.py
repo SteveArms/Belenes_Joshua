@@ -110,7 +110,7 @@ class AdminInventarioTests(TestCase):
         respuesta = self.client.post(LISTADO, datos, follow=True)
         self.assertContains(respuesta, "Selecciona un solo stock")
 
-    def test_formulario_de_movimiento_exige_motivo_y_no_guarda_nada(self):
+    def test_formulario_de_movimiento_valida_los_datos(self):
         url = f"{LISTADO}{self.bajo.pk}/movimiento/"
         respuesta = self.client.get(url)
         self.assertContains(respuesta, "Casa colonial")
@@ -118,17 +118,33 @@ class AdminInventarioTests(TestCase):
 
         respuesta = self.client.post(url, {"tipo": "entrada", "cantidad": "0", "motivo": " "})
         self.assertContains(respuesta, "Escribe el motivo del movimiento.")
-        self.assertContains(respuesta, "Escribe una cantidad de 1 o más unidades.")
+        self.assertContains(respuesta, "Una entrada debe sumar al menos 1 unidad.")
         respuesta = self.client.post(url, {"tipo": "venta", "cantidad": "1", "motivo": "x"})
         self.assertEqual(respuesta.status_code, 200)
+        respuesta = self.client.post(url, {"tipo": "ajuste", "cantidad": "2", "motivo": "Conteo"})
+        self.assertContains(respuesta, "no puede ser menor que lo reservado (3)")
+        self.assertFalse(MovimientoInventario.objects.exists())
+
+    def test_entrada_y_ajuste_desde_el_admin_registran_el_movimiento(self):
+        url = f"{LISTADO}{self.bajo.pk}/movimiento/"
 
         respuesta = self.client.post(
-            url, {"tipo": "ajuste_negativo", "cantidad": "1", "motivo": "Pieza dañada"}, follow=True
+            url, {"tipo": "entrada", "cantidad": "4", "motivo": "Compra al taller"}, follow=True
         )
-        self.assertContains(respuesta, "Fase 2")
+        self.assertContains(respuesta, "Movimiento registrado. Disponible: 9, vendible: 6.")
+        self.client.post(url, {"tipo": "ajuste", "cantidad": "7", "motivo": "Conteo físico"})
+
         self.bajo.refresh_from_db()
-        self.assertEqual(self.bajo.cantidad_disponible, 5)
-        self.assertFalse(MovimientoInventario.objects.exists())
+        self.assertEqual(self.bajo.cantidad_disponible, 7)
+        movimientos = MovimientoInventario.objects.order_by("id")
+        self.assertEqual(
+            list(movimientos.values_list("tipo", "cantidad", "motivo")),
+            [
+                (TipoMovimiento.ENTRADA, 4, "Compra al taller"),
+                (TipoMovimiento.AJUSTE_NEGATIVO, 2, "Conteo físico"),
+            ],
+        )
+        self.assertEqual(movimientos.first().usuario_id, respuesta.context["user"].pk)
 
     def test_movimientos_y_reservas_son_de_solo_lectura(self):
         movimiento = MovimientoInventario.objects.create(
