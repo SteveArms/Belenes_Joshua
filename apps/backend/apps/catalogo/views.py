@@ -6,11 +6,13 @@ from rest_framework.views import APIView
 
 from apps.catalogo import services
 from apps.catalogo.serializers import (
+    CategoriaArbolSerializer,
     CategoriaSerializer,
     FiltrosCategoriasSerializer,
     FiltrosProductosSerializer,
     ProductoDetalleSerializer,
     ProductoResumenSerializer,
+    TamanoSerializer,
 )
 
 PRODUCTO_NO_ENCONTRADO = {
@@ -44,8 +46,17 @@ def _url_pagina(request, pagina, total_paginas):
 class CategoriasView(_Publica):
     def get(self, request):
         filtros = _validar(FiltrosCategoriasSerializer, request)
-        categorias = services.obtener_categorias(solo_destacadas=filtros["destacadas"])
-        return Response(CategoriaSerializer(categorias, many=True).data)
+        if filtros["destacadas"]:
+            destacadas = services.obtener_categorias(solo_destacadas=True)
+            return Response(CategoriaSerializer(destacadas, many=True).data)
+        arbol = services.obtener_arbol_categorias()
+        return Response(CategoriaArbolSerializer(arbol, many=True).data)
+
+
+class TamanosView(_Publica):
+    def get(self, request):
+        tamanos = services.obtener_tamanos_disponibles()
+        return Response(TamanoSerializer(tamanos, many=True).data)
 
 
 class ProductosView(_Publica):
@@ -53,6 +64,7 @@ class ProductosView(_Publica):
         datos = _validar(FiltrosProductosSerializer, request)
         filtros = services.FiltrosProductos(
             categoria=datos.get("categoria"),
+            tamano=datos.get("tamano"),
             precio_min=datos.get("precio_min"),
             precio_max=datos.get("precio_max"),
             busqueda=datos["q"].strip(),

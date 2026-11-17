@@ -6,6 +6,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
+from apps.catalogo.models import Categoria
 from apps.catalogo.tests.fabricas import crear_categoria, crear_imagen, crear_producto
 
 API = "/api/catalogo"
@@ -23,26 +24,46 @@ class CategoriasApiTests(TestCase):
         crear_categoria(nombre="Regalos")
         crear_categoria(nombre="Inactiva", es_destacada=True, activa=False)
 
-    def test_todas_las_activas_con_su_formato(self):
+    def test_arbol_de_principales_con_subcategorias_anidadas(self):
+        luces = Categoria.objects.get(slug="luces")
+        crear_categoria(nombre="Guirnaldas", padre=luces, es_destacada=True)
+
         respuesta = self.client.get(f"{API}/categorias/")
 
         self.assertEqual(respuesta.status_code, 200)
-        luces, regalos = respuesta.json()
+        principal, regalos = respuesta.json()
         self.assertEqual(
-            luces,
+            principal,
             {
-                "id": luces["id"],
+                "id": luces.pk,
                 "nombre": "Luces",
                 "slug": "luces",
                 "descripcion": "Guirnaldas y estrellas",
                 "imagen": f"{URL_IMAGEN}/categorias/luces.png",
+                "subcategorias": [
+                    {
+                        "id": principal["subcategorias"][0]["id"],
+                        "nombre": "Guirnaldas",
+                        "slug": "guirnaldas",
+                        "descripcion": "",
+                        "imagen": None,
+                    }
+                ],
             },
         )
         self.assertIsNone(regalos["imagen"])
+        self.assertEqual(regalos["subcategorias"], [])
 
-    def test_solo_destacadas(self):
+    def test_solo_destacadas_en_lista_plana(self):
+        crear_categoria(
+            nombre="Guirnaldas",
+            padre=Categoria.objects.get(slug="luces"),
+            orden=9,
+            es_destacada=True,
+        )
         respuesta = self.client.get(f"{API}/categorias/?destacadas=true")
-        self.assertEqual([c["nombre"] for c in respuesta.json()], ["Luces"])
+        self.assertEqual([c["nombre"] for c in respuesta.json()], ["Luces", "Guirnaldas"])
+        self.assertNotIn("subcategorias", respuesta.json()[0])
 
     def test_parametro_invalido(self):
         respuesta = self.client.get(f"{API}/categorias/?destacadas=quizas")
@@ -77,14 +98,15 @@ class ProductosApiTests(TestCase):
                     "id": self.esfera.pk,
                     "nombre": "Esfera dorada",
                     "slug": "esfera-dorada",
-                    "precio": "29.90",
+                    "precio_desde": "29.90",
                     "precio_anterior": "39.90",
                     "porcentaje_descuento": 25,
+                    "tiene_varios_tamanos": False,
                     "imagen_principal": {
                         "url": f"{URL_IMAGEN}/productos/esfera.png",
                         "texto_alternativo": "Esfera dorada",
                     },
-                    "categoria": {"nombre": "Adornos", "slug": "adornos"},
+                    "categoria": {"nombre": "Adornos", "slug": "adornos", "padre": None},
                 }
             ],
         )
@@ -122,6 +144,29 @@ class ProductosApiTests(TestCase):
         self.assertEqual(nombres("con_descuento=true"), ["Esfera dorada"])
         self.assertEqual(nombres("orden=precio_asc"), ["Ángel", "Esfera dorada", "Guirnalda"])
 
+    def test_filtro_por_tamano_y_categoria_principal(self):
+        complementos = crear_categoria(nombre="Complementos")
+        casas = crear_categoria(nombre="Casas para villa", padre=complementos)
+        for nombre, tamanos in (("Casa chica", 1), ("Casa grande", 3)):
+            crear_producto(
+                casas,
+                nombre=nombre,
+                variantes=[
+                    {"nombre": f"Nro {n}", "precio": f"{40 + n * 20}.00"} for n in range(tamanos)
+                ],
+            )
+
+        def nombres(query):
+            return [
+                p["nombre"] for p in self.client.get(f"{API}/productos/?{query}").json()["results"]
+            ]
+
+        self.assertEqual(nombres("categoria=complementos&tamano=nro-1"), ["Casa grande"])
+        self.assertEqual(
+            nombres("categoria=complementos&orden=precio_asc"), ["Casa chica", "Casa grande"]
+        )
+        self.assertEqual(self.client.get(f"{API}/productos/?tamano=Nro 1").status_code, 400)
+
     def test_parametros_invalidos(self):
         for query in (
             "orden=aleatorio",
@@ -155,6 +200,59 @@ class ProductosApiTests(TestCase):
             ],
         )
         self.assertEqual(datos["imagen_principal"], datos["imagenes"][0])
+        self.assertEqual(
+            datos["variantes"],
+            [
+                {
+                    "id": self.esfera.variantes.get().pk,
+                    "nombre": "Único",
+                    "slug": "unico",
+                    "sku": "ESFERA-DORADA-UNICO",
+                    "precio": "29.90",
+                    "precio_anterior": "39.90",
+                    "porcentaje_descuento": 25,
+                    "alto_cm": None,
+                    "ancho_cm": None,
+                }
+            ],
+        )
+
+    def test_detalle_con_variantes_activas_ordenadas(self):
+        casa = crear_producto(
+            crear_categoria(
+                nombre="Casas para villa", padre=crear_categoria(nombre="Complementos")
+            ),
+            nombre="Casa colonial",
+            variantes=[
+                {
+                    "nombre": "Nro 0",
+                    "precio": "45.00",
+                    "alto_cm": Decimal("12.5"),
+                    "ancho_cm": Decimal("10"),
+                },
+                {"nombre": "Nro 1", "precio": "65.00", "precio_anterior": "80.00"},
+                {"nombre": "Nro 2", "precio": "95.00", "activa": False},
+            ],
+        )
+
+        datos = self.client.get(f"{API}/productos/{casa.slug}/").json()
+
+        self.assertEqual((datos["precio_desde"], datos["tiene_varios_tamanos"]), ("45.00", True))
+        self.assertIsNone(datos["precio_anterior"])
+        self.assertEqual(datos["porcentaje_descuento"], 19)
+        self.assertEqual(
+            datos["categoria"],
+            {
+                "nombre": "Casas para villa",
+                "slug": "casas-para-villa",
+                "padre": {"nombre": "Complementos", "slug": "complementos"},
+            },
+        )
+        self.assertEqual([v["nombre"] for v in datos["variantes"]], ["Nro 0", "Nro 1"])
+        self.assertEqual(
+            (datos["variantes"][0]["alto_cm"], datos["variantes"][0]["ancho_cm"]), ("12.5", "10.0")
+        )
+        self.assertEqual(datos["variantes"][1]["porcentaje_descuento"], 19)
 
     def test_relacionados(self):
         crear_producto(self.adornos, nombre="Ángel")
@@ -180,11 +278,14 @@ class ProductosApiTests(TestCase):
             crear_imagen(producto)
             crear_imagen(producto, nombre="otra.png")
         consultas = {
-            f"{API}/productos/": 3,
-            f"{API}/productos/destacados/": 2,
-            f"{API}/productos/esfera-dorada/": 2,
-            f"{API}/productos/esfera-dorada/relacionados/": 4,
-            f"{API}/categorias/": 1,
+            f"{API}/productos/": 4,
+            f"{API}/productos/?tamano=unico&orden=precio_asc": 5,
+            f"{API}/productos/destacados/": 3,
+            f"{API}/productos/esfera-dorada/": 3,
+            f"{API}/productos/esfera-dorada/relacionados/": 6,
+            f"{API}/categorias/": 2,
+            f"{API}/categorias/?destacadas=true": 1,
+            f"{API}/tamanos/": 1,
         }
         for url, esperadas in consultas.items():
             with self.subTest(url=url), self.assertNumQueries(esperadas):
@@ -194,6 +295,7 @@ class ProductosApiTests(TestCase):
 class AccesoPublicoTests(TestCase):
     URLS = (
         f"{API}/categorias/",
+        f"{API}/tamanos/",
         f"{API}/productos/",
         f"{API}/productos/destacados/",
     )
@@ -252,6 +354,27 @@ class VisibilidadApiTests(TestCase):
                 respuesta = self.client.get(f"{API}/productos/{oculto.slug}/")
                 self.assertEqual(respuesta.status_code, 404)
                 self.assertEqual(respuesta.json()["error"], "producto_no_encontrado")
+
+
+class TamanosApiTests(TestCase):
+    def test_lista_los_tamanos_disponibles(self):
+        crear_producto(
+            nombre="Casa",
+            variantes=[{"nombre": "Nro 1"}, {"nombre": "Nro 0"}, {"nombre": "Nro 2"}],
+        )
+        crear_producto(nombre="Musgo")
+
+        respuesta = self.client.get(f"{API}/tamanos/")
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(
+            respuesta.json(),
+            [
+                {"nombre": "Nro 0", "slug": "nro-0"},
+                {"nombre": "Nro 1", "slug": "nro-1"},
+                {"nombre": "Nro 2", "slug": "nro-2"},
+            ],
+        )
 
 
 class PorcentajeDescuentoApiTests(TestCase):
