@@ -147,10 +147,11 @@ export function PaginaCarrito() {
                 Productos en el carrito
               </h2>
               <ul className="flex flex-col gap-4">
-                {resumen.items.map((item) => (
+                {resumen.items.map((item, indice) => (
                   <FilaCarrito
                     key={item.id}
                     item={item}
+                    cargaPrioritaria={indice < 2}
                     alCambiarCantidad={cambiarCantidad}
                     alQuitar={quitar}
                   />

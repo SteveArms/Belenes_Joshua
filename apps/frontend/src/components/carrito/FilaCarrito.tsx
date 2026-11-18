@@ -25,9 +25,16 @@ interface PropsFilaCarrito {
   item: ItemCarrito;
   alCambiarCantidad: (item: ItemCarrito, cantidad: number) => void;
   alQuitar: (item: ItemCarrito) => void;
+  /** Para los primeros ítems, visibles al cargar la página (LCP). */
+  cargaPrioritaria?: boolean;
 }
 
-export function FilaCarrito({ item, alCambiarCantidad, alQuitar }: PropsFilaCarrito) {
+export function FilaCarrito({
+  item,
+  alCambiarCantidad,
+  alQuitar,
+  cargaPrioritaria = false,
+}: PropsFilaCarrito) {
   const noDisponible = item.avisos.includes("variante_no_disponible");
   const sinStock = item.avisos.includes("sin_stock");
   const atenuado = noDisponible || sinStock;
@@ -49,6 +56,7 @@ export function FilaCarrito({ item, alCambiarCantidad, alQuitar }: PropsFilaCarr
               src={item.imagen.url}
               alt=""
               fill
+              loading={cargaPrioritaria ? "eager" : undefined}
               sizes="(min-width: 640px) 9rem, 6rem"
               className="object-cover outline -outline-offset-1 outline-black/10"
             />
@@ -126,7 +134,7 @@ function AvisosItem({
   nombre,
   alCambiarCantidad,
   alQuitar,
-}: PropsFilaCarrito & { nombre: string }) {
+}: Omit<PropsFilaCarrito, "cargaPrioritaria"> & { nombre: string }) {
   const avisos = new Set(item.avisos);
   if (avisos.size === 0) return null;
 

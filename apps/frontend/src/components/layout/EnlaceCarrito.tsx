@@ -36,12 +36,18 @@ export function EnlaceCarrito({ className }: { className: string }) {
   const { resumen, totalUnidades } = useCarrito();
   const id = useId();
   const [abierto, setAbierto] = useState(false);
+  // El contenido se monta al abrir por primera vez: así sus miniaturas no se descargan
+  // en cada página ni se confunden con la imagen principal en el aviso de LCP de Next.
+  const [usado, setUsado] = useState(false);
   const temporizador = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   function programar(abrir: boolean) {
     clearTimeout(temporizador.current);
     temporizador.current = setTimeout(
-      () => setAbierto(abrir),
+      () => {
+        setAbierto(abrir);
+        if (abrir) setUsado(true);
+      },
       abrir ? RETRASO_APERTURA_MS : RETRASO_CIERRE_MS,
     );
   }
@@ -108,7 +114,7 @@ export function EnlaceCarrito({ className }: { className: string }) {
           visible ? "visible opacity-100" : "invisible opacity-0 motion-safe:-translate-y-1"
         }`}
       >
-        {resumen ? <Adelanto resumen={resumen} alNavegar={cerrar} /> : null}
+        {usado && resumen ? <Adelanto resumen={resumen} alNavegar={cerrar} /> : null}
       </div>
     </div>
   );
