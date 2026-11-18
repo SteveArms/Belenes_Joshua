@@ -58,6 +58,18 @@ export const IconoChevronAbajo = (p: PropsIcono) => (
   </Icono>
 );
 
+export const IconoChevronIzquierda = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="m15 6-6 6 6 6" />
+  </Icono>
+);
+
+export const IconoChevronDerecha = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="m9 6 6 6-6 6" />
+  </Icono>
+);
+
 export const IconoSalir = (p: PropsIcono) => (
   <Icono {...p}>
     <path d="M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4" />
