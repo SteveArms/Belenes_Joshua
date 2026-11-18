@@ -14,6 +14,8 @@ export interface ItemCarrito {
   producto_slug: string;
   /** Tamaño, p. ej. "Nro 1" o "Único". */
   variante_nombre: string;
+  /** Para abrir el detalle con este tamaño elegido (?tamano=). */
+  variante_slug: string;
   imagen: ImagenProducto | null;
   /** null si la variante ya no está a la venta. */
   precio_actual: string | null;
