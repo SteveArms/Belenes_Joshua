@@ -12,11 +12,22 @@ ALIAS = {
 }
 
 # Solo de lectura para todos los roles.
-SOLO_LECTURA = {"inventario.movimientoinventario", "inventario.reservastock"}
+SOLO_LECTURA = {
+    "inventario.movimientoinventario",
+    "inventario.reservastock",
+    "carrito.carrito",
+    "carrito.itemcarrito",
+}
 
 # "app.*" son todos los permisos de la app; "app.codename" es uno concreto.
 PERMISOS = {
-    ADMINISTRADOR: ["catalogo.*", "inventario.*", "usuarios.*", "facturacion.*"],
+    ADMINISTRADOR: [
+        "catalogo.*",
+        "inventario.*",
+        "usuarios.*",
+        "facturacion.*",
+        "carrito.*",
+    ],
     ENCARGADO_INVENTARIO: [
         "catalogo.view_categoria",
         "catalogo.view_producto",
