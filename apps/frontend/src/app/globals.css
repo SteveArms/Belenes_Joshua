@@ -26,6 +26,10 @@
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 
   --shadow-tarjeta: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 12px rgb(0 0 0 / 0.06);
+  /* Paneles que flotan sobre la página (menús, adelanto del carrito): el anillo marca el borde sobre el fondo crema. */
+  --shadow-flotante:
+    0 0 0 1px oklch(0 0 0 / 0.06), 0 4px 8px -2px oklch(0 0 0 / 0.08),
+    0 16px 32px -8px oklch(0 0 0 / 0.16);
 }
 
 :root {

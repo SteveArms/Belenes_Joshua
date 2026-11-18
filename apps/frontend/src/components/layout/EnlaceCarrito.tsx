@@ -119,7 +119,7 @@ function Adelanto({ resumen, alNavegar }: { resumen: ResumenCarrito; alNavegar: 
 
   if (items.length === 0) {
     return (
-      <div className="rounded-lg border border-transparent bg-blanco p-6 text-center shadow-tarjeta">
+      <div className="rounded-lg border border-transparent bg-blanco p-6 text-center shadow-flotante">
         <p className="font-serif text-lg font-bold text-marino-oscuro">Tu carrito está vacío</p>
         <p className="mt-1 text-sm text-pretty text-tinta">
           Descubre las piezas hechas a mano en nuestro taller.
@@ -142,9 +142,9 @@ function Adelanto({ resumen, alNavegar }: { resumen: ResumenCarrito; alNavegar: 
   return (
     <section
       aria-label="Adelanto del carrito"
-      className="overflow-hidden rounded-lg border border-transparent bg-blanco shadow-tarjeta"
+      className="overflow-hidden rounded-lg border border-transparent bg-blanco shadow-flotante"
     >
-      <div className="flex items-baseline justify-between gap-4 bg-crema px-5 py-3">
+      <div className="flex items-baseline justify-between gap-4 border-b border-linea px-5 py-3">
         <p className="font-serif text-lg font-bold text-marino-oscuro">Tu carrito</p>
         <p className="text-xs font-semibold tracking-wider text-dorado-oscuro uppercase">
           {piezas(resumen.total_unidades)}

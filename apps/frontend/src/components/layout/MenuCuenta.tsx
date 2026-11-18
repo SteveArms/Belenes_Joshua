@@ -156,7 +156,7 @@ function MenuUsuario({ nombre, alCerrarSesion }: { nombre: string; alCerrarSesio
         aria-labelledby={`${id}-boton`}
         hidden={!abierto}
         onKeyDown={alPulsarTeclaMenu}
-        className="absolute end-0 top-full z-50 mt-2 min-w-48 overflow-hidden rounded-lg border border-transparent bg-blanco py-1 shadow-tarjeta"
+        className="absolute end-0 top-full z-50 mt-2 min-w-48 overflow-hidden rounded-lg border border-transparent bg-blanco py-1 shadow-flotante"
       >
         <li role="none">
           <Link
