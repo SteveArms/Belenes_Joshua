@@ -16,6 +16,7 @@ class ItemResumenSerializer(serializers.Serializer):
     producto_nombre = serializers.CharField()
     producto_slug = serializers.CharField()
     variante_nombre = serializers.CharField()
+    variante_slug = serializers.CharField()
     imagen = ImagenSerializer(allow_null=True)
     precio_actual = _precio(allow_null=True)
     precio_al_agregar = _precio()

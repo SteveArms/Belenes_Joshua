@@ -46,6 +46,7 @@ class ItemResumen:
     producto_nombre: str
     producto_slug: str
     variante_nombre: str
+    variante_slug: str
     imagen: ImagenDatos | None
     precio_actual: Decimal | None
     precio_al_agregar: Decimal
@@ -221,6 +222,7 @@ def _resumir_item(item, variante, disponible, vendible, imagenes):
             producto_nombre=variante.producto_nombre if variante else "",
             producto_slug=variante.producto_slug if variante else "",
             variante_nombre=variante.nombre if variante else "",
+            variante_slug=variante.slug if variante else "",
             imagen=imagenes.get(variante.producto_id) if variante else None,
             precio_actual=None,
             precio_al_agregar=item.precio_al_agregar,
@@ -243,6 +245,7 @@ def _resumir_item(item, variante, disponible, vendible, imagenes):
         producto_nombre=variante.producto_nombre,
         producto_slug=variante.producto_slug,
         variante_nombre=variante.nombre,
+        variante_slug=variante.slug,
         imagen=imagenes.get(variante.producto_id),
         precio_actual=variante.precio,
         precio_al_agregar=item.precio_al_agregar,

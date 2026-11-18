@@ -95,6 +95,7 @@ class InvitadoTests(BaseApiCarritoTests):
             {"producto_nombre": "Esfera roja", "variante_nombre": "Único", "cantidad": 2},
         )
         self.assertEqual((item["precio_actual"], item["avisos"]), ("20.00", []))
+        self.assertEqual((item["producto_slug"], item["variante_slug"]), ("esfera-roja", "unico"))
 
     def test_las_siguientes_peticiones_usan_el_mismo_carrito(self):
         self.agregar(self.esfera)
