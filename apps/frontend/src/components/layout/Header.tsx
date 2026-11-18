@@ -3,33 +3,16 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Container } from "@/components/ui/Container";
-import {
-  IconoBolsa,
-  IconoBuscar,
-  IconoCorazon,
-} from "@/components/ui/Iconos";
+import { IconoBuscar, IconoCorazon } from "@/components/ui/Iconos";
 
+import { EnlaceCarrito } from "./EnlaceCarrito";
 import { MenuCuenta } from "./MenuCuenta";
 import { EnlacesEscritorio, MenuMovil, NavegacionEscritorio } from "./MenuPrincipal";
-
-const reglasPlural = new Intl.PluralRules("es");
-
-function etiquetaCarrito(cantidad: number) {
-  if (cantidad === 0) return "Carrito";
-  return reglasPlural.select(cantidad) === "one"
-    ? `Carrito, ${cantidad} producto`
-    : `Carrito, ${cantidad} productos`;
-}
 
 const claseIcono =
   "relative inline-flex size-10 items-center justify-center rounded-full text-tinta transition-colors duration-150 hover:bg-crema hover:text-marino-oscuro";
 
-interface PropsHeader {
-  /** Unidades en el carrito. Pendiente de conectar con la API de carrito. */
-  cantidadCarrito?: number;
-}
-
-export function Header({ cantidadCarrito = 0 }: PropsHeader) {
+export function Header() {
   return (
     // Al 85 % de opacidad el texto mantiene 4.5:1 aunque pase el footer oscuro por detrás.
     <header className="sticky top-0 z-40">
@@ -67,17 +50,7 @@ export function Header({ cantidadCarrito = 0 }: PropsHeader) {
             <Link href="/favoritos" aria-label="Favoritos" className={`${claseIcono} max-md:hidden`}>
               <IconoCorazon tamano={22} />
             </Link>
-            <Link href="/carrito" aria-label={etiquetaCarrito(cantidadCarrito)} className={claseIcono}>
-              <IconoBolsa tamano={22} />
-              {cantidadCarrito > 0 && (
-                <span
-                  aria-hidden
-                  className="absolute end-0.5 top-0.5 inline-flex min-w-4.5 items-center justify-center rounded-full bg-dorado-oscuro px-1 text-[0.625rem] leading-4.5 font-bold text-blanco tabular-nums"
-                >
-                  {cantidadCarrito}
-                </span>
-              )}
-            </Link>
+            <EnlaceCarrito className={claseIcono} />
 
             <span aria-hidden className="mx-2 hidden h-6 w-px bg-linea sm:block" />
 
