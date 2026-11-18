@@ -1,13 +1,17 @@
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/Badge";
-import { clasesBoton } from "@/components/ui/Button";
+import { Button, clasesBoton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { IconoBolsa, IconoEmblema } from "@/components/ui/Iconos";
+import { IconoEmblema } from "@/components/ui/Iconos";
 import { ImagenCloudinary } from "@/components/ui/ImagenCloudinary";
 import { urlProducto } from "@/lib/catalogo/filtros";
 import { formatearPrecio } from "@/lib/formato";
 import type { ProductoResumen } from "@/types/catalogo";
+
+import { BotonAgregarRapido } from "./BotonAgregarRapido";
+
+const claseAccion = "relative z-10 mt-4 w-full";
 
 interface PropsTarjetaProducto {
   producto: ProductoResumen;
@@ -105,14 +109,23 @@ export function TarjetaProducto({
           {agotado ? <span className="sr-only">. Agotado</span> : null}
         </p>
 
-        {/* Provisional: lleva al detalle hasta conectar el carrito (Día 5). */}
-        <Link href={enlace} className={clasesBoton({ className: "relative z-10 mt-4 w-full" })}>
-          <IconoBolsa tamano={18} />
-          <span>
-            Agregar<span className="@max-3xs:sr-only"> al carrito</span>
-          </span>
-          <span className="sr-only">: {producto.nombre}</span>
-        </Link>
+        {agotado ? (
+          <Button disabled className={claseAccion}>
+            Agotado
+            <span className="sr-only">: {producto.nombre}</span>
+          </Button>
+        ) : !variosTamanos && producto.variante_unica_id !== null ? (
+          <BotonAgregarRapido
+            varianteId={producto.variante_unica_id}
+            nombre={producto.nombre}
+            className={claseAccion}
+          />
+        ) : (
+          <Link href={enlace} className={clasesBoton({ variante: "outline", className: claseAccion })}>
+            Elegir tamaño
+            <span className="sr-only">: {producto.nombre}</span>
+          </Link>
+        )}
       </div>
     </Card>
   );

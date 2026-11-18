@@ -24,6 +24,8 @@ export class ErrorApi extends Error {
     readonly estadoHttp: number,
     /** Mensajes por campo en los errores de validación. */
     readonly campos: Record<string, string[]> = {},
+    /** Lo máximo que admite el backend, en los errores de cantidad del carrito. */
+    readonly cantidadMaxima: number | null = null,
   ) {
     super(detalle);
     this.name = "ErrorApi";
@@ -172,7 +174,13 @@ export async function solicitar<T>(ruta: string, opciones: OpcionesSolicitud = {
 
   if (!respuesta.ok) {
     if (esRespuestaError(cuerpo)) {
-      throw new ErrorApi(cuerpo.error, cuerpo.detalle, respuesta.status, cuerpo.campos);
+      throw new ErrorApi(
+        cuerpo.error,
+        cuerpo.detalle,
+        respuesta.status,
+        cuerpo.campos,
+        cuerpo.cantidad_maxima ?? null,
+      );
     }
     throw new ErrorApi(
       "error_http",

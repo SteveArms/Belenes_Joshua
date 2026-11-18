@@ -1,6 +1,11 @@
-from django.urls import path  # noqa: F401
+from django.urls import path
+
+from apps.carrito import views
 
 app_name = "carrito"
 
-# Rutas montadas bajo /api/carrito/
-urlpatterns = []
+urlpatterns = [
+    path("", views.CarritoView.as_view(), name="carrito"),
+    path("items/", views.ItemsView.as_view(), name="items"),
+    path("items/<int:item_id>/", views.ItemView.as_view(), name="item"),
+]

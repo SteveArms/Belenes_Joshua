@@ -347,6 +347,29 @@ def obtener_variantes_por_ids(variante_ids):
     return {variante.pk: _variante_a_datos(variante, variante.producto) for variante in variantes}
 
 
+def obtener_ids_variantes_disponibles(variante_ids):
+    """Ids de las variantes activas de productos visibles: las que se pueden comprar."""
+    return set(
+        _variantes_activas()
+        .filter(pk__in=list(variante_ids), producto__in=_productos_visibles())
+        .values_list("pk", flat=True)
+    )
+
+
+def obtener_imagenes_principales(producto_ids):
+    """Devuelve {producto_id: ImagenDatos}; los productos sin imágenes no aparecen."""
+    principales = {}
+    imagenes = ImagenProducto.objects.filter(producto_id__in=list(producto_ids)).order_by(
+        "producto_id", "-es_principal", "orden", "id"
+    )
+    for imagen in imagenes:
+        if imagen.producto_id not in principales:
+            principales[imagen.producto_id] = ImagenDatos(
+                url=_url_imagen(imagen.imagen), texto_alternativo=imagen.texto_alternativo
+            )
+    return principales
+
+
 def obtener_variantes_por_slug_producto(slugs):
     """Para administración y datos de prueba: incluye variantes inactivas."""
     variantes = (

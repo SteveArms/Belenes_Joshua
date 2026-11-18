@@ -81,6 +81,11 @@ def obtener_usuario_por_id(usuario_id):
     )
 
 
+def obtener_emails_por_ids(usuario_ids):
+    """Devuelve {usuario_id: email}; los ids inexistentes no aparecen."""
+    return dict(Usuario.objects.filter(pk__in=list(usuario_ids)).values_list("pk", "email"))
+
+
 def obtener_direccion(usuario_id, direccion_id):
     """Devuelve DireccionDatos o None si no existe o pertenece a otro usuario."""
     direccion = Direccion.objects.filter(pk=direccion_id, usuario_id=usuario_id).first()

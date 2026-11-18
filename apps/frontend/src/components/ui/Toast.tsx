@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   createContext,
   use,
@@ -15,15 +16,25 @@ import { IconoAlerta, IconoCerrar, IconoCheckCirculo } from "./Iconos";
 
 type TipoAviso = "exito" | "error";
 
-interface Aviso {
+interface AccionAviso {
+  etiqueta: string;
+  href: string;
+}
+
+interface OpcionesAviso {
+  /** Enlace junto al mensaje, p. ej. "Ver carrito". */
+  accion?: AccionAviso;
+}
+
+interface Aviso extends OpcionesAviso {
   id: number;
   tipo: TipoAviso;
   mensaje: string;
 }
 
 interface ValorToast {
-  exito: (mensaje: string) => void;
-  error: (mensaje: string) => void;
+  exito: (mensaje: string, opciones?: OpcionesAviso) => void;
+  error: (mensaje: string, opciones?: OpcionesAviso) => void;
 }
 
 const ContextoToast = createContext<ValorToast | null>(null);
@@ -43,13 +54,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setAvisos((actuales) => actuales.filter((aviso) => aviso.id !== id));
   }, []);
 
-  const mostrar = useCallback((tipo: TipoAviso, mensaje: string) => {
+  const mostrar = useCallback((tipo: TipoAviso, mensaje: string, opciones?: OpcionesAviso) => {
     const id = ++siguienteId.current;
-    setAvisos((actuales) => [...actuales.slice(-2), { id, tipo, mensaje }]);
+    setAvisos((actuales) => [...actuales.slice(-2), { id, tipo, mensaje, ...opciones }]);
   }, []);
 
   const valor = useMemo<ValorToast>(
-    () => ({ exito: (m) => mostrar("exito", m), error: (m) => mostrar("error", m) }),
+    () => ({
+      exito: (m, o) => mostrar("exito", m, o),
+      error: (m, o) => mostrar("error", m, o),
+    }),
     [mostrar],
   );
 
@@ -69,21 +83,43 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 function ElementoAviso({ aviso, alCerrar }: { aviso: Aviso; alCerrar: (id: number) => void }) {
+  // Con el cursor o el foco encima no se cierra, para dar tiempo a usar el enlace.
+  const [pausado, setPausado] = useState(false);
+
   useEffect(() => {
-    if (aviso.tipo !== "exito") return;
+    if (aviso.tipo !== "exito" || pausado) return;
     const temporizador = setTimeout(() => alCerrar(aviso.id), DURACION_EXITO_MS);
     return () => clearTimeout(temporizador);
-  }, [aviso, alCerrar]);
+  }, [aviso, alCerrar, pausado]);
 
   const esError = aviso.tipo === "error";
   return (
-    <div className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border border-transparent bg-blanco p-4 shadow-tarjeta">
+    <div
+      onPointerEnter={() => setPausado(true)}
+      onPointerLeave={() => setPausado(false)}
+      onFocus={() => setPausado(true)}
+      onBlur={(evento) => {
+        if (!evento.currentTarget.contains(evento.relatedTarget)) setPausado(false);
+      }}
+      className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border border-transparent bg-blanco p-4 shadow-tarjeta"
+    >
       {esError ? (
         <IconoAlerta tamano={20} className="mt-0.5 shrink-0 text-peligro" />
       ) : (
         <IconoCheckCirculo tamano={20} className="mt-0.5 shrink-0 text-olivo-oscuro" />
       )}
-      <p className="flex-1 text-sm text-pretty text-tinta">{aviso.mensaje}</p>
+      <div className="flex flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
+        <p className="text-sm text-pretty text-tinta">{aviso.mensaje}</p>
+        {aviso.accion ? (
+          <Link
+            href={aviso.accion.href}
+            onClick={() => alCerrar(aviso.id)}
+            className="text-sm font-semibold text-marino-oscuro underline underline-offset-4 hover:text-marino"
+          >
+            {aviso.accion.etiqueta}
+          </Link>
+        ) : null}
+      </div>
       <button
         type="button"
         aria-label="Cerrar aviso"

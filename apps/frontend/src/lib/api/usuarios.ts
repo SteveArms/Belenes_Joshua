@@ -29,7 +29,7 @@ export function obtenerCsrf() {
 }
 
 // Si se envía el formulario antes de que termine la carga inicial, espera al token.
-async function asegurarCsrf() {
+export async function asegurarCsrf() {
   await (csrfListo ?? obtenerCsrf());
 }
 

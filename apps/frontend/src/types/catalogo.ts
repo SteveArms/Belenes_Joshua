@@ -43,6 +43,8 @@ export interface ProductoResumen {
   /** El mayor descuento entre sus variantes activas. */
   porcentaje_descuento: number | null;
   tiene_varios_tamanos: boolean;
+  /** Id de la variante si el producto tiene un solo tamaño; con varios, null. */
+  variante_unica_id: number | null;
   imagen_principal: ImagenProducto | null;
   categoria: CategoriaProducto;
 }

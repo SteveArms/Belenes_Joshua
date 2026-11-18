@@ -446,6 +446,30 @@ class VariantesParaAdministracionTests(TestCase):
             },
         )
 
+    def test_obtener_ids_variantes_disponibles_excluye_inactivas_y_ocultas(self):
+        nro_0 = self.casa.variantes.get(nombre="Nro 0")
+        ids = [nro_0.pk, self.nro_1.pk, self.oculta.variantes.get().pk, 999_999]
+
+        with self.assertNumQueries(1):
+            disponibles = services.obtener_ids_variantes_disponibles(ids)
+
+        self.assertEqual(disponibles, {nro_0.pk})
+
+    def test_obtener_imagenes_principales_en_una_consulta(self):
+        crear_imagen(self.casa, "casa-lateral.jpg", orden=0)
+        crear_imagen(self.casa, "casa-frente.jpg", orden=1, es_principal=True)
+        crear_imagen(self.oculta, "molino.jpg", orden=2, texto_alternativo="Molino de piedra")
+        crear_imagen(self.oculta, "molino-detalle.jpg", orden=3)
+
+        with self.assertNumQueries(1):
+            imagenes = services.obtener_imagenes_principales(
+                [self.casa.pk, self.oculta.pk, 999_999]
+            )
+
+        self.assertEqual(set(imagenes), {self.casa.pk, self.oculta.pk})
+        self.assertEqual(imagenes[self.casa.pk].url, f"{URL}/productos/casa-frente.jpg")
+        self.assertEqual(imagenes[self.oculta.pk].texto_alternativo, "Molino de piedra")
+
     def test_buscar_ids_variantes_por_sku_producto_o_tamano(self):
         todas = set(self.casa.variantes.values_list("pk", flat=True))
         self.assertEqual(set(services.buscar_ids_variantes("colonial-nro-1")), {self.nro_1.pk})

@@ -69,6 +69,16 @@ class GruposTests(TestCase):
                         self.assertNotIn(f"inventario.{accion}_{modelo}", permisos(rol))
         self.assertIn("inventario.view_movimientoinventario", permisos(roles.ADMINISTRADOR))
 
+    def test_carritos_solo_los_consulta_el_administrador(self):
+        for modelo in ("carrito", "itemcarrito"):
+            self.assertIn(f"carrito.view_{modelo}", permisos(roles.ADMINISTRADOR))
+            for rol in roles.PERMISOS:
+                for accion in ("add", "change", "delete"):
+                    with self.subTest(rol=rol, permiso=f"{accion}_{modelo}"):
+                        self.assertNotIn(f"carrito.{accion}_{modelo}", permisos(rol))
+        for rol in (roles.ENCARGADO_INVENTARIO, roles.ENCARGADO_CATALOGO):
+            self.assertFalse(any(p.startswith("carrito.") for p in permisos(rol)))
+
     def test_sincronizar_varias_veces_no_duplica(self):
         antes = {rol: permisos(rol) for rol in roles.PERMISOS}
         roles.sincronizar_roles(Group, Permission)

@@ -176,7 +176,11 @@ export default async function PaginaProducto({ params }: PropsPagina) {
             <div className="mt-8">
               <Suspense
                 fallback={
-                  <ControlesCompra nombre={producto.nombre} disponibilidad={disponibilidadInicial} />
+                  <ControlesCompra
+                    nombre={producto.nombre}
+                    varianteId={inicial.id}
+                    disponibilidad={disponibilidadInicial}
+                  />
                 }
               >
                 <CompraProducto

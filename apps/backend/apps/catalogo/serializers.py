@@ -49,8 +49,13 @@ class ProductoResumenSerializer(serializers.Serializer):
     precio_anterior = _precio(allow_null=True)
     porcentaje_descuento = serializers.IntegerField(allow_null=True)
     tiene_varios_tamanos = serializers.BooleanField()
+    variante_unica_id = serializers.SerializerMethodField()
     imagen_principal = ImagenSerializer(allow_null=True)
     categoria = serializers.SerializerMethodField()
+
+    def get_variante_unica_id(self, producto):
+        # Permite agregar al carrito desde la tarjeta sin pasar por el detalle.
+        return producto.variantes[0].id if len(producto.variantes) == 1 else None
 
     def get_categoria(self, producto):
         padre = producto.categoria_padre
