@@ -61,7 +61,7 @@ class ItemResumen:
 
 @dataclass(frozen=True)
 class ResumenCarrito:
-    carrito_id: int
+    carrito_id: int | None
     items: tuple[ItemResumen, ...]
     total_unidades: int
     subtotal: Decimal
@@ -130,6 +130,21 @@ def _crear_carrito_de_usuario(usuario_id):
     except IntegrityError:
         # Otra petición lo creó al mismo tiempo.
         return _carrito_activo_de_usuario(usuario_id)
+
+
+def obtener_carrito(usuario_id=None, token_invitado=None):
+    """Carrito para consultar, sin crear ni modificar nada; None si no hay.
+
+    Del invitado también devuelve el abandonado: al volver a escribir se reactiva.
+    """
+    if usuario_id is not None:
+        return _carrito_activo_de_usuario(usuario_id)
+    if token_invitado is None:
+        return None
+    return Carrito.objects.filter(
+        token_invitado=token_invitado,
+        estado__in=[EstadoCarrito.ACTIVO, EstadoCarrito.ABANDONADO],
+    ).first()
 
 
 def obtener_o_crear_carrito(usuario_id=None, token_invitado=None):
@@ -241,9 +256,10 @@ def _resumir_item(item, variante, disponible, vendible, imagenes):
 def obtener_resumen(carrito):
     """Resumen para mostrar el carrito con un número fijo de consultas.
 
-    Los totales solo cuentan los ítems cuya variante sigue a la venta.
+    Con carrito=None devuelve un carrito vacío. Los totales solo cuentan los ítems
+    cuya variante sigue a la venta.
     """
-    items = list(carrito.items.all())
+    items = list(carrito.items.all()) if carrito else []
     ids = [item.variante_id for item in items]
     variantes = catalogo.obtener_variantes_por_ids(ids) if ids else {}
     disponibles = catalogo.obtener_ids_variantes_disponibles(ids) if ids else set()
@@ -266,7 +282,7 @@ def obtener_resumen(carrito):
     )
     a_la_venta = [item for item in resumidos if item.precio_actual is not None]
     return ResumenCarrito(
-        carrito_id=carrito.pk,
+        carrito_id=carrito.pk if carrito else None,
         items=resumidos,
         total_unidades=sum(item.cantidad for item in a_la_venta),
         subtotal=sum((item.subtotal for item in a_la_venta), Decimal("0.00")),
@@ -283,7 +299,10 @@ def fusionar_carritos(token_invitado, usuario_id):
     with transaction.atomic():
         invitado = (
             Carrito.objects.select_for_update()
-            .filter(token_invitado=token_invitado, estado=EstadoCarrito.ACTIVO)
+            .filter(
+                token_invitado=token_invitado,
+                estado__in=[EstadoCarrito.ACTIVO, EstadoCarrito.ABANDONADO],
+            )
             .first()
         )
         carrito = _bloquear(obtener_o_crear_carrito(usuario_id=usuario_id))

@@ -72,6 +72,27 @@ class ObtenerOCrearCarritoTests(TestCase):
         self.assertEqual(carrito.estado, EstadoCarrito.ACTIVO)
 
 
+class ObtenerCarritoTests(TestCase):
+    def test_no_crea_nada(self):
+        self.assertIsNone(services.obtener_carrito(usuario_id=7))
+        self.assertIsNone(services.obtener_carrito(token_invitado=uuid.uuid4()))
+        self.assertIsNone(services.obtener_carrito())
+        self.assertFalse(Carrito.objects.exists())
+
+    def test_devuelve_el_activo_o_el_abandonado_del_invitado(self):
+        de_usuario = crear_carrito(usuario_id=7)
+        abandonado = crear_carrito(estado=EstadoCarrito.ABANDONADO)
+        convertido = crear_carrito(estado=EstadoCarrito.CONVERTIDO)
+
+        self.assertEqual(services.obtener_carrito(usuario_id=7), de_usuario)
+        self.assertEqual(
+            services.obtener_carrito(token_invitado=abandonado.token_invitado), abandonado
+        )
+        self.assertIsNone(services.obtener_carrito(token_invitado=convertido.token_invitado))
+        abandonado.refresh_from_db()
+        self.assertEqual(abandonado.estado, EstadoCarrito.ABANDONADO)
+
+
 class AgregarItemTests(BaseCarritoTests):
     def test_agrega_con_el_precio_actual(self):
         item = services.agregar_item(self.carrito, self.esfera.pk, 2)
@@ -212,6 +233,12 @@ class ResumenTests(BaseCarritoTests):
         self.assertEqual(resumen.subtotal, Decimal("146.50"))
         self.assertTrue(resumen.puede_continuar)
 
+    def test_sin_carrito_devuelve_uno_vacio(self):
+        with self.assertNumQueries(0):
+            resumen = services.obtener_resumen(None)
+        self.assertEqual((resumen.carrito_id, resumen.items, resumen.subtotal), (None, (), 0))
+        self.assertTrue(resumen.puede_continuar)
+
     def test_carrito_vacio(self):
         with self.assertNumQueries(1):
             resumen = services.obtener_resumen(self.carrito)
@@ -331,6 +358,13 @@ class FusionarCarritosTests(BaseCarritoTests):
         crear_item(self.invitado, self.esfera.pk, cantidad=1)
         carrito = services.fusionar_carritos(self.invitado.token_invitado, 8)
         self.assertEqual((carrito.usuario_id, carrito.items.count()), (8, 1))
+
+    def test_tambien_fusiona_el_carrito_de_invitado_abandonado(self):
+        Carrito.objects.filter(pk=self.invitado.pk).update(estado=EstadoCarrito.ABANDONADO)
+        crear_item(self.invitado, self.esfera.pk, cantidad=2)
+        self.fusionar()
+        self.assertEqual(self.item(self.esfera).cantidad, 2)
+        self.assertFalse(Carrito.objects.filter(pk=self.invitado.pk).exists())
 
     def test_sin_carrito_de_invitado_devuelve_el_del_usuario(self):
         self.assertEqual(services.fusionar_carritos(uuid.uuid4(), 7), self.carrito)
