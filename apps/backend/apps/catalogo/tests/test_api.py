@@ -102,6 +102,7 @@ class ProductosApiTests(TestCase):
                     "precio_anterior": "39.90",
                     "porcentaje_descuento": 25,
                     "tiene_varios_tamanos": False,
+                    "variante_unica_id": self.esfera.variantes.get().pk,
                     "imagen_principal": {
                         "url": f"{URL_IMAGEN}/productos/esfera.png",
                         "texto_alternativo": "Esfera dorada",
@@ -238,6 +239,7 @@ class ProductosApiTests(TestCase):
         datos = self.client.get(f"{API}/productos/{casa.slug}/").json()
 
         self.assertEqual((datos["precio_desde"], datos["tiene_varios_tamanos"]), ("45.00", True))
+        self.assertIsNone(datos["variante_unica_id"])
         self.assertIsNone(datos["precio_anterior"])
         self.assertEqual(datos["porcentaje_descuento"], 19)
         self.assertEqual(
