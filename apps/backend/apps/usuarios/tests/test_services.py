@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from apps.usuarios.exceptions import DireccionNoEncontrada
-from apps.usuarios.services import marcar_direccion_principal
+from apps.usuarios.services import marcar_direccion_principal, obtener_emails_por_ids
 from apps.usuarios.tests.test_models import crear_direccion
 
 Usuario = get_user_model()
@@ -55,3 +55,17 @@ class MarcarDireccionPrincipalTests(TestCase):
             marcar_direccion_principal(self.usuario.pk, de_otro.pk)
         de_otro.refresh_from_db()
         self.assertFalse(de_otro.es_principal)
+
+
+class ObtenerEmailsPorIdsTests(TestCase):
+    def test_devuelve_los_emails_de_los_ids_existentes(self):
+        ana = Usuario.objects.create_user(email="ana@ejemplo.com", password="clave-segura-1")
+        luis = Usuario.objects.create_user(email="luis@ejemplo.com", password="clave-segura-1")
+
+        with self.assertNumQueries(1):
+            emails = obtener_emails_por_ids(iter([ana.pk, luis.pk, 999]))
+
+        self.assertEqual(emails, {ana.pk: "ana@ejemplo.com", luis.pk: "luis@ejemplo.com"})
+
+    def test_sin_ids_devuelve_un_diccionario_vacio(self):
+        self.assertEqual(obtener_emails_por_ids([]), {})
