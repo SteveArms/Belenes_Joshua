@@ -3,12 +3,14 @@ from django.db.models import Q
 ADMINISTRADOR = "Administrador"
 ENCARGADO_INVENTARIO = "Encargado de inventario"
 ENCARGADO_CATALOGO = "Encargado de catálogo"
+ENCARGADO_PEDIDOS = "Encargado de pedidos"
 
 # Alias para escribir el rol en la terminal sin comillas ni tildes.
 ALIAS = {
     "administrador": ADMINISTRADOR,
     "inventario": ENCARGADO_INVENTARIO,
     "catalogo": ENCARGADO_CATALOGO,
+    "pedidos": ENCARGADO_PEDIDOS,
 }
 
 # Solo de lectura para todos los roles.
@@ -17,6 +19,9 @@ SOLO_LECTURA = {
     "inventario.reservastock",
     "carrito.carrito",
     "carrito.itemcarrito",
+    "facturacion.lineapedido",
+    "facturacion.historialestadopedido",
+    "facturacion.correlativopedido",
 }
 
 # "app.*" son todos los permisos de la app; "app.codename" es uno concreto.
@@ -46,6 +51,13 @@ PERMISOS = {
             for accion in ("view", "add", "change")
         ),
         "inventario.view_stock",
+    ],
+    ENCARGADO_PEDIDOS: [
+        "facturacion.view_pedido",
+        "facturacion.change_pedido",
+        "facturacion.view_lineapedido",
+        "facturacion.view_historialestadopedido",
+        "facturacion.view_configuraciontienda",
     ],
 }
 

@@ -24,10 +24,15 @@ def permisos(rol):
 
 
 class GruposTests(TestCase):
-    def test_la_migracion_crea_los_tres_roles(self):
+    def test_las_migraciones_crean_los_roles(self):
         self.assertEqual(
             set(Group.objects.values_list("name", flat=True)),
-            {roles.ADMINISTRADOR, roles.ENCARGADO_INVENTARIO, roles.ENCARGADO_CATALOGO},
+            {
+                roles.ADMINISTRADOR,
+                roles.ENCARGADO_INVENTARIO,
+                roles.ENCARGADO_CATALOGO,
+                roles.ENCARGADO_PEDIDOS,
+            },
         )
 
     def test_permisos_de_cada_rol(self):
@@ -76,14 +81,45 @@ class GruposTests(TestCase):
                 for accion in ("add", "change", "delete"):
                     with self.subTest(rol=rol, permiso=f"{accion}_{modelo}"):
                         self.assertNotIn(f"carrito.{accion}_{modelo}", permisos(rol))
-        for rol in (roles.ENCARGADO_INVENTARIO, roles.ENCARGADO_CATALOGO):
+        for rol in (roles.ENCARGADO_INVENTARIO, roles.ENCARGADO_CATALOGO, roles.ENCARGADO_PEDIDOS):
             self.assertFalse(any(p.startswith("carrito.") for p in permisos(rol)))
+
+    def test_permisos_del_encargado_de_pedidos(self):
+        self.assertEqual(
+            permisos(roles.ENCARGADO_PEDIDOS),
+            {
+                "facturacion.view_pedido",
+                "facturacion.change_pedido",
+                "facturacion.view_lineapedido",
+                "facturacion.view_historialestadopedido",
+                "facturacion.view_configuraciontienda",
+            },
+        )
+
+    def test_el_administrador_gestiona_pedidos_y_configuracion(self):
+        administrador = permisos(roles.ADMINISTRADOR)
+        for permiso in (
+            "facturacion.view_pedido",
+            "facturacion.change_pedido",
+            "facturacion.delete_pedido",
+            "facturacion.view_configuraciontienda",
+            "facturacion.change_configuraciontienda",
+            "facturacion.view_historialestadopedido",
+        ):
+            self.assertIn(permiso, administrador)
+
+    def test_lineas_e_historial_de_pedidos_son_de_lectura_para_todos(self):
+        for rol in roles.PERMISOS:
+            for modelo in ("lineapedido", "historialestadopedido", "correlativopedido"):
+                for accion in ("add", "change", "delete"):
+                    with self.subTest(rol=rol, permiso=f"{accion}_{modelo}"):
+                        self.assertNotIn(f"facturacion.{accion}_{modelo}", permisos(rol))
 
     def test_sincronizar_varias_veces_no_duplica(self):
         antes = {rol: permisos(rol) for rol in roles.PERMISOS}
         roles.sincronizar_roles(Group, Permission)
         roles.sincronizar_roles(Group, Permission)
-        self.assertEqual(Group.objects.count(), 3)
+        self.assertEqual(Group.objects.count(), len(roles.PERMISOS))
         self.assertEqual({rol: permisos(rol) for rol in roles.PERMISOS}, antes)
 
     def test_sincronizar_restaura_permisos_quitados(self):
