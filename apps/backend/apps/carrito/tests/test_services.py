@@ -377,7 +377,7 @@ class ValidarParaCheckoutTests(BaseCarritoTests):
         self.esfera.precio = Decimal("22.00")
         self.esfera.save()
 
-        items = services.validar_para_checkout(7)
+        items = services.validar_para_checkout(self.carrito)
 
         self.assertEqual(
             items,
@@ -391,7 +391,7 @@ class ValidarParaCheckoutTests(BaseCarritoTests):
         poner_stock(self.esfera, 1)
 
         with self.assertRaises(CarritoNoValido) as error:
-            services.validar_para_checkout(7)
+            services.validar_para_checkout(self.carrito)
 
         self.assertEqual(
             error.exception.problemas,
@@ -407,9 +407,23 @@ class ValidarParaCheckoutTests(BaseCarritoTests):
 
     def test_carrito_vacio_o_inexistente(self):
         with self.assertRaises(CarritoVacio):
-            services.validar_para_checkout(7)
+            services.validar_para_checkout(self.carrito)
         with self.assertRaises(CarritoVacio):
-            services.validar_para_checkout(99)
+            services.validar_para_checkout(None)
+
+    def test_carrito_de_invitado(self):
+        invitado = crear_carrito()
+        services.agregar_item(invitado, self.esfera.pk, 1)
+        self.assertEqual(
+            services.validar_para_checkout(invitado), [(self.esfera.pk, 1, Decimal("20.00"))]
+        )
+
+    def test_carrito_ya_convertido(self):
+        services.agregar_item(self.carrito, self.esfera.pk, 1)
+        services.marcar_como_convertido(self.carrito.pk)
+        self.carrito.refresh_from_db()
+        with self.assertRaises(CarritoNoActivo):
+            services.validar_para_checkout(self.carrito)
 
 
 class MarcarComoConvertidoTests(BaseCarritoTests):

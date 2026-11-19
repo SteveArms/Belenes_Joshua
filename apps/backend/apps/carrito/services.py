@@ -342,11 +342,12 @@ def fusionar_carritos(token_invitado, usuario_id):
     return carrito
 
 
-def validar_para_checkout(usuario_id):
+def validar_para_checkout(carrito):
     """Ítems listos para crear el pedido o CarritoNoValido con los problemas."""
-    carrito = _carrito_activo_de_usuario(usuario_id)
     if carrito is None:
         raise CarritoVacio()
+    if carrito.estado != EstadoCarrito.ACTIVO:
+        raise CarritoNoActivo(carrito.pk)
     resumen = obtener_resumen(carrito)
     if not resumen.items:
         raise CarritoVacio()
