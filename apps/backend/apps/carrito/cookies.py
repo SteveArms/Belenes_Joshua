@@ -6,7 +6,7 @@ from datetime import timedelta
 from django.conf import settings
 
 NOMBRE = "carrito_id"
-RUTA = "/api/carrito/"
+RUTA = "/api/"
 DURACION = timedelta(days=30)
 
 

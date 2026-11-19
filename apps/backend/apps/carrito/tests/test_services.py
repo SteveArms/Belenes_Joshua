@@ -440,3 +440,29 @@ class MarcarComoConvertidoTests(BaseCarritoTests):
         services.marcar_como_convertido(self.carrito.pk)
         nuevo = services.obtener_o_crear_carrito(usuario_id=7)
         self.assertNotEqual(nuevo, self.carrito)
+
+
+class ObtenerCarritoParaCheckoutTests(BaseCarritoTests):
+    def test_del_usuario(self):
+        self.assertEqual(services.obtener_carrito_para_checkout(usuario_id=7), self.carrito)
+        self.assertIsNone(services.obtener_carrito_para_checkout(usuario_id=8))
+
+    def test_del_invitado_reactiva_el_abandonado(self):
+        invitado = crear_carrito(estado=EstadoCarrito.ABANDONADO)
+        carrito = services.obtener_carrito_para_checkout(token_invitado=invitado.token_invitado)
+        self.assertEqual(carrito, invitado)
+        self.assertEqual(carrito.estado, EstadoCarrito.ACTIVO)
+
+    def test_sin_carrito(self):
+        self.assertIsNone(services.obtener_carrito_para_checkout(token_invitado=uuid.uuid4()))
+        self.assertIsNone(services.obtener_carrito_para_checkout())
+
+    def test_con_sesion_fusiona_el_de_invitado(self):
+        invitado = crear_carrito()
+        crear_item(invitado, self.esfera.pk, cantidad=2)
+        carrito = services.obtener_carrito_para_checkout(
+            usuario_id=7, token_invitado=invitado.token_invitado
+        )
+        self.assertEqual(carrito, self.carrito)
+        self.assertEqual(carrito.items.get().cantidad, 2)
+        self.assertFalse(Carrito.objects.filter(pk=invitado.pk).exists())

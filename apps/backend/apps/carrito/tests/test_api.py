@@ -84,7 +84,7 @@ class InvitadoTests(BaseApiCarritoTests):
         self.assertTrue(cookie["httponly"])
         self.assertTrue(cookie["secure"])
         self.assertEqual(cookie["samesite"], "Lax")
-        self.assertEqual(cookie["path"], "/api/carrito/")
+        self.assertEqual(cookie["path"], "/api/")
         self.assertEqual(cookie["max-age"], 30 * 24 * 60 * 60)
 
         datos = respuesta.json()
