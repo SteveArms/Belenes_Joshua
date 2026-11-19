@@ -27,12 +27,8 @@ import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
 import { ErrorApi, facturacion, usuarios } from "@/lib/api";
 import { formatearPrecio } from "@/lib/formato";
-import {
-  CAMPOS_PEDIDO,
-  esquemaPedido,
-  normalizarCelular,
-  type DatosFormularioPedido,
-} from "@/lib/validacion/pedido";
+import { CAMPOS_PEDIDO, esquemaPedido, type DatosFormularioPedido } from "@/lib/validacion/pedido";
+import { esCelular, normalizarCelular } from "@/lib/validacion/usuarios";
 import type { ConfiguracionTienda, Cotizacion, DatosPedido, MetodoEntrega } from "@/types/facturacion";
 import type { Direccion } from "@/types/usuario";
 
@@ -111,7 +107,7 @@ export function PaginaCheckout({ configuracion }: { configuracion: Configuracion
     rellenar("nombre_completo", `${usuario.first_name} ${usuario.last_name}`.trim());
     rellenar("email", usuario.email);
     const celular = normalizarCelular(usuario.telefono);
-    if (/^9\d{8}$/.test(celular)) rellenar("telefono", celular);
+    if (esCelular(celular)) rellenar("telefono", celular);
 
     let vigente = true;
     usuarios

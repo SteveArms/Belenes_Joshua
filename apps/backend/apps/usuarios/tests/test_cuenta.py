@@ -49,6 +49,20 @@ class RegistroTests(TestCase):
         self.assertTrue(usuario.check_password(CLAVE))
         self.assertFalse(usuario.is_staff)
 
+    def test_registro_con_celular_opcional(self):
+        respuesta = self.registrar(telefono="+51 987 654 321")
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        self.assertEqual(respuesta.json()["telefono"], "987654321")
+
+        respuesta = self.registrar(email="luis@ejemplo.com", telefono="")
+        self.assertEqual(respuesta.json()["telefono"], "")
+
+    def test_registro_rechaza_un_celular_invalido(self):
+        respuesta = self.registrar(telefono="812345678")
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn("9 dígitos", respuesta.json()["campos"]["telefono"][0])
+        self.assertFalse(Usuario.objects.exists())
+
     def test_registro_rechaza_email_repetido_sin_importar_mayusculas(self):
         Usuario.objects.create_user(email="ana@ejemplo.com", password=CLAVE)
         respuesta = self.registrar(email="ANA@ejemplo.com")

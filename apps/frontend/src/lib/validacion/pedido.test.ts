@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { esquemaPedido, normalizarCelular } from "./pedido";
+import { esquemaPedido } from "./pedido";
+import { normalizarCelular } from "./usuarios";
 
 const BASE = {
   nombre_completo: "Ana Quispe",

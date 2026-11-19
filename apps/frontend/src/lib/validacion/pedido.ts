@@ -2,16 +2,9 @@ import { z } from "zod";
 
 import type { DatosPedido } from "@/types/facturacion";
 
+import { esCelular, MENSAJE_CELULAR, normalizarCelular } from "./usuarios";
+
 // Solo mejora la experiencia: el backend vuelve a validar todo.
-
-export const MENSAJE_TELEFONO = "Escribe un celular de 9 dígitos que empiece con 9, como 987654321.";
-
-const PATRON_CELULAR = /^9\d{8}$/;
-
-export function normalizarCelular(valor: string) {
-  const digitos = valor.replace(/\D/g, "");
-  return digitos.length === 11 && digitos.startsWith("51") ? digitos.slice(2) : digitos;
-}
 
 const maximo = (limite: number) => `Usa como máximo ${limite} caracteres.`;
 
@@ -21,7 +14,7 @@ export const esquemaPedido = z
     telefono: z
       .string()
       .transform(normalizarCelular)
-      .refine((valor) => PATRON_CELULAR.test(valor), MENSAJE_TELEFONO),
+      .refine(esCelular, MENSAJE_CELULAR),
     email: z
       .string()
       .trim()

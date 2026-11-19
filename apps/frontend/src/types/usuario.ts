@@ -19,6 +19,8 @@ export interface DatosRegistro {
   password: string;
   first_name: string;
   last_name: string;
+  /** Celular opcional; el backend lo guarda con 9 dígitos. */
+  telefono?: string;
 }
 
 /** PATCH /usuarios/perfil/: el email no se edita. */
