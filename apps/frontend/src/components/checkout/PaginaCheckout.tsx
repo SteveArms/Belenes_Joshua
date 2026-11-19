@@ -35,6 +35,7 @@ import type { Direccion } from "@/types/usuario";
 import { piezas, ResumenCheckout, totalElegido } from "./ResumenCheckout";
 
 const ID_FORMULARIO = "formulario-pedido";
+const RUTA_CHECKOUT = "/checkout";
 const OTRA_DIRECCION = "otra";
 const ERRORES_DE_STOCK = new Set(["carrito_con_problemas", "stock_insuficiente"]);
 const ERRORES_DE_CARRITO = new Set(["carrito_vacio", "carrito_no_activo"]);
@@ -54,11 +55,12 @@ const VALORES_INICIALES: DatosFormularioPedido = {
 
 export function PaginaCheckout({ configuracion }: { configuracion: ConfiguracionTienda | null }) {
   const { resumen, cargando, recargar, vaciarLocal } = useCarrito();
-  const { usuario } = useAuth();
+  const { usuario, cargando: cargandoSesion, actualizarUsuario } = useAuth();
   const router = useRouter();
   const toast = useToast();
   const finalizado = useRef(false);
   const alerta = useRef<HTMLDivElement>(null);
+  const [guardarCelular, setGuardarCelular] = useState(true);
   const [redirigiendo, setRedirigiendo] = useState(false);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [cotizacion, setCotizacion] = useState<Cotizacion | null>(null);
@@ -83,6 +85,12 @@ export function PaginaCheckout({ configuracion }: { configuracion: Configuracion
 
   const debeVolver =
     !cargando && (!resumen || resumen.items.length === 0 || !resumen.puede_continuar);
+  const sinSesion = !cargandoSesion && !usuario;
+  const cuentaSinCelular = usuario ? !esCelular(normalizarCelular(usuario.telefono)) : false;
+
+  useEffect(() => {
+    if (sinSesion && !finalizado.current) router.replace(`/login?siguiente=${RUTA_CHECKOUT}`);
+  }, [sinSesion, router]);
 
   useEffect(() => {
     if (debeVolver && !finalizado.current) router.replace("/carrito");
@@ -148,6 +156,12 @@ export function PaginaCheckout({ configuracion }: { configuracion: Configuracion
       finalizado.current = true;
       setRedirigiendo(true);
       vaciarLocal();
+      if (cuentaSinCelular && guardarCelular) {
+        usuarios
+          .actualizarPerfil({ telefono: datos.telefono })
+          .then(actualizarUsuario)
+          .catch(() => {});
+      }
       const codigo = encodeURIComponent(pedido.codigo);
       router.push(`/pedido/${codigo}?t=${encodeURIComponent(pedido.token_acceso)}`);
     } catch (error) {
@@ -173,7 +187,7 @@ export function PaginaCheckout({ configuracion }: { configuracion: Configuracion
     return handleSubmit(confirmar)(evento);
   }
 
-  if (!resumen || debeVolver) return <EsqueletoCheckout />;
+  if (!usuario || !resumen || debeVolver) return <EsqueletoCheckout />;
 
   const total = totalElegido(cotizacion, metodo);
   const costoDomicilio = cotizacion?.entregas.envio_domicilio.costo_envio ??
@@ -269,6 +283,17 @@ export function PaginaCheckout({ configuracion }: { configuracion: Configuracion
                   {...register("email")}
                 />
               </div>
+              {cuentaSinCelular ? (
+                <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm text-tinta">
+                  <input
+                    type="checkbox"
+                    checked={guardarCelular}
+                    onChange={(evento) => setGuardarCelular(evento.target.checked)}
+                    className="mt-0.5 size-4 shrink-0 accent-marino"
+                  />
+                  Guardar este celular en mi cuenta para mis próximos pedidos
+                </label>
+              ) : null}
             </Seccion>
 
             <Seccion numero={2} titulo="Entrega">

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
 
+import { useAuth } from "@/components/auth/AuthProvider";
 import { Button, clasesBoton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
@@ -205,6 +206,7 @@ export function PaginaCarrito() {
 }
 
 function ResumenPedido({ resumen, motivoId }: { resumen: ResumenCarrito; motivoId: string }) {
+  const { usuario } = useAuth();
   const id = useId();
   const bloqueado = !resumen.puede_continuar;
   const total = formatearPrecio(resumen.subtotal);
@@ -254,6 +256,11 @@ function ResumenPedido({ resumen, motivoId }: { resumen: ResumenCarrito; motivoI
 
         <BotonPago resumen={resumen} motivoId={motivoId} className="mt-5 w-full max-lg:hidden" />
 
+        {!usuario ? (
+          <p className="mt-3 text-center text-sm text-pretty text-tinta">
+            Inicia sesión para confirmar tu pedido. Tu carrito se conserva.
+          </p>
+        ) : null}
       </Card>
 
       <p role="status" className="sr-only">
@@ -289,6 +296,7 @@ function BotonPago({
   motivoId: string;
   className: string;
 }) {
+  const { usuario } = useAuth();
   if (!resumen.puede_continuar) {
     return (
       <Button tamano="lg" disabled aria-describedby={motivoId} className={className}>
@@ -296,8 +304,9 @@ function BotonPago({
       </Button>
     );
   }
+  const destino = usuario ? RUTA_CHECKOUT : `/login?siguiente=${RUTA_CHECKOUT}`;
   return (
-    <Link href={RUTA_CHECKOUT} className={clasesBoton({ tamano: "lg", className })}>
+    <Link href={destino} className={clasesBoton({ tamano: "lg", className })}>
       {TEXTO_CONTINUAR}
       <IconoFlecha tamano={18} />
     </Link>
