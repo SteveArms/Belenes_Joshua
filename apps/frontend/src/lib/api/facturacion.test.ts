@@ -39,3 +39,17 @@ describe("API de facturación", () => {
     expect(api.post).toHaveBeenCalledWith("facturacion/pedidos/", DATOS);
   });
 });
+
+describe("consultas de pedidos", () => {
+  it("devuelve null si el token no abre el pedido", async () => {
+    const { ErrorApi } = await import("./cliente");
+    vi.mocked(api.get).mockRejectedValueOnce(new ErrorApi("no_encontrado", "No", 404));
+    const { obtenerPedidoPorToken } = await import("./facturacion");
+    expect(await obtenerPedidoPorToken("BJ-2026-0001", "token")).toBeNull();
+    expect(api.get).toHaveBeenCalledWith("facturacion/pedidos/BJ-2026-0001/?t=token", {
+      renovarSesion: false,
+      redirigirAlLogin: false,
+      cache: "no-store",
+    });
+  });
+});

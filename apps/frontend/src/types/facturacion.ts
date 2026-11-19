@@ -81,3 +81,23 @@ export interface Pedido {
 export interface PedidoCreado extends Pedido {
   token_acceso: string;
 }
+
+/** Elemento de GET /api/facturacion/mis-pedidos/. */
+export interface PedidoEnLista {
+  codigo: string;
+  estado: EstadoPedido;
+  estado_nombre: string;
+  metodo_entrega: MetodoEntrega;
+  metodo_entrega_nombre: string;
+  total: string;
+  fecha_creacion: string;
+  /** Solo en los pendientes. */
+  enlace_whatsapp: string | null;
+}
+
+export interface PaginaPedidos {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: PedidoEnLista[];
+}
