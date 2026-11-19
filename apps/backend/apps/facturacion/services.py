@@ -201,7 +201,7 @@ def generar_mensaje_whatsapp(pedido):
         for linea in pedido.lineas.all()
     ]
     if pedido.metodo_entrega == MetodoEntrega.ENVIO_DOMICILIO:
-        envio = f"{_formato_soles(pedido.costo_envio)} - envío a domicilio"
+        envio = f"{_formato_soles(pedido.costo_envio)} - envío a domicilio (puede variar según el distrito)"
     else:
         envio = "Gratis - recojo en el local"
     lineas += [

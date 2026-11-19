@@ -25,7 +25,9 @@ class MensajeWhatsappTests(BasePedidoTests):
 
     def test_envio_a_domicilio(self):
         mensaje = services.generar_mensaje_whatsapp(self.crear(ENVIO, **DIRECCION))
-        self.assertIn("Envío: S/ 20.00 - envío a domicilio", mensaje)
+        self.assertIn(
+            "Envío: S/ 20.00 - envío a domicilio (puede variar según el distrito)", mensaje
+        )
         self.assertIn("Total: S/ 104.80", mensaje)
         self.assertIn("Av. Los Pinos 123, Miraflores", mensaje)
         self.assertIn("Referencia: Frente al parque", mensaje)
