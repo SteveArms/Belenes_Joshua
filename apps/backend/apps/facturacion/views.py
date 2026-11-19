@@ -17,6 +17,7 @@ from apps.facturacion.excepciones import (
 )
 from apps.facturacion.serializers import (
     ConfiguracionPublicaSerializer,
+    CotizacionSerializer,
     CrearPedidoSerializer,
     PedidoSerializer,
     ResumenPedidoSerializer,
@@ -61,6 +62,18 @@ class ConfiguracionView(APIView):
 
     def get(self, request):
         return Response(ConfiguracionPublicaSerializer(services.obtener_configuracion()).data)
+
+
+class CotizacionView(APIView):
+    permission_classes = (AllowAny,)
+
+    def get(self, request):
+        if request.user.is_authenticated:
+            carrito_actual = carrito.obtener_carrito(usuario_id=request.user.pk)
+        else:
+            token = cookies_carrito.leer_token(request)
+            carrito_actual = carrito.obtener_carrito(token_invitado=token)
+        return Response(CotizacionSerializer(services.cotizar_carrito(carrito_actual)).data)
 
 
 class PedidosView(_ErroresDeNegocio, APIView):

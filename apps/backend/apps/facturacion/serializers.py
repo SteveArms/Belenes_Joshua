@@ -65,3 +65,19 @@ class ConfiguracionPublicaSerializer(serializers.Serializer):
     direccion_local = serializers.CharField()
     horario_atencion = serializers.CharField()
     referencia_local = serializers.CharField()
+    horas_reserva = serializers.IntegerField()
+
+
+class CostoEntregaSerializer(serializers.Serializer):
+    costo_envio = _monto()
+    total = _monto()
+
+
+class EntregasSerializer(serializers.Serializer):
+    recojo_local = CostoEntregaSerializer()
+    envio_domicilio = CostoEntregaSerializer()
+
+
+class CotizacionSerializer(serializers.Serializer):
+    subtotal = _monto()
+    entregas = EntregasSerializer()

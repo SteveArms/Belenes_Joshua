@@ -18,8 +18,10 @@ class LimitePedidosPendientes(FacturacionError):
 
     def __init__(self, maximo):
         self.maximo = maximo
+        pendientes = "un pedido pendiente" if maximo == 1 else f"{maximo} pedidos pendientes"
         super().__init__(
-            f"Ya tienes {maximo} pedidos pendientes. Coordina o cancela alguno antes de hacer otro."
+            f"Ya tienes {pendientes} de coordinar. Escríbenos por WhatsApp para "
+            "completarlos antes de hacer uno nuevo."
         )
 
 

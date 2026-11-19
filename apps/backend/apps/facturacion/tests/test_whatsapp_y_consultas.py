@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 from urllib.parse import unquote
 
 from apps.facturacion import services
@@ -76,3 +77,20 @@ class ConsultasTests(BasePedidoTests):
         self.assertEqual(list(services.listar_pedidos_de_usuario(8)), [])
         self.assertEqual(services.obtener_pedido_de_usuario(7, pedido.codigo), pedido)
         self.assertIsNone(services.obtener_pedido_de_usuario(8, pedido.codigo))
+
+
+class CotizacionTests(BasePedidoTests):
+    def test_cotiza_cada_metodo_con_la_configuracion(self):
+        configurar_tienda(costo_envio_domicilio=Decimal("25.00"))
+        cotizacion = services.cotizar_carrito(self.carrito)
+        self.assertEqual(cotizacion["subtotal"], Decimal("84.80"))
+        self.assertEqual(
+            cotizacion["entregas"],
+            {
+                "recojo_local": {"costo_envio": Decimal("0.00"), "total": Decimal("84.80")},
+                "envio_domicilio": {"costo_envio": Decimal("25.00"), "total": Decimal("109.80")},
+            },
+        )
+
+    def test_sin_carrito_el_subtotal_es_cero(self):
+        self.assertEqual(services.cotizar_carrito(None)["subtotal"], Decimal("0.00"))

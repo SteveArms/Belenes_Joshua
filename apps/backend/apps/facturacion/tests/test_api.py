@@ -26,6 +26,7 @@ CSRF = "/api/usuarios/csrf/"
 LOGIN = "/api/usuarios/login/"
 ITEMS = "/api/carrito/items/"
 CONFIGURACION = "/api/facturacion/configuracion/"
+COTIZACION = "/api/facturacion/cotizacion/"
 PEDIDOS = "/api/facturacion/pedidos/"
 MIS_PEDIDOS = "/api/facturacion/mis-pedidos/"
 CLAVE = "Navidad-2026!"
@@ -83,6 +84,7 @@ class ConfiguracionApiTests(BaseApiTests):
                 "direccion_local": "Calle Dolores 328",
                 "horario_atencion": "De 10 a 21",
                 "referencia_local": "",
+                "horas_reserva": 48,
             },
         )
 
@@ -90,6 +92,33 @@ class ConfiguracionApiTests(BaseApiTests):
         cliente = APIClient()
         cliente.cookies["access"] = "token-vencido"
         self.assertEqual(cliente.get(CONFIGURACION).status_code, 200)
+
+
+class CotizacionApiTests(BaseApiTests):
+    def test_totales_por_metodo_de_entrega(self):
+        self.agregar(2)
+        respuesta = self.client.get(COTIZACION)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(
+            respuesta.json(),
+            {
+                "subtotal": "39.80",
+                "entregas": {
+                    "recojo_local": {"costo_envio": "0.00", "total": "39.80"},
+                    "envio_domicilio": {"costo_envio": "20.00", "total": "59.80"},
+                },
+            },
+        )
+
+    def test_sin_carrito(self):
+        cuerpo = APIClient().get(COTIZACION).json()
+        self.assertEqual(cuerpo["subtotal"], "0.00")
+        self.assertEqual(cuerpo["entregas"]["envio_domicilio"]["total"], "20.00")
+
+    def test_usa_el_carrito_del_usuario(self):
+        self.iniciar_sesion()
+        self.agregar(1)
+        self.assertEqual(self.client.get(COTIZACION).json()["subtotal"], "19.90")
 
 
 class CrearPedidoApiTests(BaseApiTests):
@@ -174,7 +203,7 @@ class CrearPedidoApiTests(BaseApiTests):
         otro = self.nuevo_cliente()
         self.agregar(1, cliente=otro)
         cuerpo = self.assertError(self.pedir(cliente=otro), 409, "limite_pedidos_pendientes")
-        self.assertIn("1 pedidos pendientes", cuerpo["detalle"])
+        self.assertIn("Ya tienes un pedido pendiente de coordinar", cuerpo["detalle"])
 
     def test_limite_de_peticiones(self):
         respuestas = [self.pedir().status_code for _ in range(4)]

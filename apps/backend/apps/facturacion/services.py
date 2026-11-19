@@ -185,6 +185,23 @@ def crear_pedido(carrito, datos_cliente, metodo_entrega, usuario_id=None):
     return pedido
 
 
+def cotizar_entregas(subtotal):
+    costo_domicilio = obtener_configuracion().costo_envio_domicilio
+    costos = {
+        MetodoEntrega.RECOJO_LOCAL: Decimal("0.00"),
+        MetodoEntrega.ENVIO_DOMICILIO: costo_domicilio,
+    }
+    return {
+        metodo: {"costo_envio": costo, "total": subtotal + costo}
+        for metodo, costo in costos.items()
+    }
+
+
+def cotizar_carrito(carrito):
+    subtotal = carrito_services.obtener_resumen(carrito).subtotal
+    return {"subtotal": subtotal, "entregas": cotizar_entregas(subtotal)}
+
+
 def _formato_soles(monto):
     return f"S/ {monto:,.2f}"
 
