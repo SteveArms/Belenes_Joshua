@@ -126,3 +126,28 @@ class CambiarEstadoTests(BasePedidoTests):
                 services.cambiar_estado(pedido, E.CONFIRMADO, ADMIN)
         pedido.refresh_from_db()
         self.assertEqual(pedido.estado, E.PENDIENTE)
+
+
+class EstadosSiguientesTests(BasePedidoTests):
+    def test_segun_estado_y_metodo_de_entrega(self):
+        recojo = self.crear()
+        self.assertEqual(services.estados_siguientes(recojo), [E.CONFIRMADO, E.CANCELADO])
+        recojo = services.cambiar_estado(recojo, E.CONFIRMADO, ADMIN)
+        recojo = services.cambiar_estado(recojo, E.PAGADO, ADMIN)
+        self.assertEqual(services.estados_siguientes(recojo), [E.LISTO_PARA_RECOJO, E.CANCELADO])
+
+        envio = self.crear(ENVIO, carrito_=crear_carrito_con((self.esfera, 1)), **DIRECCION)
+        envio.estado = E.PAGADO
+        self.assertEqual(services.estados_siguientes(envio), [E.ENVIADO, E.CANCELADO])
+        envio.estado = E.ENTREGADO
+        self.assertEqual(services.estados_siguientes(envio), [])
+
+    def test_requiere_motivo(self):
+        pedido = self.crear()
+        self.assertFalse(services.requiere_motivo(pedido, E.CANCELADO))
+        self.assertFalse(services.requiere_motivo(pedido, E.CONFIRMADO))
+        pedido.estado = E.PAGADO
+        self.assertTrue(services.requiere_motivo(pedido, E.CANCELADO))
+
+    def test_enlace_al_chat_del_cliente(self):
+        self.assertEqual(services.enlace_chat_cliente(self.crear()), "https://wa.me/51987654321")

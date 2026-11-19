@@ -36,17 +36,18 @@ from apps.inventario.excepciones import ReservaInvalida, StockInsuficiente
 
 SEGUNDOS_CACHE_CONFIGURACION = 60 * 60
 CAMPOS_CLIENTE = ("nombre_completo", "telefono", "email", "notas")
+CODIGO_PAIS = "51"
 
 TRANSICIONES = {
-    EstadoPedido.PENDIENTE: {EstadoPedido.CONFIRMADO, EstadoPedido.CANCELADO},
-    EstadoPedido.CONFIRMADO: {EstadoPedido.PAGADO, EstadoPedido.CANCELADO},
-    EstadoPedido.PAGADO: {
+    EstadoPedido.PENDIENTE: (EstadoPedido.CONFIRMADO, EstadoPedido.CANCELADO),
+    EstadoPedido.CONFIRMADO: (EstadoPedido.PAGADO, EstadoPedido.CANCELADO),
+    EstadoPedido.PAGADO: (
         EstadoPedido.LISTO_PARA_RECOJO,
         EstadoPedido.ENVIADO,
         EstadoPedido.CANCELADO,
-    },
-    EstadoPedido.LISTO_PARA_RECOJO: {EstadoPedido.ENTREGADO},
-    EstadoPedido.ENVIADO: {EstadoPedido.ENTREGADO},
+    ),
+    EstadoPedido.LISTO_PARA_RECOJO: (EstadoPedido.ENTREGADO,),
+    EstadoPedido.ENVIADO: (EstadoPedido.ENTREGADO,),
 }
 METODO_REQUERIDO = {
     EstadoPedido.LISTO_PARA_RECOJO: MetodoEntrega.RECOJO_LOCAL,
@@ -242,6 +243,22 @@ def generar_enlace_whatsapp(pedido):
     return f"https://wa.me/{numero}?text={quote(generar_mensaje_whatsapp(pedido))}"
 
 
+def enlace_chat_cliente(pedido):
+    return f"https://wa.me/{CODIGO_PAIS}{pedido.telefono}"
+
+
+def estados_siguientes(pedido):
+    return [
+        estado
+        for estado in TRANSICIONES.get(pedido.estado, ())
+        if METODO_REQUERIDO.get(estado, pedido.metodo_entrega) == pedido.metodo_entrega
+    ]
+
+
+def requiere_motivo(pedido, nuevo_estado):
+    return nuevo_estado == EstadoPedido.CANCELADO and pedido.estado != EstadoPedido.PENDIENTE
+
+
 def _confirmar_reserva(pedido):
     try:
         inventario.confirmar_reserva(pedido.codigo)
@@ -273,7 +290,7 @@ def _liberar_reserva(pedido):
 
 
 def _validar_transicion(pedido, nuevo_estado, comentario):
-    if nuevo_estado not in TRANSICIONES.get(pedido.estado, set()):
+    if nuevo_estado not in TRANSICIONES.get(pedido.estado, ()):
         raise TransicionInvalida(pedido.estado, nuevo_estado)
     metodo = METODO_REQUERIDO.get(nuevo_estado)
     if metodo and pedido.metodo_entrega != metodo:
@@ -283,11 +300,7 @@ def _validar_transicion(pedido, nuevo_estado, comentario):
             f"Un pedido con {pedido.get_metodo_entrega_display().lower()} no puede pasar a "
             f"'{nuevo_estado}'.",
         )
-    if (
-        nuevo_estado == EstadoPedido.CANCELADO
-        and pedido.estado != EstadoPedido.PENDIENTE
-        and not comentario
-    ):
+    if requiere_motivo(pedido, nuevo_estado) and not comentario:
         raise MotivoObligatorio()
 
 

@@ -178,6 +178,8 @@ REST_FRAMEWORK = {
         "registro_ip": env("REGISTRO_LIMITE_POR_IP", default="10/hour"),
         "cambiar_password": env("CAMBIAR_PASSWORD_LIMITE", default="5/min"),
         "carrito_escritura": env("CARRITO_LIMITE_ESCRITURAS", default="60/min"),
+        "pedidos_por_minuto": env("PEDIDOS_LIMITE_POR_MINUTO", default="3/min"),
+        "pedidos_por_hora": env("PEDIDOS_LIMITE_POR_HORA", default="10/hour"),
     },
     # Con 0 la IP sale de REMOTE_ADDR. Si se deja en None, DRF confía en X-Forwarded-For
     # y cualquiera podría saltarse el límite por IP enviando ese header falso.
