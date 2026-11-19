@@ -77,7 +77,7 @@ class CotizacionView(APIView):
 
 
 class PedidosView(_ErroresDeNegocio, APIView):
-    permission_classes = (AllowAny,)
+    permission_classes = (IsAuthenticated,)
     throttle_classes = (CrearPedidoMinutoThrottle, CrearPedidoHoraThrottle)
     http_method_names = ("post", "options")
 
@@ -91,10 +91,9 @@ class PedidosView(_ErroresDeNegocio, APIView):
         datos = dict(serializer.validated_data)
         metodo = datos.pop("metodo_entrega")
 
-        usuario_id = request.user.pk if request.user.is_authenticated else None
         token = cookies_carrito.leer_token(request)
-        carrito_actual = carrito.obtener_carrito_para_checkout(usuario_id, token)
-        pedido = services.crear_pedido(carrito_actual, datos, metodo, usuario_id)
+        carrito_actual = carrito.obtener_carrito_para_checkout(request.user.pk, token)
+        pedido = services.crear_pedido(carrito_actual, datos, metodo, request.user.pk)
 
         respuesta = Response(
             _detalle(pedido, token_acceso=str(pedido.token_acceso)),

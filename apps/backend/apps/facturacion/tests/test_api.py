@@ -122,7 +122,18 @@ class CotizacionApiTests(BaseApiTests):
 
 
 class CrearPedidoApiTests(BaseApiTests):
-    def test_como_invitado(self):
+    def setUp(self):
+        super().setUp()
+        self.usuario = self.iniciar_sesion()
+
+    def test_el_invitado_debe_iniciar_sesion(self):
+        invitado = self.nuevo_cliente()
+        self.agregar(cliente=invitado)
+        self.assertError(self.pedir(cliente=invitado), 401, "no_autenticado")
+        self.assertFalse(Pedido.objects.exists())
+        self.assertEqual(inventario.obtener_stock(self.esfera.pk), 5)
+
+    def test_como_usuario(self):
         self.agregar()
         respuesta = self.pedir()
 
@@ -138,25 +149,25 @@ class CrearPedidoApiTests(BaseApiTests):
         self.assertTrue(
             cuerpo["enlace_whatsapp"].startswith(f"https://wa.me/{NUMERO_WHATSAPP}?text=")
         )
-        self.assertIsNone(pedido.usuario_id)
-        self.assertEqual(respuesta.cookies["carrito_id"]["max-age"], 0)
+        self.assertEqual(pedido.usuario_id, self.usuario.pk)
         self.assertEqual(inventario.obtener_stock(self.esfera.pk), 3)
 
     def test_como_usuario_con_envio(self):
-        usuario = self.iniciar_sesion()
         self.agregar()
         respuesta = self.pedir({**RECOJO, **DIRECCION, "metodo_entrega": "envio_domicilio"})
 
         self.assertEqual(respuesta.status_code, 201, respuesta.content)
         self.assertEqual(respuesta.json()["total"], "59.80")
-        self.assertEqual(Pedido.objects.get().usuario_id, usuario.pk)
+        self.assertEqual(Pedido.objects.get().usuario_id, self.usuario.pk)
 
-    def test_el_usuario_que_inicia_sesion_usa_su_carrito_de_invitado(self):
-        self.agregar()
-        usuario = self.iniciar_sesion()
-        respuesta = self.pedir()
+    def test_el_carrito_de_invitado_pasa_a_la_cuenta_al_iniciar_sesion(self):
+        cliente = self.nuevo_cliente()
+        self.agregar(cliente=cliente)
+        luis = self.iniciar_sesion("luis@ejemplo.com", cliente=cliente)
+        respuesta = self.pedir(cliente=cliente)
         self.assertEqual(respuesta.status_code, 201, respuesta.content)
-        self.assertEqual(Pedido.objects.get().usuario_id, usuario.pk)
+        self.assertEqual(Pedido.objects.get().usuario_id, luis.pk)
+        self.assertEqual(respuesta.cookies["carrito_id"]["max-age"], 0)
 
     def test_exige_csrf(self):
         self.agregar()
@@ -201,6 +212,7 @@ class CrearPedidoApiTests(BaseApiTests):
         self.assertEqual(self.pedir().status_code, 201)
 
         otro = self.nuevo_cliente()
+        self.iniciar_sesion("luis@ejemplo.com", cliente=otro)
         self.agregar(1, cliente=otro)
         cuerpo = self.assertError(self.pedir(cliente=otro), 409, "limite_pedidos_pendientes")
         self.assertIn("Ya tienes un pedido pendiente de coordinar", cuerpo["detalle"])
@@ -214,6 +226,7 @@ class CrearPedidoApiTests(BaseApiTests):
 class PedidoPorTokenApiTests(BaseApiTests):
     def setUp(self):
         super().setUp()
+        self.iniciar_sesion()
         self.agregar()
         self.creado = self.pedir().json()
         self.ruta = f"{PEDIDOS}{self.creado['codigo']}/"
@@ -235,6 +248,7 @@ class PedidoPorTokenApiTests(BaseApiTests):
 
     def test_el_token_de_un_pedido_no_abre_otro(self):
         otro = self.nuevo_cliente()
+        self.iniciar_sesion("luis@ejemplo.com", cliente=otro)
         self.agregar(1, cliente=otro)
         segundo = self.pedir(cliente=otro).json()
         respuesta = APIClient().get(
@@ -273,9 +287,3 @@ class MisPedidosApiTests(BaseApiTests):
         self.assertEqual(self.client.get(f"{MIS_PEDIDOS}{codigo_ana}/").status_code, 200)
         self.assertError(self.client.get(f"{MIS_PEDIDOS}{codigo_luis}/"), 404, "no_encontrado")
         self.assertEqual(luis.get(f"{MIS_PEDIDOS}{codigo_luis}/").json()["codigo"], codigo_luis)
-
-    def test_los_pedidos_como_invitado_no_aparecen(self):
-        self.agregar(1)
-        self.pedir()
-        self.iniciar_sesion()
-        self.assertEqual(self.client.get(MIS_PEDIDOS).json()["count"], 0)
