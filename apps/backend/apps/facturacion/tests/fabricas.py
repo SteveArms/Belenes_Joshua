@@ -1,6 +1,49 @@
 from decimal import Decimal
 
-from apps.facturacion.models import LineaPedido, MetodoEntrega, Pedido
+from django.core.cache import cache
+
+from apps.carrito import services as carrito
+from apps.catalogo.tests.fabricas import crear_producto
+from apps.facturacion.models import ConfiguracionTienda, LineaPedido, MetodoEntrega, Pedido
+from apps.inventario import services as inventario
+
+CLIENTE = {
+    "nombre_completo": "Ana Quispe",
+    "telefono": "987654321",
+    "email": "ana@correo.pe",
+    "notas": "",
+}
+DIRECCION = {
+    "direccion": "Av. Los Pinos 123",
+    "distrito": "Miraflores",
+    "referencia": "Frente al parque",
+}
+NUMERO_WHATSAPP = "51987654321"
+
+
+def configurar_tienda(**campos):
+    cache.clear()
+    configuracion = ConfiguracionTienda.objects.get_or_create(pk=1)[0]
+    configuracion.numero_whatsapp = NUMERO_WHATSAPP
+    for campo, valor in campos.items():
+        setattr(configuracion, campo, valor)
+    configuracion.save()
+    return configuracion
+
+
+def crear_variante_con_stock(nombre, precio="19.90", tamano="Único", stock=5):
+    producto = crear_producto(nombre=nombre, variantes=[{"nombre": tamano, "precio": precio}])
+    variante = producto.variantes.get()
+    if stock:
+        inventario.ajustar_stock(variante.pk, stock, "Prueba")
+    return variante
+
+
+def crear_carrito_con(*items, usuario_id=None):
+    nuevo = carrito.obtener_o_crear_carrito(usuario_id=usuario_id)
+    for variante, cantidad in items:
+        carrito.agregar_item(nuevo, variante.pk, cantidad)
+    return nuevo
 
 
 def crear_pedido(**campos):
