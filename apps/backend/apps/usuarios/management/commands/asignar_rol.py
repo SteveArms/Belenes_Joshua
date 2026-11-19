@@ -7,7 +7,7 @@ from apps.usuarios.exceptions import RolInvalido, UsuarioNoEncontrado
 class Command(BaseCommand):
     help = (
         "Asigna un rol de la tienda a un usuario y lo marca como staff para que entre al admin. "
-        "Roles: administrador, inventario o catalogo (también el nombre completo entre comillas)."
+        "Roles: administrador, inventario, catalogo o pedidos (también el nombre completo entre comillas)."
     )
 
     def add_arguments(self, parser):

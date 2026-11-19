@@ -14,6 +14,17 @@ export const esquemaLogin = z.object({
   password: z.string().min(1, "Escribe tu contraseña."),
 });
 
+export const MENSAJE_CELULAR = "Escribe un celular de 9 dígitos que empiece con 9, como 987654321.";
+
+export function normalizarCelular(valor: string) {
+  const digitos = valor.replace(/\D/g, "");
+  return digitos.length === 11 && digitos.startsWith("51") ? digitos.slice(2) : digitos;
+}
+
+export function esCelular(valor: string) {
+  return /^9\d{8}$/.test(valor);
+}
+
 export const AYUDA_PASSWORD = "Usa al menos 8 caracteres, sin que sean solo números.";
 
 export const esquemaRegistro = z
@@ -25,6 +36,11 @@ export const esquemaRegistro = z
       .min(1, "Escribe tu apellido.")
       .max(150, "Usa como máximo 150 caracteres."),
     email,
+    telefono: z
+      .string()
+      .default("")
+      .transform(normalizarCelular)
+      .refine((valor) => valor === "" || esCelular(valor), MENSAJE_CELULAR),
     password: z
       .string()
       .min(8, "Usa al menos 8 caracteres.")
@@ -38,6 +54,7 @@ export const esquemaRegistro = z
 
 export type DatosFormularioLogin = z.infer<typeof esquemaLogin>;
 export type DatosFormularioRegistro = z.infer<typeof esquemaRegistro>;
+export type EntradaFormularioRegistro = z.input<typeof esquemaRegistro>;
 
 const MENSAJE_TELEFONO = "Escribe solo números, espacios y guiones, con un + inicial si hace falta.";
 const PATRON_TELEFONO = /^\+?[0-9][0-9 -]{5,18}$/;

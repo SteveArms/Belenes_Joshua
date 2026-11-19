@@ -126,16 +126,17 @@ Estas reglas son la razón de ser de la arquitectura. No las rompas.
 
 ### Roles de gestión
 
-Son grupos de Django creados por la migración `usuarios/0002_roles`, definidos en `apps/usuarios/roles.py`. Se asignan con `python manage.py asignar_rol <email> <administrador|inventario|catalogo>`, que además marca al usuario como staff.
+Son grupos de Django creados por las migraciones de roles de `usuarios` (desde `0002_roles`), definidos en `apps/usuarios/roles.py`. Se asignan con `python manage.py asignar_rol <email> <administrador|inventario|catalogo|pedidos>`, que además marca al usuario como staff.
 
 | Rol | Puede |
 | --- | --- |
-| Administrador | Todo el admin de la tienda: catálogo, inventario, usuarios y pedidos. No puede darse permisos de superusuario. |
+| Administrador | Todo el admin de la tienda: catálogo, inventario, usuarios, pedidos y configuración de la tienda. No puede darse permisos de superusuario. |
 | Encargado de inventario | Ver productos y variantes sin editarlos; ver y gestionar el stock (entradas y ajustes), en el admin y en `/api/inventario/`. |
 | Encargado de catálogo | Crear y editar categorías, productos, variantes e imágenes. Ver el stock solo en lectura. |
+| Encargado de pedidos | Ver los pedidos y cambiar su estado desde el admin. No puede borrarlos ni editar sus datos. |
 
 - **Los permisos siempre se revisan en el backend**: en el admin con los permisos de Django y en la API con clases de permiso, por ejemplo `inventario.permisos.GestionaInventario`. Ocultar un botón en el frontend no protege nada.
-- `MovimientoInventario` y `ReservaStock` son de solo lectura para todos, incluido el superusuario.
+- `MovimientoInventario` y `ReservaStock` son de solo lectura para todos, incluido el superusuario. En los pedidos, las líneas y el historial también; el estado solo cambia con `facturacion.services.cambiar_estado`.
 - Si cambian los roles, edita `roles.py` y crea una migración nueva que vuelva a llamar a `sincronizar_roles`.
 
 ## 9. Tests y calidad

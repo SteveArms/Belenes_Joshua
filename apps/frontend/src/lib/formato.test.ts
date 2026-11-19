@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatearMedida, formatearPrecio } from "./formato";
+import { formatearFecha, formatearFechaHora, formatearMedida, formatearPrecio } from "./formato";
 
 describe("formatearPrecio", () => {
   it("usa el símbolo S/, separador de miles y dos decimales", () => {
@@ -21,5 +21,18 @@ describe("formatearMedida", () => {
   it("quita los decimales que sobran", () => {
     expect(formatearMedida("14.0")).toBe("14");
     expect(formatearMedida("12.5")).toBe("12.5");
+  });
+});
+
+describe("fechas en hora de Lima", () => {
+  it("convierte desde UTC a la hora de Lima", () => {
+    const texto = formatearFechaHora("2026-11-20T04:05:00Z");
+    expect(texto).toMatch(/jueves/);
+    expect(texto).toMatch(/19 de noviembre/);
+    expect(texto).toMatch(/11:05/);
+  });
+
+  it("da la fecha corta del día en Lima", () => {
+    expect(formatearFecha("2026-11-20T03:00:00Z")).toMatch(/19/);
   });
 });

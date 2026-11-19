@@ -29,6 +29,8 @@ interface ValorCarrito {
   actualizarCantidad: (itemId: number, cantidad: number) => Promise<ResumenCarrito>;
   eliminar: (itemId: number) => Promise<ResumenCarrito>;
   vaciar: () => Promise<ResumenCarrito>;
+  /** Deja el carrito vacío sin llamar a la API, tras convertirlo en pedido. */
+  vaciarLocal: () => void;
 }
 
 const ContextoCarrito = createContext<ValorCarrito | null>(null);
@@ -135,6 +137,11 @@ export function CarritoProvider({ children }: { children: ReactNode }) {
     [ejecutar],
   );
 
+  const vaciarLocal = useCallback(() => {
+    ++ultimaPeticion.current;
+    aplicar({ items: [], total_unidades: 0, subtotal: "0.00", puede_continuar: true });
+  }, [aplicar]);
+
   const cantidadEnCarrito = useCallback(
     (varianteId: number) =>
       resumen?.items.find((item) => item.variante_id === varianteId)?.cantidad ?? 0,
@@ -152,8 +159,19 @@ export function CarritoProvider({ children }: { children: ReactNode }) {
       actualizarCantidad,
       eliminar,
       vaciar,
+      vaciarLocal,
     }),
-    [resumen, cargando, cantidadEnCarrito, recargar, agregar, actualizarCantidad, eliminar, vaciar],
+    [
+      resumen,
+      cargando,
+      cantidadEnCarrito,
+      recargar,
+      agregar,
+      actualizarCantidad,
+      eliminar,
+      vaciar,
+      vaciarLocal,
+    ],
   );
 
   return <ContextoCarrito value={valor}>{children}</ContextoCarrito>;

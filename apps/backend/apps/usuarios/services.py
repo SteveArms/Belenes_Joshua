@@ -159,12 +159,12 @@ def _validar_password(password, usuario, campo):
         raise ValidationError({campo: list(error.messages)}) from error
 
 
-def registrar_usuario(email, password, first_name, last_name):
+def registrar_usuario(email, password, first_name, last_name, telefono=""):
     email = normalizar_email(email)
     if Usuario.objects.filter(email__iexact=email).exists():
         raise ValidationError({"email": [EMAIL_EN_USO]})
 
-    usuario = Usuario(email=email, first_name=first_name, last_name=last_name)
+    usuario = Usuario(email=email, first_name=first_name, last_name=last_name, telefono=telefono)
     _validar_password(password, usuario, campo="password")
     usuario.set_password(password)
     try:

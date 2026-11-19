@@ -14,3 +14,29 @@ const medida = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 1 });
 export function formatearMedida(valor: string) {
   return medida.format(valor as Intl.StringNumericLiteral);
 }
+
+const fechaHora = new Intl.DateTimeFormat("es-PE", {
+  timeZone: "America/Lima",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+const fecha = new Intl.DateTimeFormat("es-PE", {
+  timeZone: "America/Lima",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/** Fecha y hora en hora de Lima: "jueves, 19 de noviembre, 11:05 p. m.". */
+export function formatearFechaHora(iso: string) {
+  return fechaHora.format(new Date(iso));
+}
+
+/** Fecha corta en hora de Lima: "19 nov 2026". */
+export function formatearFecha(iso: string) {
+  return fecha.format(new Date(iso));
+}

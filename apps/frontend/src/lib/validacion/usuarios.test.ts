@@ -27,6 +27,20 @@ describe("esquemaLogin", () => {
   });
 });
 
+describe("celular del registro", () => {
+  it("es opcional y se guarda con 9 dígitos", () => {
+    expect(esquemaRegistro.parse(registroValido).telefono).toBe("");
+    expect(esquemaRegistro.parse({ ...registroValido, telefono: "+51 987 654 321" }).telefono).toBe(
+      "987654321",
+    );
+  });
+
+  it("rechaza un número que no es celular peruano", () => {
+    const resultado = esquemaRegistro.safeParse({ ...registroValido, telefono: "812345678" });
+    expect(errorEn(resultado, "telefono")).toBe(true);
+  });
+});
+
 describe("esquemaRegistro", () => {
   it("acepta un registro válido", () => {
     expect(esquemaRegistro.safeParse(registroValido).success).toBe(true);

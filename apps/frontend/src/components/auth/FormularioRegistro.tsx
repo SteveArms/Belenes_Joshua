@@ -11,6 +11,7 @@ import {
   AYUDA_PASSWORD,
   esquemaRegistro,
   type DatosFormularioRegistro,
+  type EntradaFormularioRegistro,
 } from "@/lib/validacion/usuarios";
 
 import { useAuth } from "./AuthProvider";
@@ -24,7 +25,7 @@ import {
   useRedirigirSiHaySesion,
 } from "./formulario";
 
-const CAMPOS = ["first_name", "last_name", "email", "password"] as const;
+const CAMPOS = ["first_name", "last_name", "email", "telefono", "password"] as const;
 
 export function FormularioRegistro() {
   const { registro } = useAuth();
@@ -37,13 +38,21 @@ export function FormularioRegistro() {
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<DatosFormularioRegistro>({ resolver: zodResolver(esquemaRegistro) });
+  } = useForm<EntradaFormularioRegistro, unknown, DatosFormularioRegistro>({
+    resolver: zodResolver(esquemaRegistro),
+  });
 
-  async function enviar({ first_name, last_name, email, password }: DatosFormularioRegistro) {
+  async function enviar({
+    first_name,
+    last_name,
+    email,
+    telefono,
+    password,
+  }: DatosFormularioRegistro) {
     setErrorGeneral(null);
     marcarEnvio();
     try {
-      await registro({ first_name, last_name, email, password });
+      await registro({ first_name, last_name, email, telefono, password });
       router.replace(destinoTrasAcceso());
     } catch (error) {
       setErrorGeneral(aplicarErroresApi(error, setError, CAMPOS));
@@ -83,6 +92,20 @@ export function FormularioRegistro() {
         error={errors.email?.message}
         variante="relleno"
         {...register("email")}
+      />
+
+      <Input
+        etiqueta="Celular / WhatsApp"
+        type="tel"
+        inputMode="numeric"
+        autoComplete="tel-national"
+        placeholder="987654321"
+        icono={<span className="text-sm text-tinta">+51</span>}
+        accionEtiqueta={<span className="text-xs text-tinta">Opcional</span>}
+        ayuda="Lo usamos para coordinar tus pedidos."
+        error={errors.telefono?.message}
+        variante="relleno"
+        {...register("telefono")}
       />
 
       <CampoPassword

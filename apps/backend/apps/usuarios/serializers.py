@@ -1,3 +1,5 @@
+import re
+
 from django.core.validators import RegexValidator
 from rest_framework import serializers
 
@@ -7,6 +9,12 @@ validar_telefono = RegexValidator(
     r"^\+?[0-9][0-9 -]{5,18}$",
     "Ingresa un teléfono válido: solo números, espacios, guiones y un + inicial.",
 )
+MENSAJE_CELULAR = "Escribe un celular de 9 dígitos que empiece con 9, como 987654321."
+
+
+def normalizar_celular(valor):
+    digitos = re.sub(r"\D", "", valor or "")
+    return digitos[2:] if len(digitos) == 11 and digitos.startswith("51") else digitos
 
 
 class LoginSerializer(serializers.Serializer):
@@ -19,6 +27,13 @@ class RegistroSerializer(serializers.Serializer):
     password = serializers.CharField(trim_whitespace=False, write_only=True)
     first_name = serializers.CharField(max_length=150)
     last_name = serializers.CharField(max_length=150)
+    telefono = serializers.CharField(max_length=20, required=False, allow_blank=True)
+
+    def validate_telefono(self, valor):
+        celular = normalizar_celular(valor)
+        if celular and not re.fullmatch(r"9\d{8}", celular):
+            raise serializers.ValidationError(MENSAJE_CELULAR)
+        return celular
 
 
 class CambiarPasswordSerializer(serializers.Serializer):

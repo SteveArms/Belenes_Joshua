@@ -23,6 +23,7 @@ import type { ItemCarrito, ResumenCarrito } from "@/types/carrito";
 
 import { useCarrito } from "./CarritoProvider";
 import { FilaCarrito } from "./FilaCarrito";
+import { PasosCompra } from "./PasosCompra";
 
 const plural = new Intl.PluralRules("es-PE");
 
@@ -51,7 +52,7 @@ function mensajeError(error: unknown) {
 }
 
 const RUTA_CHECKOUT = "/checkout";
-const PASOS = ["Carrito", "Envío", "Pago"];
+const TEXTO_CONTINUAR = "Continuar con mi pedido";
 
 export function PaginaCarrito() {
   const { resumen, cargando, recargar, actualizarCantidad, eliminar, vaciar } = useCarrito();
@@ -133,7 +134,7 @@ export function PaginaCarrito() {
               <p className="mt-3 text-tinta">{piezasSeleccionadas(resumen.total_unidades)}</p>
             ) : null}
           </div>
-          {!vacio ? <Pasos /> : null}
+          {!vacio ? <PasosCompra actual={0} /> : null}
         </div>
       </Container>
 
@@ -204,28 +205,6 @@ export function PaginaCarrito() {
   );
 }
 
-function Pasos() {
-  return (
-    <ol aria-label="Pasos de la compra" className="flex items-center gap-3 text-xs font-semibold tracking-wider uppercase">
-      {PASOS.map((paso, indice) => {
-        const actual = indice === 0;
-        return (
-          <li key={paso} aria-current={actual ? "step" : undefined} className="flex items-center gap-3">
-            {indice > 0 ? <span aria-hidden className="h-px w-8 bg-linea sm:w-12" /> : null}
-            <span className={`flex items-center gap-2 ${actual ? "text-marino-oscuro" : "text-tinta"}`}>
-              <span
-                aria-hidden
-                className={`size-2 rounded-full ${actual ? "bg-dorado-oscuro" : "bg-bruma"}`}
-              />
-              {indice + 1}. {paso}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 function ResumenPedido({ resumen, motivoId }: { resumen: ResumenCarrito; motivoId: string }) {
   const { usuario } = useAuth();
   const id = useId();
@@ -279,7 +258,7 @@ function ResumenPedido({ resumen, motivoId }: { resumen: ResumenCarrito; motivoI
 
         {!usuario ? (
           <p className="mt-3 text-center text-sm text-pretty text-tinta">
-            Inicia sesión para completar la compra. Tu carrito se conserva.
+            Inicia sesión para confirmar tu pedido. Tu carrito se conserva.
           </p>
         ) : null}
       </Card>
@@ -321,14 +300,14 @@ function BotonPago({
   if (!resumen.puede_continuar) {
     return (
       <Button tamano="lg" disabled aria-describedby={motivoId} className={className}>
-        Proceder al pago
+        {TEXTO_CONTINUAR}
       </Button>
     );
   }
   const destino = usuario ? RUTA_CHECKOUT : `/login?siguiente=${RUTA_CHECKOUT}`;
   return (
     <Link href={destino} className={clasesBoton({ tamano: "lg", className })}>
-      Proceder al pago
+      {TEXTO_CONTINUAR}
       <IconoFlecha tamano={18} />
     </Link>
   );
