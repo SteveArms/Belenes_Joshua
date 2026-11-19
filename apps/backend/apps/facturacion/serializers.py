@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
-from apps.facturacion.models import MetodoEntrega
+from apps.facturacion import services
+from apps.facturacion.models import EstadoPedido, MetodoEntrega
 
 
 def _monto():
@@ -43,6 +44,15 @@ class ResumenPedidoSerializer(serializers.Serializer):
     metodo_entrega_nombre = serializers.CharField(source="get_metodo_entrega_display")
     total = _monto()
     fecha_creacion = serializers.DateTimeField()
+
+
+class PedidoEnListaSerializer(ResumenPedidoSerializer):
+    enlace_whatsapp = serializers.SerializerMethodField()
+
+    def get_enlace_whatsapp(self, pedido):
+        if pedido.estado != EstadoPedido.PENDIENTE:
+            return None
+        return services.obtener_enlace_whatsapp(pedido)
 
 
 class PedidoSerializer(ResumenPedidoSerializer):

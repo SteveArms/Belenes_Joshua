@@ -260,6 +260,13 @@ def generar_enlace_whatsapp(pedido):
     return f"https://wa.me/{numero}?text={quote(generar_mensaje_whatsapp(pedido))}"
 
 
+def obtener_enlace_whatsapp(pedido):
+    try:
+        return generar_enlace_whatsapp(pedido)
+    except WhatsappNoConfigurado:
+        return None
+
+
 def enlace_chat_cliente(pedido):
     return f"https://wa.me/{CODIGO_PAIS}{pedido.telefono}"
 

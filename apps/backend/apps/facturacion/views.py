@@ -13,14 +13,13 @@ from apps.facturacion.excepciones import (
     DatosPedidoInvalidos,
     FacturacionError,
     StockInsuficientePedido,
-    WhatsappNoConfigurado,
 )
 from apps.facturacion.serializers import (
     ConfiguracionPublicaSerializer,
     CotizacionSerializer,
     CrearPedidoSerializer,
+    PedidoEnListaSerializer,
     PedidoSerializer,
-    ResumenPedidoSerializer,
 )
 from apps.facturacion.throttles import CrearPedidoHoraThrottle, CrearPedidoMinutoThrottle
 from apps.inventario.excepciones import InventarioError
@@ -42,10 +41,7 @@ def _cuerpo_error(error):
 
 
 def _detalle(pedido, **extra):
-    try:
-        enlace = services.generar_enlace_whatsapp(pedido)
-    except WhatsappNoConfigurado:
-        enlace = None
+    enlace = services.obtener_enlace_whatsapp(pedido)
     return {**PedidoSerializer(pedido).data, **extra, "enlace_whatsapp": enlace}
 
 
@@ -117,7 +113,7 @@ class PedidoPorTokenView(APIView):
 
 class MisPedidosView(ListAPIView):
     permission_classes = (IsAuthenticated,)
-    serializer_class = ResumenPedidoSerializer
+    serializer_class = PedidoEnListaSerializer
 
     def get_queryset(self):
         return services.listar_pedidos_de_usuario(self.request.user.pk)

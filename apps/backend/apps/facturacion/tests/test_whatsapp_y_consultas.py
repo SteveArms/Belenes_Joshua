@@ -48,6 +48,14 @@ class MensajeWhatsappTests(BasePedidoTests):
             unquote(enlace.removeprefix(prefijo)), services.generar_mensaje_whatsapp(pedido)
         )
 
+    def test_obtener_enlace_devuelve_none_sin_numero(self):
+        pedido = self.crear()
+        self.assertTrue(services.obtener_enlace_whatsapp(pedido).startswith("https://wa.me/"))
+        configuracion = services.obtener_configuracion()
+        configuracion.numero_whatsapp = ""
+        configuracion.save()
+        self.assertIsNone(services.obtener_enlace_whatsapp(pedido))
+
     def test_enlace_sin_numero_configurado(self):
         pedido = self.crear()
         configurar_tienda()

@@ -264,6 +264,13 @@ class PedidoPorTokenApiTests(BaseApiTests):
 
 
 class MisPedidosApiTests(BaseApiTests):
+    def test_solo_los_pendientes_traen_el_enlace_de_whatsapp(self):
+        self.iniciar_sesion()
+        self.agregar(1)
+        self.pedir()
+        services.cambiar_estado(Pedido.objects.get(), EstadoPedido.CONFIRMADO, usuario_id=1)
+        self.assertIsNone(self.client.get(MIS_PEDIDOS).json()["results"][0]["enlace_whatsapp"])
+
     def test_exige_sesion(self):
         cliente = APIClient()
         self.assertError(cliente.get(MIS_PEDIDOS), 401, "no_autenticado")
@@ -283,6 +290,7 @@ class MisPedidosApiTests(BaseApiTests):
         self.assertEqual(lista["count"], 1)
         self.assertEqual(lista["results"][0]["codigo"], codigo_ana)
         self.assertEqual(lista["results"][0]["total"], "19.90")
+        self.assertTrue(lista["results"][0]["enlace_whatsapp"].startswith("https://wa.me/"))
 
         self.assertEqual(self.client.get(f"{MIS_PEDIDOS}{codigo_ana}/").status_code, 200)
         self.assertError(self.client.get(f"{MIS_PEDIDOS}{codigo_luis}/"), 404, "no_encontrado")
