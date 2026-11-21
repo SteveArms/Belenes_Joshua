@@ -24,14 +24,7 @@ export function PlantillaPanel({ children }: { children: ReactNode }) {
     else if (!usuario.es_personal) router.replace("/");
   }, [cargando, usuario, router, ruta]);
 
-  if (!usuario?.es_personal) {
-    return (
-      <div role="status" className="flex min-h-dvh flex-1 items-center justify-center gap-3 text-tinta">
-        <IconoCargando tamano={22} />
-        Cargando el panel…
-      </div>
-    );
-  }
+  if (!usuario?.es_personal) return <CargandoPanel />;
 
   return (
     <div className="flex min-h-dvh flex-1 flex-col lg:flex-row">
@@ -42,6 +35,15 @@ export function PlantillaPanel({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+    </div>
+  );
+}
+
+export function CargandoPanel() {
+  return (
+    <div role="status" className="flex min-h-dvh flex-1 items-center justify-center gap-3 text-tinta">
+      <IconoCargando tamano={22} />
+      Cargando el panel…
     </div>
   );
 }

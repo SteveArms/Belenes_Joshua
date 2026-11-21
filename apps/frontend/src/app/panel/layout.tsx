@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
-import { PlantillaPanel } from "@/components/panel/PlantillaPanel";
+import { CargandoPanel, PlantillaPanel } from "@/components/panel/PlantillaPanel";
 
 export const metadata: Metadata = {
   title: { default: "Panel de administración", template: "%s · Panel | Belenes Joshua" },
@@ -10,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function LayoutPanel({ children }: { children: ReactNode }) {
-  return <PlantillaPanel>{children}</PlantillaPanel>;
+  // La plantilla lee la ruta actual, que en las rutas dinámicas solo existe al pedir la página.
+  return (
+    <Suspense fallback={<CargandoPanel />}>
+      <PlantillaPanel>{children}</PlantillaPanel>
+    </Suspense>
+  );
 }
