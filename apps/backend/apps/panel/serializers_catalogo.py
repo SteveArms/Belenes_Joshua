@@ -82,6 +82,8 @@ class VarianteEntradaSerializer(serializers.Serializer):
 
 class ProductoEntradaSerializer(serializers.Serializer):
     nombre = serializers.CharField(max_length=150)
+    # Vacío: se genera a partir del nombre.
+    slug = serializers.SlugField(max_length=170, required=False, allow_blank=True)
     categoria_id = serializers.IntegerField(min_value=1)
     descripcion = _texto(5000)
     descripcion_corta = _texto(200)
@@ -95,10 +97,18 @@ class CrearProductoSerializer(ProductoEntradaSerializer):
     variantes = VarianteEntradaSerializer(many=True, required=False)
 
 
+class ResumenCatalogoSerializer(serializers.Serializer):
+    total_productos = serializers.IntegerField()
+    activos = serializers.IntegerField()
+    con_stock_bajo = serializers.IntegerField()
+    valorizacion = serializers.DecimalField(max_digits=14, decimal_places=2)
+
+
 class ProductoPanelResumenSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     nombre = serializers.CharField()
     slug = serializers.CharField()
+    sku = serializers.CharField(allow_null=True)
     miniatura_url = serializers.CharField(allow_null=True)
     categoria_id = serializers.IntegerField()
     categoria_ruta = serializers.CharField()
@@ -106,6 +116,7 @@ class ProductoPanelResumenSerializer(serializers.Serializer):
     precio_max = _monto(allow_null=True)
     cantidad_tamanos = serializers.IntegerField()
     stock_total = serializers.IntegerField()
+    estado_stock = serializers.CharField()
     activo = serializers.BooleanField()
     es_destacado = serializers.BooleanField()
 

@@ -1,5 +1,6 @@
 from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import SAFE_METHODS
 from rest_framework.response import Response
 
 from apps.auditoria import services as auditoria
@@ -14,6 +15,7 @@ from apps.panel.serializers_catalogo import (
     ProductoEntradaSerializer,
     ProductoPanelDetalleSerializer,
     ProductoPanelResumenSerializer,
+    ResumenCatalogoSerializer,
     SubirImagenSerializer,
     VarianteEntradaSerializer,
 )
@@ -30,8 +32,14 @@ def _producto(detalle, estado=status.HTTP_200_OK):
     return Response(ProductoPanelDetalleSerializer(detalle).data, status=estado)
 
 
+LEER = (TieneCapacidad(usuarios.CATALOGO_VER),)
+EDITAR = (TieneCapacidad(usuarios.CATALOGO_GESTIONAR),)
+
+
 class _Catalogo(VistaPanel):
-    permission_classes = (TieneCapacidad(usuarios.CATALOGO_GESTIONAR),)
+    def get_permissions(self):
+        # Leer basta con catalogo.ver; cualquier cambio exige catalogo.gestionar.
+        return list(LEER if self.request.method in SAFE_METHODS else EDITAR)
 
 
 # Categorías
@@ -65,6 +73,13 @@ class CategoriaView(_Catalogo):
 
 
 # Productos
+
+
+class ResumenProductosView(_Catalogo):
+    http_method_names = ("get", "head", "options")
+
+    def get(self, request):
+        return Response(ResumenCatalogoSerializer(catalogo.resumir_catalogo()).data)
 
 
 class ProductosView(_Catalogo):

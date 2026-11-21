@@ -456,6 +456,7 @@ SEPARADOR_RUTA = " › "
 CAMPOS_CATEGORIA = ("nombre", "padre_id", "descripcion", "orden", "es_destacada", "activa")
 CAMPOS_PRODUCTO = (
     "nombre",
+    "slug",
     "categoria_id",
     "descripcion",
     "descripcion_corta",
@@ -502,10 +503,19 @@ class CategoriaPanelDatos:
 
 
 @dataclass(frozen=True)
+class ResumenCatalogo:
+    total_productos: int
+    activos: int
+    con_stock_bajo: int
+    valorizacion: Decimal
+
+
+@dataclass(frozen=True)
 class ProductoPanelResumen:
     id: int
     nombre: str
     slug: str
+    sku: str | None
     miniatura_url: str | None
     categoria_id: int
     categoria_ruta: str
@@ -513,6 +523,8 @@ class ProductoPanelResumen:
     precio_max: Decimal | None
     cantidad_tamanos: int
     stock_total: int
+    # "ok", "stock_bajo" o "agotado", según sus variantes activas.
+    estado_stock: str
     activo: bool
     es_destacado: bool
 
@@ -764,18 +776,54 @@ def filtrar_productos_panel(
     return productos.order_by(*ORDENES_PANEL.get(orden, ORDENES_PANEL["recientes"]))
 
 
+@dataclass
+class _StockProducto:
+    total: int = 0
+    estado: str = "agotado"
+    sku: str | None = None
+
+
+def _estado_producto(estados_activas):
+    if not estados_activas or all(e == "agotado" for e in estados_activas):
+        return "agotado"
+    return "ok" if all(e == "ok" for e in estados_activas) else "stock_bajo"
+
+
 def _stock_por_producto(producto_ids):
+    """Stock total, estado y SKU principal por producto, con una sola consulta a inventario."""
     variantes = list(
-        VarianteProducto.objects.filter(producto_id__in=list(producto_ids)).values_list(
-            "producto_id", "pk"
-        )
+        VarianteProducto.objects.filter(producto_id__in=list(producto_ids))
+        .order_by("orden", "id")
+        .values_list("producto_id", "pk", "sku", "activa")
     )
-    vendibles = inventario.obtener_stock_multiple([pk for _, pk in variantes])
-    stock_variante = {pk: max(vendibles[pk], 0) for _, pk in variantes}
-    totales = defaultdict(int)
-    for producto_id, pk in variantes:
-        totales[producto_id] += stock_variante[pk]
-    return totales, stock_variante
+    resumen = inventario.obtener_resumen_stock([pk for _, pk, _, _ in variantes])
+    productos = defaultdict(_StockProducto)
+    estados = defaultdict(list)
+    for producto_id, pk, sku, activa in variantes:
+        datos = productos[producto_id]
+        datos.total += resumen[pk].vendible
+        datos.sku = datos.sku or sku
+        if activa:
+            estados[producto_id].append(resumen[pk].estado)
+    for producto_id, datos in productos.items():
+        datos.estado = _estado_producto(estados[producto_id])
+    stock_variante = {pk: resumen[pk].vendible for _, pk, _, _ in variantes}
+    return productos, stock_variante
+
+
+def resumir_catalogo():
+    """Tarjetas del listado: total, activos, productos con stock bajo y valor del stock."""
+    variantes = list(VarianteProducto.objects.values_list("pk", "precio"))
+    resumen = inventario.obtener_resumen_stock([pk for pk, _ in variantes])
+    valorizacion = sum((precio * resumen[pk].vendible for pk, precio in variantes), Decimal("0.00"))
+    activos = list(Producto.objects.filter(activo=True).values_list("pk", flat=True))
+    stock, _ = _stock_por_producto(activos)
+    return ResumenCatalogo(
+        total_productos=Producto.objects.count(),
+        activos=len(activos),
+        con_stock_bajo=sum(1 for pk in activos if stock[pk].estado != "ok"),
+        valorizacion=valorizacion,
+    )
 
 
 def detallar_productos_panel(productos):
@@ -788,13 +836,15 @@ def detallar_productos_panel(productos):
             id=producto.pk,
             nombre=producto.nombre,
             slug=producto.slug,
+            sku=stock[producto.pk].sku,
             miniatura_url=getattr(imagenes.get(producto.pk), "url", None),
             categoria_id=producto.categoria_id,
             categoria_ruta=_ruta_categoria(producto.categoria),
             precio_min=producto.precio_min,
             precio_max=producto.precio_max,
             cantidad_tamanos=producto.cantidad_tamanos,
-            stock_total=stock[producto.pk],
+            stock_total=stock[producto.pk].total,
+            estado_stock=stock[producto.pk].estado,
             activo=producto.activo,
             es_destacado=producto.es_destacado,
         )
@@ -822,7 +872,7 @@ def obtener_producto_panel(producto_id):
     )
     if producto is None:
         raise NoEncontrado("El producto no existe.")
-    totales, stock_variante = _stock_por_producto([producto.pk])
+    stock, stock_variante = _stock_por_producto([producto.pk])
     return ProductoPanelDetalle(
         id=producto.pk,
         nombre=producto.nombre,
@@ -837,7 +887,7 @@ def obtener_producto_panel(producto_id):
         disponible_hasta=producto.disponible_hasta,
         fecha_creacion=producto.fecha_creacion,
         fecha_actualizacion=producto.fecha_actualizacion,
-        stock_total=totales[producto.pk],
+        stock_total=stock[producto.pk].total,
         variantes=tuple(
             VariantePanelDatos(
                 **{campo: getattr(v, campo) for campo in CAMPOS_VARIANTE},
@@ -866,10 +916,14 @@ def crear_producto(datos, variantes, usuario_id, ip=None):
     """Crea el producto con sus variantes; si va activo, al menos una debe estar activa."""
     producto = Producto()
     _guardar_producto(producto, datos)
-    creadas = [
-        _crear_variante(producto, {"orden": orden, **variante})
-        for orden, variante in enumerate(variantes)
-    ]
+    creadas = []
+    for orden, variante in enumerate(variantes):
+        try:
+            creadas.append(_crear_variante(producto, {"orden": orden, **variante}))
+        except DatosCatalogoInvalidos as error:
+            # El índice dice qué fila del formulario falló.
+            campos = {f"variantes.{orden}.{campo}": m for campo, m in error.campos.items()}
+            raise DatosCatalogoInvalidos(campos) from error
     _exigir_variante_activa(producto)
     _auditar(
         auditoria.Accion.CREAR,

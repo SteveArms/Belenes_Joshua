@@ -35,6 +35,11 @@ urlpatterns = [
     ),
     path("catalogo/productos/", catalogo.ProductosView.as_view(), name="productos"),
     path(
+        "catalogo/productos/resumen/",
+        catalogo.ResumenProductosView.as_view(),
+        name="productos_resumen",
+    ),
+    path(
         "catalogo/productos/<int:producto_id>/",
         catalogo.ProductoView.as_view(),
         name="producto",

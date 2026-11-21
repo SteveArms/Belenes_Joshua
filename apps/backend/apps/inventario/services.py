@@ -90,6 +90,12 @@ class ResumenInventario:
 
 
 @dataclass(frozen=True)
+class ResumenStockVariante:
+    vendible: int
+    estado: str
+
+
+@dataclass(frozen=True)
 class FaltanteStock:
     variante_id: int
     pedido: int
@@ -171,6 +177,16 @@ def obtener_stock_multiple(variante_ids):
     for variante_id, disponible, reservada in filas:
         vendibles[variante_id] = disponible - reservada
     return vendibles
+
+
+def obtener_resumen_stock(variante_ids):
+    """{variante_id: ResumenStockVariante} en una sola consulta; sin fila de stock, agotada."""
+    resumen = dict.fromkeys(variante_ids, ResumenStockVariante(0, EstadoStock.AGOTADO))
+    for stock in Stock.objects.filter(variante_id__in=list(resumen)):
+        resumen[stock.variante_id] = ResumenStockVariante(
+            max(stock.cantidad_vendible, 0), stock.estado
+        )
+    return resumen
 
 
 def obtener_ids_variantes_con_stock():

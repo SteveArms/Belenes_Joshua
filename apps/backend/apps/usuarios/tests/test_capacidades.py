@@ -10,7 +10,13 @@ from apps.usuarios.permisos import TieneCapacidad
 
 Usuario = get_user_model()
 YO = "/api/usuarios/yo/"
-TODAS = ["catalogo.gestionar", "inventario.gestionar", "pedidos.gestionar", "clientes.ver"]
+TODAS = [
+    "catalogo.ver",
+    "catalogo.gestionar",
+    "inventario.gestionar",
+    "pedidos.gestionar",
+    "clientes.ver",
+]
 
 
 def crear_personal(email, rol):
@@ -31,8 +37,8 @@ class CapacidadesPorRolTests(TestCase):
     def test_capacidades_de_cada_rol(self):
         esperadas = {
             "administrador": (["administrador"], TODAS),
-            "catalogo": (["catalogo"], ["catalogo.gestionar"]),
-            "inventario": (["inventario"], ["inventario.gestionar"]),
+            "catalogo": (["catalogo"], ["catalogo.ver", "catalogo.gestionar"]),
+            "inventario": (["inventario"], ["catalogo.ver", "inventario.gestionar"]),
             "pedidos": (["pedidos"], ["pedidos.gestionar"]),
         }
         for rol, (roles_esperados, capacidades) in esperadas.items():
@@ -47,7 +53,9 @@ class CapacidadesPorRolTests(TestCase):
         usuario.groups.add(Group.objects.get(name=roles.ENCARGADO_PEDIDOS))
         acceso = services.obtener_acceso(usuario)
         self.assertEqual(list(acceso.roles), ["catalogo", "pedidos"])
-        self.assertEqual(list(acceso.capacidades), ["catalogo.gestionar", "pedidos.gestionar"])
+        self.assertEqual(
+            list(acceso.capacidades), ["catalogo.ver", "catalogo.gestionar", "pedidos.gestionar"]
+        )
 
     def test_cliente_normal_no_tiene_capacidades(self):
         cliente = Usuario.objects.create_user(email="cliente@ejemplo.com", password="x")

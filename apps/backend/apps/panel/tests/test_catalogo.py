@@ -55,12 +55,17 @@ class PermisosCatalogoTests(_Base):
             ("post", f"{PRODUCTOS}{producto.pk}/variantes/"),
             ("post", f"{PRODUCTOS}{producto.pk}/imagenes/"),
         ]
+        rutas.append(("get", f"{PRODUCTOS}resumen/"))
         for rol in ROLES:
             usuario = self.personal if rol == "catalogo" else crear_personal(rol)
             for metodo, ruta in rutas:
                 with self.subTest(rol=rol, metodo=metodo, ruta=ruta):
                     respuesta = getattr(cliente_api(usuario), metodo)(ruta, {}, format="json")
-                    if rol in ("catalogo", "administrador"):
+                    # El Encargado de inventario solo lee.
+                    puede = rol in ("catalogo", "administrador") or (
+                        rol == "inventario" and metodo == "get"
+                    )
+                    if puede:
                         self.assertNotIn(respuesta.status_code, (401, 403))
                     else:
                         self.assertEqual(respuesta.status_code, 403)
@@ -183,8 +188,10 @@ class ProductosTests(_Base):
             variantes=[{"nombre": "Nro 1", "precio": "50.00", "precio_anterior": "40.00"}]
         )
         self.assertEqual(respuesta.status_code, 400)
-        respuesta = self.crear(variantes=[{"nombre": "Nro 1", "precio": "0"}])
-        self.assertIn("precio", respuesta.json()["campos"])
+        respuesta = self.crear(
+            variantes=[{"nombre": "Nro 1", "precio": "10.00"}, {"nombre": "Nro 2", "precio": "0"}]
+        )
+        self.assertIn("variantes.1.precio", respuesta.json()["campos"])
         self.assertFalse(Producto.objects.exists())
 
     def test_editar_destacar_y_desactivar(self):
@@ -233,12 +240,18 @@ class ListadoProductosTests(_Base):
         self.assertEqual((fila["precio_min"], fila["precio_max"]), ("45.00", "80.00"))
         self.assertEqual(fila["cantidad_tamanos"], 2)
         self.assertEqual(fila["stock_total"], 8)
+        self.assertEqual(fila["sku"], "CASA-COLONIAL-NRO-1")
+        self.assertEqual(fila["estado_stock"], "ok")
+        pesebre = next(
+            p for p in self.api.get(PRODUCTOS).json()["results"] if p["id"] == self.pesebre.pk
+        )
+        self.assertEqual(pesebre["estado_stock"], "agotado")
         self.assertIn("res.cloudinary.com", fila["miniatura_url"])
 
     def test_stock_total_en_una_sola_consulta_a_inventario(self):
         with mock.patch(
-            "apps.catalogo.services.inventario.obtener_stock_multiple",
-            wraps=inventario.obtener_stock_multiple,
+            "apps.catalogo.services.inventario.obtener_resumen_stock",
+            wraps=inventario.obtener_resumen_stock,
         ) as consulta:
             self.api.get(PRODUCTOS)
         self.assertEqual(consulta.call_count, 1)
@@ -258,6 +271,45 @@ class ListadoProductosTests(_Base):
         self.assertEqual(self.ids(orden="nombre"), [self.casa.pk, self.pesebre.pk])
         self.assertEqual(self.api.get(PRODUCTOS, {"orden": "azar"}).status_code, 400)
         self.assertEqual(self.api.get(PRODUCTOS, {"activo": "quizas"}).status_code, 400)
+
+
+class ResumenYSlugTests(_Base):
+    def test_resumen_del_catalogo(self):
+        casa = crear_producto(
+            categoria=self.sub,
+            nombre="Casa colonial",
+            variantes=[
+                {"nombre": "Nro 1", "precio": "45.00"},
+                {"nombre": "Nro 2", "precio": "80.00"},
+            ],
+        )
+        uno, dos = casa.variantes.order_by("orden", "id")
+        inventario.ajustar_stock(uno.pk, 10, "Carga")
+        inventario.ajustar_stock(dos.pk, 2, "Carga")
+        crear_producto(categoria=self.sub, nombre="Palmera", activo=False)
+        resumen = self.api.get(f"{PRODUCTOS}resumen/").json()
+        self.assertEqual(
+            resumen,
+            {"total_productos": 2, "activos": 1, "con_stock_bajo": 1, "valorizacion": "610.00"},
+        )
+
+    def test_slug_editable_y_unico(self):
+        producto = crear_producto(categoria=self.sub, nombre="Casa colonial")
+        url = f"{PRODUCTOS}{producto.pk}/"
+        self.assertEqual(
+            self.api.patch(url, {"slug": "casa-del-pueblo"}, format="json").json()["slug"],
+            "casa-del-pueblo",
+        )
+        otro = crear_producto(categoria=self.sub, nombre="Otra casa")
+        respuesta = self.api.patch(
+            f"{PRODUCTOS}{otro.pk}/", {"slug": "casa-del-pueblo"}, format="json"
+        )
+        self.assertIn("slug", respuesta.json()["campos"])
+        self.assertEqual(
+            self.api.patch(url, {"slug": "con espacios"}, format="json").status_code, 400
+        )
+        regenerado = self.api.patch(url, {"slug": ""}, format="json").json()["slug"]
+        self.assertEqual(regenerado, "casa-colonial")
 
 
 class VariantesTests(_Base):

@@ -124,16 +124,24 @@ def _direccion_a_datos(direccion):
 
 # Roles y capacidades del panel
 
+CATALOGO_VER = "catalogo.ver"
 CATALOGO_GESTIONAR = "catalogo.gestionar"
 INVENTARIO_GESTIONAR = "inventario.gestionar"
 PEDIDOS_GESTIONAR = "pedidos.gestionar"
 CLIENTES_VER = "clientes.ver"
-CAPACIDADES = (CATALOGO_GESTIONAR, INVENTARIO_GESTIONAR, PEDIDOS_GESTIONAR, CLIENTES_VER)
+CAPACIDADES = (
+    CATALOGO_VER,
+    CATALOGO_GESTIONAR,
+    INVENTARIO_GESTIONAR,
+    PEDIDOS_GESTIONAR,
+    CLIENTES_VER,
+)
 
 CAPACIDADES_POR_ROL = {
     roles.ADMINISTRADOR: CAPACIDADES,
-    roles.ENCARGADO_CATALOGO: (CATALOGO_GESTIONAR,),
-    roles.ENCARGADO_INVENTARIO: (INVENTARIO_GESTIONAR,),
+    roles.ENCARGADO_CATALOGO: (CATALOGO_VER, CATALOGO_GESTIONAR),
+    # Ve los productos para reponer stock, pero no los edita.
+    roles.ENCARGADO_INVENTARIO: (CATALOGO_VER, INVENTARIO_GESTIONAR),
     roles.ENCARGADO_PEDIDOS: (PEDIDOS_GESTIONAR,),
 }
 ALIAS_POR_ROL = {nombre: alias for alias, nombre in roles.ALIAS.items()}
