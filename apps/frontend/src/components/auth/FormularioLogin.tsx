@@ -40,8 +40,9 @@ export function FormularioLogin() {
     setErrorGeneral(null);
     marcarEnvio();
     try {
-      await login(datos);
-      router.replace(destinoTrasAcceso());
+      const usuario = await login(datos);
+      // Sin "siguiente", el personal entra directo al panel.
+      router.replace(destinoTrasAcceso(usuario.es_personal ? "/panel" : "/"));
     } catch (error) {
       setErrorGeneral(aplicarErroresApi(error, setError, CAMPOS));
     }

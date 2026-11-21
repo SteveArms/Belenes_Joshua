@@ -1,5 +1,7 @@
-/** Usuario autenticado (login/, registro/, yo/ y perfil/). Nunca incluye tokens. */
-export interface Usuario {
+import type { AccesoPanel } from "./panel/acceso";
+
+/** Datos de la cuenta (perfil/). Nunca incluye tokens. */
+export interface DatosCuenta {
   id: number;
   email: string;
   first_name: string;
@@ -8,6 +10,9 @@ export interface Usuario {
   /** Fecha ISO 8601. */
   fecha_creacion: string;
 }
+
+/** Usuario de la sesión (login/, registro/ y yo/): la cuenta más su acceso al panel. */
+export type Usuario = DatosCuenta & AccesoPanel;
 
 export interface DatosLogin {
   email: string;
@@ -24,7 +29,7 @@ export interface DatosRegistro {
 }
 
 /** PATCH /usuarios/perfil/: el email no se edita. */
-export type DatosPerfil = Partial<Pick<Usuario, "first_name" | "last_name" | "telefono">>;
+export type DatosPerfil = Partial<Pick<DatosCuenta, "first_name" | "last_name" | "telefono">>;
 
 export interface DatosCambioPassword {
   password_actual: string;

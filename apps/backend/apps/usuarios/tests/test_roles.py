@@ -115,6 +115,15 @@ class GruposTests(TestCase):
                     with self.subTest(rol=rol, permiso=f"{accion}_{modelo}"):
                         self.assertNotIn(f"facturacion.{accion}_{modelo}", permisos(rol))
 
+    def test_auditoria_solo_la_consulta_el_administrador(self):
+        self.assertIn("auditoria.view_registroauditoria", permisos(roles.ADMINISTRADOR))
+        for rol in roles.PERMISOS:
+            for accion in ("add", "change", "delete"):
+                with self.subTest(rol=rol, accion=accion):
+                    self.assertNotIn(f"auditoria.{accion}_registroauditoria", permisos(rol))
+        for rol in (roles.ENCARGADO_INVENTARIO, roles.ENCARGADO_CATALOGO, roles.ENCARGADO_PEDIDOS):
+            self.assertFalse(any(p.startswith("auditoria.") for p in permisos(rol)))
+
     def test_sincronizar_varias_veces_no_duplica(self):
         antes = {rol: permisos(rol) for rol in roles.PERMISOS}
         roles.sincronizar_roles(Group, Permission)

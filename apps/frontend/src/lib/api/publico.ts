@@ -1,4 +1,4 @@
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import type { ResultadoApi } from "@/types/api";
 
@@ -7,8 +7,13 @@ import { api, ErrorApi } from "./cliente";
 const REINTENTO_TRAS_FALLO = 30;
 
 /** Lectura pública cacheada que nunca lanza: devuelve { ok: false } si la API falla. */
-export async function leerPublico<T>(ruta: string, revalidacion: number): Promise<ResultadoApi<T>> {
+export async function leerPublico<T>(
+  ruta: string,
+  revalidacion: number,
+  etiquetas: string[] = [],
+): Promise<ResultadoApi<T>> {
   "use cache";
+  if (etiquetas.length) cacheTag(...etiquetas);
   try {
     const datos = await api.get<T>(ruta, {
       renovarSesion: false,

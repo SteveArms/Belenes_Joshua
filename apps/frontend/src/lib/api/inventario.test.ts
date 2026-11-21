@@ -7,7 +7,7 @@ import {
   obtenerProductosAgotados,
 } from "./inventario";
 
-vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
+vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock("./cliente", async (original) => ({
   ...(await original<typeof import("./cliente")>()),
   api: { get: vi.fn() },

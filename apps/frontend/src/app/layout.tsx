@@ -2,9 +2,6 @@ import type { Metadata } from "next";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 
 import { AuthProvider } from "@/components/auth/AuthProvider";
-import { CarritoProvider } from "@/components/carrito/CarritoProvider";
-import { Footer } from "@/components/layout/Footer";
-import { Header } from "@/components/layout/Header";
 import { ToastProvider } from "@/components/ui/Toast";
 
 import "./globals.css";
@@ -50,15 +47,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Saltar al contenido
         </a>
         <ToastProvider>
-          <AuthProvider>
-            <CarritoProvider>
-              <Header />
-              <main id="contenido" tabIndex={-1} className="flex-1">
-                {children}
-              </main>
-              <Footer />
-            </CarritoProvider>
-          </AuthProvider>
+          {/* La tienda y el panel ponen su propia plantilla con el <main id="contenido">. */}
+          <AuthProvider>{children}</AuthProvider>
         </ToastProvider>
       </body>
     </html>

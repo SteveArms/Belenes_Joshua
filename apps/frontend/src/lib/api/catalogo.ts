@@ -10,12 +10,13 @@ import type {
 
 import { construirConsultaProductos } from "@/lib/catalogo/filtros";
 
+import { ETIQUETA_CATALOGO } from "./etiquetas";
 import { leerPublico as leer } from "./publico";
 
 const REVALIDACION = 300;
 
 function leerPublico<T>(ruta: string) {
-  return leer<T>(ruta, REVALIDACION);
+  return leer<T>(ruta, REVALIDACION, [ETIQUETA_CATALOGO]);
 }
 
 export function obtenerCategoriasDestacadas() {

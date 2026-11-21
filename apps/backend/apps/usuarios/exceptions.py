@@ -43,6 +43,12 @@ class CSRFInvalido(APIException):
     default_detail = "Falta el token CSRF o no es válido. Pídelo en /api/usuarios/csrf/."
 
 
+class SinPermiso(APIException):
+    status_code = status.HTTP_403_FORBIDDEN
+    default_code = "sin_permiso"
+    default_detail = "No tienes permiso para realizar esta acción."
+
+
 class RolInvalido(ValueError):
     pass
 

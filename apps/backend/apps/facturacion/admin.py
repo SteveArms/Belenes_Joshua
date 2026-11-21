@@ -6,6 +6,7 @@ from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils.html import format_html
 
+from apps.auditoria import services as auditoria
 from apps.facturacion import services
 from apps.facturacion.excepciones import FacturacionError
 from apps.facturacion.models import (
@@ -307,7 +308,11 @@ class PedidoAdmin(admin.ModelAdmin):
         if request.method == "POST" and form.is_valid():
             try:
                 pedido = services.cambiar_estado(
-                    pedido, estado, request.user.pk, form.cleaned_data["comentario"]
+                    pedido,
+                    estado,
+                    request.user.pk,
+                    form.cleaned_data["comentario"],
+                    ip=auditoria.ip_de(request),
                 )
             except (FacturacionError, InventarioError) as error:
                 form.add_error(None, str(error))
@@ -351,6 +356,7 @@ class ConfiguracionTiendaAdmin(admin.ModelAdmin):
                 )
             },
         ),
+        ("Panel", {"fields": ("meta_ventas_mensual",)}),
     )
 
     def has_add_permission(self, request):

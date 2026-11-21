@@ -10,9 +10,10 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import F
+from django.db.models import Count, F, Q
 from django.utils import timezone
 
+from apps.auditoria import services as auditoria
 from apps.catalogo import services as catalogo
 from apps.inventario.excepciones import (
     CantidadInvalida,
@@ -65,6 +66,49 @@ class StockAdminDatos:
     umbral_stock_bajo: int
     estado: str
     fecha_actualizacion: object
+
+
+@dataclass(frozen=True)
+class StockPanelDatos:
+    variante_id: int
+    producto: str | None
+    tamano: str | None
+    sku: str | None
+    imagen_url: str | None
+    disponible: int
+    reservado: int
+    vendible: int
+    umbral_stock_bajo: int
+    estado: str
+
+
+@dataclass(frozen=True)
+class MovimientoPanelDatos:
+    id: int
+    fecha: object
+    variante_id: int
+    producto: str | None
+    tamano: str | None
+    tipo: str
+    tipo_nombre: str
+    cantidad: int
+    stock_resultante: int
+    motivo: str
+    referencia: str
+    usuario_id: int | None
+
+
+@dataclass(frozen=True)
+class ResumenInventario:
+    total_variantes: int
+    agotados: int
+    stock_bajo: int
+
+
+@dataclass(frozen=True)
+class ResumenStockVariante:
+    vendible: int
+    estado: str
 
 
 @dataclass(frozen=True)
@@ -151,6 +195,25 @@ def obtener_stock_multiple(variante_ids):
     return vendibles
 
 
+def obtener_resumen_stock(variante_ids):
+    """{variante_id: ResumenStockVariante} en una sola consulta; sin fila de stock, agotada."""
+    resumen = dict.fromkeys(variante_ids, ResumenStockVariante(0, EstadoStock.AGOTADO))
+    for stock in Stock.objects.filter(variante_id__in=list(resumen)):
+        resumen[stock.variante_id] = ResumenStockVariante(
+            max(stock.cantidad_vendible, 0), stock.estado
+        )
+    return resumen
+
+
+def obtener_ids_variantes_con_stock():
+    """Ids de las variantes que tienen al menos una unidad vendible."""
+    return set(
+        Stock.objects.filter(cantidad_disponible__gt=F("cantidad_reservada")).values_list(
+            "variante_id", flat=True
+        )
+    )
+
+
 def obtener_disponibilidad_productos(producto_ids):
     variantes = catalogo.obtener_ids_variantes_activas(producto_ids)
     vendibles = obtener_stock_multiple([v for ids in variantes.values() for v in ids])
@@ -220,10 +283,121 @@ def detallar_stock(stocks):
     return resultado
 
 
-def filtrar_movimientos(variante_id=None, tipo=None, desde=None, hasta=None):
+def _asegurar_filas_de_stock():
+    # Una variante sin fila de stock no saldría en el panel; se le crea con 0 unidades.
+    faltantes = catalogo.obtener_ids_todas_las_variantes() - set(
+        Stock.objects.values_list("variante_id", flat=True)
+    )
+    if faltantes:
+        Stock.objects.bulk_create(
+            [Stock(variante_id=variante_id) for variante_id in faltantes], ignore_conflicts=True
+        )
+
+
+def filtrar_stock_panel(estado=None, busqueda="", variante_id=None):
+    _asegurar_filas_de_stock()
+    stocks = filtrar_stock(estado)
+    if variante_id is not None:
+        stocks = stocks.filter(variante_id=variante_id)
+    if busqueda.strip():
+        stocks = stocks.filter(variante_id__in=catalogo.buscar_ids_variantes(busqueda))
+    return stocks
+
+
+def detallar_stock_panel(stocks):
+    stocks = list(stocks)
+    variantes = catalogo.obtener_variantes_por_ids(s.variante_id for s in stocks)
+    imagenes = catalogo.obtener_imagenes_principales({v.producto_id for v in variantes.values()})
+    resultado = []
+    for stock in stocks:
+        variante = variantes.get(stock.variante_id)
+        imagen = imagenes.get(variante.producto_id) if variante else None
+        resultado.append(
+            StockPanelDatos(
+                variante_id=stock.variante_id,
+                producto=variante.producto_nombre if variante else None,
+                tamano=variante.nombre if variante else None,
+                sku=variante.sku if variante else None,
+                imagen_url=imagen.url if imagen else None,
+                disponible=stock.cantidad_disponible,
+                reservado=stock.cantidad_reservada,
+                vendible=stock.cantidad_vendible,
+                umbral_stock_bajo=stock.umbral_stock_bajo,
+                estado=stock.estado,
+            )
+        )
+    return resultado
+
+
+def resumir_inventario():
+    _asegurar_filas_de_stock()
+    conteo = Stock.objects.annotate(
+        vendible=F("cantidad_disponible") - F("cantidad_reservada")
+    ).aggregate(
+        total_variantes=Count("pk"),
+        agotados=Count("pk", filter=Q(vendible__lte=0)),
+        stock_bajo=Count("pk", filter=Q(vendible__gt=0, vendible__lte=F("umbral_stock_bajo"))),
+    )
+    return ResumenInventario(**conteo)
+
+
+def listar_stock_bajo(limite=10):
+    """Las variantes con stock bajo, de menos a más unidades vendibles."""
+    stocks = filtrar_stock_panel(EstadoStock.STOCK_BAJO).order_by("vendible", "variante_id")
+    return detallar_stock_panel(stocks[:limite])
+
+
+@transaction.atomic
+def cambiar_umbral(variante_id, umbral, usuario_id, ip=None):
+    _validar_cantidad(umbral, minimo=0)
+    stock = _bloquear_o_crear(variante_id)
+    anterior = stock.umbral_stock_bajo
+    if umbral != anterior:
+        stock.umbral_stock_bajo = umbral
+        stock.save(update_fields=["umbral_stock_bajo", "fecha_actualizacion"])
+        auditoria.registrar(
+            auditoria.Accion.ACTUALIZAR,
+            "inventario",
+            usuario_id=usuario_id,
+            objeto_tipo="variante",
+            objeto_id=variante_id,
+            descripcion=f"Mínimo de stock de la variante {variante_id}: {anterior} → {umbral}",
+            datos_antes={"umbral_stock_bajo": anterior},
+            datos_despues={"umbral_stock_bajo": umbral},
+            ip=ip,
+        )
+    return detallar_stock_panel([stock])[0]
+
+
+def detallar_movimientos(movimientos):
+    """Movimientos con el nombre del producto y el tamaño, para el historial del panel."""
+    movimientos = list(movimientos)
+    variantes = catalogo.obtener_variantes_por_ids({m.variante_id for m in movimientos})
+    return [
+        MovimientoPanelDatos(
+            id=m.pk,
+            fecha=m.fecha,
+            variante_id=m.variante_id,
+            producto=getattr(variantes.get(m.variante_id), "producto_nombre", None),
+            tamano=getattr(variantes.get(m.variante_id), "nombre", None),
+            tipo=m.tipo,
+            tipo_nombre=m.get_tipo_display(),
+            cantidad=m.cantidad,
+            stock_resultante=m.stock_resultante,
+            motivo=m.motivo,
+            referencia=m.referencia,
+            usuario_id=m.usuario_id,
+        )
+        for m in movimientos
+    ]
+
+
+def filtrar_movimientos(variante_id=None, tipo=None, desde=None, hasta=None, busqueda=""):
     movimientos = MovimientoInventario.objects.all()
     if variante_id is not None:
         movimientos = movimientos.filter(variante_id=variante_id)
+    if busqueda.strip():
+        movimientos = movimientos.filter(variante_id__in=catalogo.buscar_ids_variantes(busqueda))
     if tipo:
         movimientos = movimientos.filter(tipo=tipo)
     if desde:
@@ -246,30 +420,56 @@ def verificar_stock(items):
 # Operaciones
 
 
+def crear_stock_inicial(variante_id):
+    """Fila de stock en 0 para una variante nueva; si ya existe, no la toca."""
+    Stock.objects.get_or_create(variante_id=variante_id)
+
+
+def _auditar_movimiento(stock, anterior, descripcion, motivo, usuario_id, ip):
+    # Los movimientos del sistema (ventas, reservas, cargas de prueba) no llevan usuario.
+    if usuario_id is None:
+        return
+    auditoria.registrar(
+        auditoria.Accion.ACTUALIZAR,
+        "inventario",
+        usuario_id=usuario_id,
+        objeto_tipo="variante",
+        objeto_id=stock.variante_id,
+        descripcion=f"{descripcion} de la variante {stock.variante_id}: {motivo}",
+        datos_antes={"disponible": anterior},
+        datos_despues={"disponible": stock.cantidad_disponible},
+        ip=ip,
+    )
+
+
 @transaction.atomic
-def registrar_entrada(variante_id, cantidad, motivo, usuario_id=None):
+def registrar_entrada(variante_id, cantidad, motivo, usuario_id=None, ip=None):
     _validar_cantidad(cantidad)
     stock = _bloquear_o_crear(variante_id)
+    anterior = stock.cantidad_disponible
     stock.cantidad_disponible += cantidad
     _guardar(stock)
     _registrar(stock, TipoMovimiento.ENTRADA, cantidad, motivo, usuario_id=usuario_id)
+    _auditar_movimiento(stock, anterior, "Entrada de stock", motivo, usuario_id, ip)
     return _a_datos(stock)
 
 
 @transaction.atomic
-def ajustar_stock(variante_id, nueva_cantidad, motivo, usuario_id=None):
+def ajustar_stock(variante_id, nueva_cantidad, motivo, usuario_id=None, ip=None):
     _validar_cantidad(nueva_cantidad, minimo=0)
     stock = _bloquear_o_crear(variante_id)
     if nueva_cantidad < stock.cantidad_reservada:
         raise CantidadInvalida(
             f"La cantidad no puede ser menor que lo reservado ({stock.cantidad_reservada})."
         )
-    diferencia = nueva_cantidad - stock.cantidad_disponible
+    anterior = stock.cantidad_disponible
+    diferencia = nueva_cantidad - anterior
     if diferencia:
         stock.cantidad_disponible = nueva_cantidad
         _guardar(stock)
         tipo = TipoMovimiento.AJUSTE_POSITIVO if diferencia > 0 else TipoMovimiento.AJUSTE_NEGATIVO
         _registrar(stock, tipo, abs(diferencia), motivo, usuario_id=usuario_id)
+        _auditar_movimiento(stock, anterior, "Ajuste de stock", motivo, usuario_id, ip)
     return _a_datos(stock)
 
 

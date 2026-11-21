@@ -69,3 +69,15 @@ class ObtenerEmailsPorIdsTests(TestCase):
 
     def test_sin_ids_devuelve_un_diccionario_vacio(self):
         self.assertEqual(obtener_emails_por_ids([]), {})
+
+
+class EnlaceWhatsappTests(TestCase):
+    def test_formatos_de_celular(self):
+        from apps.usuarios.services import enlace_whatsapp
+
+        for telefono in ("987654321", "+51 987 654 321", "51-987-654-321"):
+            with self.subTest(telefono=telefono):
+                self.assertEqual(enlace_whatsapp(telefono), "https://wa.me/51987654321")
+        for telefono in ("", "123", "014445566"):
+            with self.subTest(telefono=telefono):
+                self.assertIsNone(enlace_whatsapp(telefono))

@@ -22,6 +22,7 @@ SOLO_LECTURA = {
     "facturacion.lineapedido",
     "facturacion.historialestadopedido",
     "facturacion.correlativopedido",
+    "auditoria.registroauditoria",
 }
 
 # "app.*" son todos los permisos de la app; "app.codename" es uno concreto.
@@ -32,6 +33,7 @@ PERMISOS = {
         "usuarios.*",
         "facturacion.*",
         "carrito.*",
+        "auditoria.*",
     ],
     ENCARGADO_INVENTARIO: [
         "catalogo.view_categoria",

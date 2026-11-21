@@ -93,7 +93,9 @@ async function enviar(ruta: string, opciones: RequestInit): Promise<Response> {
   const metodo = (opciones.method ?? "GET").toUpperCase();
   const cabeceras = new Headers(opciones.headers);
   if (!cabeceras.has("Accept")) cabeceras.set("Accept", "application/json");
-  if (opciones.body !== undefined && !cabeceras.has("Content-Type")) {
+  // Con FormData el navegador pone el Content-Type con su boundary.
+  const esFormulario = opciones.body instanceof FormData;
+  if (opciones.body !== undefined && !esFormulario && !cabeceras.has("Content-Type")) {
     cabeceras.set("Content-Type", "application/json");
   }
   if (!METODOS_SEGUROS.has(metodo)) {
@@ -194,6 +196,58 @@ export async function solicitar<T>(ruta: string, opciones: OpcionesSolicitud = {
 
 type OpcionesSinCuerpo = Omit<OpcionesSolicitud, "method" | "body">;
 
+function enviarConProgreso(
+  ruta: string,
+  datos: FormData,
+  alProgreso: (fraccion: number) => void,
+): Promise<{ estado: number; cuerpo: unknown }> {
+  return new Promise((resolver, rechazar) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", construirUrl(ruta));
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Accept", "application/json");
+    const csrf = tokenCsrf();
+    if (csrf) xhr.setRequestHeader("X-CSRFToken", csrf);
+    xhr.upload.onprogress = (evento) => {
+      if (evento.lengthComputable) alProgreso(evento.loaded / evento.total);
+    };
+    xhr.onload = () => {
+      let cuerpo: unknown;
+      try {
+        cuerpo = xhr.responseText ? JSON.parse(xhr.responseText) : undefined;
+      } catch {
+        cuerpo = undefined;
+      }
+      resolver({ estado: xhr.status, cuerpo });
+    };
+    xhr.onerror = () => rechazar(new ErrorApi("sin_conexion", "No se pudo contactar con el servidor.", 0));
+    xhr.send(datos);
+  });
+}
+
+/**
+ * POST multipart que informa el progreso de la subida (fetch no lo permite).
+ * Ante un 401 renueva la sesión una vez y repite.
+ */
+export async function subirConProgreso<T>(
+  ruta: string,
+  datos: FormData,
+  alProgreso: (fraccion: number) => void,
+): Promise<T> {
+  let respuesta = await enviarConProgreso(ruta, datos, alProgreso);
+  if (respuesta.estado === 401 && (await renovarSesion())) {
+    respuesta = await enviarConProgreso(ruta, datos, alProgreso);
+  }
+  if (respuesta.estado < 200 || respuesta.estado >= 300) {
+    const { cuerpo } = respuesta;
+    if (esRespuestaError(cuerpo)) {
+      throw new ErrorApi(cuerpo.error, cuerpo.detalle, respuesta.estado, cuerpo.campos);
+    }
+    throw new ErrorApi("error_http", `El servidor respondió con el código ${respuesta.estado}.`, respuesta.estado);
+  }
+  return respuesta.cuerpo as T;
+}
+
 export const api = {
   get: <T>(ruta: string, opciones?: OpcionesSinCuerpo) =>
     solicitar<T>(ruta, { ...opciones, method: "GET" }),
@@ -205,4 +259,7 @@ export const api = {
     solicitar<T>(ruta, { ...opciones, method: "PATCH", body: JSON.stringify(datos ?? {}) }),
   delete: <T>(ruta: string, opciones?: OpcionesSinCuerpo) =>
     solicitar<T>(ruta, { ...opciones, method: "DELETE" }),
+  /** POST multipart, por ejemplo para subir imágenes. */
+  postFormulario: <T>(ruta: string, datos: FormData, opciones?: OpcionesSinCuerpo) =>
+    solicitar<T>(ruta, { ...opciones, method: "POST", body: datos }),
 };

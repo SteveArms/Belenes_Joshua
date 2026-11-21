@@ -55,6 +55,8 @@ LOCAL_APPS = [
     "apps.inventario",
     "apps.carrito",
     "apps.facturacion",
+    "apps.auditoria",
+    "apps.panel",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -121,6 +123,10 @@ TIME_ZONE = env("TIME_ZONE", default="America/Lima")
 USE_I18N = True
 USE_TZ = True
 
+# Revalidación de la caché del frontend tras cambios en el catálogo (vacío: desactivada).
+FRONTEND_REVALIDACION_URL = env("FRONTEND_REVALIDACION_URL", default="")
+REVALIDACION_SECRETO = env("REVALIDACION_SECRETO", default="")
+
 # Moneda de la tienda (los precios se guardan con DecimalField).
 MONEDA = env("MONEDA", default="PEN")
 
@@ -175,6 +181,8 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login_ip": env("LOGIN_LIMITE_POR_IP", default="10/min"),
         "login_email": env("LOGIN_LIMITE_POR_EMAIL", default="5/min"),
+        "login_personal_minuto": env("LOGIN_PERSONAL_LIMITE_POR_MINUTO", default="3/min"),
+        "login_personal_hora": env("LOGIN_PERSONAL_LIMITE_POR_HORA", default="10/hour"),
         "registro_ip": env("REGISTRO_LIMITE_POR_IP", default="10/hour"),
         "cambiar_password": env("CAMBIAR_PASSWORD_LIMITE", default="5/min"),
         "carrito_escritura": env("CARRITO_LIMITE_ESCRITURAS", default="60/min"),

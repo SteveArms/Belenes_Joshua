@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 from django.conf import settings
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
@@ -7,6 +9,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.auditoria import services as auditoria
 from apps.usuarios import cookies, services
 from apps.usuarios.csrf import validar_csrf
 from apps.usuarios.exceptions import DemasiadosIntentos, SesionInvalida
@@ -22,8 +25,17 @@ from apps.usuarios.throttles import (
     CambiarPasswordThrottle,
     LoginEmailThrottle,
     LoginIPThrottle,
+    LoginPersonalHoraThrottle,
+    LoginPersonalMinutoThrottle,
     RegistroIPThrottle,
 )
+
+
+def _datos_usuario(usuario):
+    """Datos públicos del usuario más su acceso al panel (es_personal, roles y capacidades)."""
+    datos = UsuarioSerializer(usuario).data
+    datos.update(asdict(services.obtener_acceso(usuario)))
+    return datos
 
 
 def _refresh_de_la_cookie(request):
@@ -58,14 +70,20 @@ class CSRFView(APIView):
 
 
 class LoginView(_ConLimiteDeIntentos, _SinSesion):
-    throttle_classes = (LoginIPThrottle, LoginEmailThrottle)
+    throttle_classes = (
+        LoginIPThrottle,
+        LoginEmailThrottle,
+        LoginPersonalMinutoThrottle,
+        LoginPersonalHoraThrottle,
+    )
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         usuario = services.autenticar_usuario(request=request, **serializer.validated_data)
         tokens = services.generar_tokens(usuario)
-        respuesta = Response(UsuarioSerializer(usuario).data)
+        services.registrar_inicio_sesion(usuario, ip=auditoria.ip_de(request))
+        respuesta = Response(_datos_usuario(usuario))
         return cookies.establecer(respuesta, tokens)
 
 
@@ -77,7 +95,7 @@ class RegistroView(_ConLimiteDeIntentos, _SinSesion):
         serializer.is_valid(raise_exception=True)
         usuario = services.registrar_usuario(**serializer.validated_data)
         tokens = services.generar_tokens(usuario)
-        respuesta = Response(UsuarioSerializer(usuario).data, status=status.HTTP_201_CREATED)
+        respuesta = Response(_datos_usuario(usuario), status=status.HTTP_201_CREATED)
         return cookies.establecer(respuesta, tokens)
 
 
@@ -106,7 +124,7 @@ class YoView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
-        return Response(UsuarioSerializer(request.user).data)
+        return Response(_datos_usuario(request.user))
 
 
 class PerfilView(APIView):

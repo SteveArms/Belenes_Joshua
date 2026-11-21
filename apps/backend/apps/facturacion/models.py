@@ -52,6 +52,15 @@ class ConfiguracionTienda(models.Model):
         default=3,
         validators=[MinValueValidator(1)],
     )
+    meta_ventas_mensual = models.DecimalField(
+        "meta de ventas mensual",
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[NO_NEGATIVO],
+        help_text="Opcional. Se muestra como indicador en el panel de administración.",
+    )
 
     class Meta:
         verbose_name = "configuración de la tienda"

@@ -27,6 +27,8 @@ interface PropsInput extends ComponentProps<"input"> {
   accesorio?: ReactNode;
   /** Enlace o acción alineada a la derecha de la etiqueta. */
   accionEtiqueta?: ReactNode;
+  /** Etiqueta pequeña en mayúsculas, como en los formularios del panel. */
+  etiquetaMayusculas?: boolean;
 }
 
 export function Input({
@@ -40,6 +42,7 @@ export function Input({
   accesorio,
   accionEtiqueta,
   variante = "blanco",
+  etiquetaMayusculas = false,
   id,
   ...props
 }: PropsInput) {
@@ -54,7 +57,13 @@ export function Input({
       <div className="flex items-baseline justify-between gap-4">
         <label
           htmlFor={idCampo}
-          className={etiquetaOculta ? "sr-only" : "text-sm font-medium text-marino-oscuro"}
+          className={
+            etiquetaOculta
+              ? "sr-only"
+              : etiquetaMayusculas
+                ? "text-xs font-semibold tracking-[0.12em] text-marino-oscuro uppercase"
+                : "text-sm font-medium text-marino-oscuro"
+          }
         >
           {etiqueta}
         </label>

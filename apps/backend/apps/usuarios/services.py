@@ -12,6 +12,7 @@ from django.contrib.auth.models import Group, Permission, update_last_login
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from rest_framework.exceptions import AuthenticationFailed, ValidationError
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
@@ -19,6 +20,7 @@ from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.auditoria import services as auditoria
 from apps.usuarios import roles
 from apps.usuarios.exceptions import (
     CredencialesInvalidas,
@@ -51,6 +53,23 @@ class UsuarioDatos:
     last_name: str
     telefono: str
     is_active: bool
+
+
+@dataclass(frozen=True)
+class ClienteDatos:
+    id: int
+    nombre: str
+    iniciales: str
+    email: str
+    telefono: str
+    fecha_registro: object
+
+
+@dataclass(frozen=True)
+class AccesoPersonal:
+    es_personal: bool
+    roles: tuple
+    capacidades: tuple
 
 
 @dataclass(frozen=True)
@@ -88,13 +107,134 @@ def obtener_emails_por_ids(usuario_ids):
 
 def obtener_direccion(usuario_id, direccion_id):
     """Devuelve DireccionDatos o None si no existe o pertenece a otro usuario."""
-    direccion = Direccion.objects.filter(pk=direccion_id, usuario_id=usuario_id).first()
+    return _direccion_a_datos(
+        Direccion.objects.filter(pk=direccion_id, usuario_id=usuario_id).first()
+    )
+
+
+def _direccion_a_datos(direccion):
     if direccion is None:
         return None
     return DireccionDatos(
         id=direccion.pk,
         usuario_id=direccion.usuario_id,
         **{campo: getattr(direccion, campo) for campo in CAMPOS_DIRECCION},
+    )
+
+
+# Roles y capacidades del panel
+
+CATALOGO_VER = "catalogo.ver"
+CATALOGO_GESTIONAR = "catalogo.gestionar"
+INVENTARIO_VER = "inventario.ver"
+INVENTARIO_GESTIONAR = "inventario.gestionar"
+PEDIDOS_GESTIONAR = "pedidos.gestionar"
+CLIENTES_VER = "clientes.ver"
+CAPACIDADES = (
+    CATALOGO_VER,
+    CATALOGO_GESTIONAR,
+    INVENTARIO_VER,
+    INVENTARIO_GESTIONAR,
+    PEDIDOS_GESTIONAR,
+    CLIENTES_VER,
+)
+
+CAPACIDADES_POR_ROL = {
+    roles.ADMINISTRADOR: CAPACIDADES,
+    # Cada encargado ve la sección del otro sin poder modificarla.
+    roles.ENCARGADO_CATALOGO: (CATALOGO_VER, CATALOGO_GESTIONAR, INVENTARIO_VER),
+    roles.ENCARGADO_INVENTARIO: (CATALOGO_VER, INVENTARIO_VER, INVENTARIO_GESTIONAR),
+    roles.ENCARGADO_PEDIDOS: (PEDIDOS_GESTIONAR,),
+}
+ALIAS_POR_ROL = {nombre: alias for alias, nombre in roles.ALIAS.items()}
+SIN_ACCESO = AccesoPersonal(es_personal=False, roles=(), capacidades=())
+
+
+def obtener_acceso(usuario):
+    """Roles (por su alias) y capacidades del panel; un cliente no tiene ninguno."""
+    if not (usuario and usuario.is_authenticated and usuario.is_active and usuario.is_staff):
+        return SIN_ACCESO
+    nombres = set(
+        usuario.groups.filter(name__in=CAPACIDADES_POR_ROL).values_list("name", flat=True)
+    )
+    if not nombres:
+        return SIN_ACCESO
+    otorgadas = {c for nombre in nombres for c in CAPACIDADES_POR_ROL[nombre]}
+    return AccesoPersonal(
+        es_personal=True,
+        roles=tuple(ALIAS_POR_ROL[nombre] for nombre in CAPACIDADES_POR_ROL if nombre in nombres),
+        capacidades=tuple(c for c in CAPACIDADES if c in otorgadas),
+    )
+
+
+def tiene_capacidad(usuario, capacidad):
+    return capacidad in obtener_acceso(usuario).capacidades
+
+
+# Clientes (lectura para el panel)
+
+
+def _iniciales(usuario):
+    partes = [usuario.first_name.strip(), usuario.last_name.strip()]
+    letras = "".join(parte[0] for parte in partes if parte)
+    return (letras or usuario.email[:1]).upper()
+
+
+def _cliente_a_datos(usuario):
+    return ClienteDatos(
+        id=usuario.pk,
+        nombre=usuario.get_full_name() or usuario.email,
+        iniciales=_iniciales(usuario),
+        email=usuario.email,
+        telefono=usuario.telefono,
+        fecha_registro=usuario.fecha_creacion,
+    )
+
+
+def _clientes():
+    return Usuario.objects.filter(is_staff=False, is_superuser=False)
+
+
+def filtrar_clientes(busqueda=""):
+    """Queryset para paginar; se convierte con detallar_clientes."""
+    clientes = _clientes()
+    texto = (busqueda or "").strip()
+    if texto:
+        filtro = Q(email__icontains=texto) | Q(telefono__icontains=texto)
+        for palabra in texto.split():
+            filtro |= Q(first_name__icontains=palabra) | Q(last_name__icontains=palabra)
+        clientes = clientes.filter(filtro)
+    return clientes.order_by("-fecha_creacion", "-id")
+
+
+def detallar_clientes(clientes):
+    return [_cliente_a_datos(usuario) for usuario in clientes]
+
+
+def obtener_cliente(usuario_id):
+    """ClienteDatos de un cliente (no personal) o None."""
+    usuario = _clientes().filter(pk=usuario_id).first()
+    return _cliente_a_datos(usuario) if usuario else None
+
+
+def contar_clientes():
+    return _clientes().count()
+
+
+def enlace_whatsapp(telefono):
+    """Chat de WhatsApp con un celular peruano; None si el número no es válido."""
+    digitos = "".join(c for c in telefono or "" if c.isdigit())
+    if len(digitos) == 11 and digitos.startswith("51"):
+        digitos = digitos[2:]
+    if len(digitos) != 9 or not digitos.startswith("9"):
+        return None
+    return f"https://wa.me/51{digitos}"
+
+
+def obtener_direccion_principal(usuario_id):
+    """La marcada como principal o, si no hay, la más antigua."""
+    return _direccion_a_datos(
+        listar_direcciones(usuario_id).order_by("-es_principal", "id").first()
     )
 
 
@@ -111,6 +251,20 @@ def autenticar_usuario(email, password, request=None):
     if usuario is None:
         raise CredencialesInvalidas()
     return usuario
+
+
+def registrar_inicio_sesion(usuario, ip=None):
+    if not usuario.is_staff:
+        return None
+    return auditoria.registrar(
+        auditoria.Accion.INICIO_SESION,
+        "usuarios",
+        usuario_id=usuario.pk,
+        objeto_tipo="usuario",
+        objeto_id=usuario.pk,
+        descripcion=f"Inicio de sesión de {usuario.email}",
+        ip=ip,
+    )
 
 
 def generar_tokens(usuario):

@@ -1,0 +1,78 @@
+import { IconoAlerta, IconoBilletes, IconoTendencia } from "@/components/ui/Iconos";
+import { formatearPrecio } from "@/lib/formato";
+import { formatearVariacion } from "@/lib/panel/formato";
+import type { Metricas } from "@/types/panel";
+
+import { Insignia } from "../EstadoBadge";
+import { TarjetaMetrica } from "../TarjetaMetrica";
+
+const porcentaje = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 1 });
+
+export function TarjetasMetricas({ metricas }: { metricas: Metricas }) {
+  const { pedidos, ventas, inventario } = metricas;
+  return (
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 2xl:grid-cols-4">
+      {pedidos && (
+        <TarjetaMetrica
+          etiqueta="Pedidos pendientes"
+          valor={pedidos.pendientes}
+          adorno={
+            pedidos.pendientes > 0 && (
+              <Insignia tono="aviso" punto>
+                Por atender
+              </Insignia>
+            )
+          }
+          detalle={
+            pedidos.urgentes > 0 && (
+              <span title={`Vencen en menos de ${pedidos.horas_urgente} horas`}>
+                {pedidos.urgentes === 1 ? "1 urgente" : `${pedidos.urgentes} urgentes`}
+              </span>
+            )
+          }
+        />
+      )}
+      {ventas && (
+        <TarjetaMetrica
+          etiqueta="Ventas de hoy"
+          valor={formatearPrecio(ventas.hoy)}
+          tono="dorado"
+          adorno={<IconoBilletes tamano={24} className="text-dorado-oscuro" />}
+          detalle={
+            ventas.variacion_porcentaje !== null && (
+              <>{formatearVariacion(ventas.variacion_porcentaje)} vs ayer</>
+            )
+          }
+        />
+      )}
+      {ventas && (
+        <TarjetaMetrica
+          etiqueta="Ventas del mes"
+          valor={formatearPrecio(ventas.mes)}
+          tono="dorado"
+          adorno={<IconoTendencia tamano={24} className="text-dorado-oscuro" />}
+          detalle={
+            ventas.porcentaje_meta !== null && (
+              <>Meta {porcentaje.format(ventas.porcentaje_meta)} %</>
+            )
+          }
+        />
+      )}
+      {inventario && (
+        <TarjetaMetrica
+          etiqueta="Productos con stock bajo"
+          valor={inventario.stock_bajo}
+          tono={inventario.stock_bajo > 0 ? "peligro" : "marino"}
+          adorno={
+            inventario.stock_bajo > 0 && (
+              <Insignia tono="peligro" icono={<IconoAlerta tamano={14} />}>
+                Atención
+              </Insignia>
+            )
+          }
+          detalle={inventario.stock_bajo > 0 ? "Piezas críticas" : "Todo en orden"}
+        />
+      )}
+    </div>
+  );
+}
