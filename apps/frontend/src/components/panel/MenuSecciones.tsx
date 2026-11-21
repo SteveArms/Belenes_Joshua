@@ -29,7 +29,7 @@ export function MenuSecciones({ alNavegar }: { alNavegar?: () => void }) {
               className={`flex min-h-12 items-center gap-4 rounded-sm px-5 text-lg transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blanco ${
                 activa
                   ? "bg-dorado-oscuro font-semibold text-blanco"
-                  : "text-blanco/85 hover:bg-blanco/10 hover:text-blanco"
+                  : "text-bruma hover:bg-blanco/10 hover:text-crema"
               }`}
             >
               <Icono tamano={22} />

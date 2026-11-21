@@ -31,12 +31,12 @@ export function TarjetaMetrica({
   return (
     <section
       className={`flex flex-col justify-between gap-6 rounded-lg border border-transparent p-6 shadow-tarjeta xl:p-8 ${
-        destacada ? "bg-marino text-blanco" : "bg-blanco"
+        destacada ? "luz-marino text-crema" : "bg-blanco"
       }`}
     >
       <div className="flex items-start justify-between gap-3">
         <h2
-          className={`text-sm font-semibold tracking-[0.12em] uppercase ${destacada ? "text-blanco/85" : "text-tinta"}`}
+          className={`text-sm font-semibold tracking-[0.12em] uppercase ${destacada ? "text-bruma" : "text-tinta"}`}
         >
           {etiqueta}
         </h2>
@@ -44,12 +44,12 @@ export function TarjetaMetrica({
       </div>
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
         <p
-          className={`font-serif text-4xl leading-none font-medium tabular-nums ${destacada ? "text-blanco" : TONOS_VALOR[tono]}`}
+          className={`font-serif text-4xl leading-none font-medium tabular-nums ${destacada ? "text-crema" : TONOS_VALOR[tono]}`}
         >
           {valor}
         </p>
         {detalle && (
-          <p className={`text-sm ${destacada ? "text-blanco/85" : "text-tinta"}`}>{detalle}</p>
+          <p className={`text-sm ${destacada ? "text-bruma" : "text-tinta"}`}>{detalle}</p>
         )}
       </div>
     </section>

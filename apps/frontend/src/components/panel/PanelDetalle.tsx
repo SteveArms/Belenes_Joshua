@@ -29,8 +29,8 @@ export function PanelDetalle({
   const encabezado = (
     <div className="flex items-start justify-between gap-4">
       {variante === "marino" ? (
-        <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.15em] text-blanco uppercase">
-          <span aria-hidden>✦</span>
+        <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.15em] text-crema uppercase">
+          <span aria-hidden className="text-dorado-suave">✦</span>
           {etiqueta}
         </p>
       ) : (
@@ -45,7 +45,7 @@ export function PanelDetalle({
       aria-label={etiqueta}
       className="overflow-hidden rounded-lg border border-transparent bg-blanco shadow-tarjeta lg:sticky lg:top-6"
     >
-      {variante === "marino" && <div className="bg-marino px-6 py-5 xl:px-9">{encabezado}</div>}
+      {variante === "marino" && <div className="luz-marino px-6 py-5 xl:px-9">{encabezado}</div>}
       <div className="flex flex-col gap-8 p-6 xl:p-9">
         {(variante === "claro" || titulo) && (
           <div>
