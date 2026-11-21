@@ -10,6 +10,8 @@ ACCESO = {
     "clientes": {"administrador"},
     "metricas": set(ROLES),
 }
+# Roles que solo leen un grupo: GET sí, cambios no.
+SOLO_LECTURA = {"inventario": {"catalogo"}}
 
 
 class PermisosDelPanelTests(TestCase):
@@ -47,7 +49,8 @@ class PermisosDelPanelTests(TestCase):
                 for metodo, ruta in rutas:
                     with self.subTest(rol=rol, metodo=metodo, ruta=ruta):
                         respuesta = self.pedir(usuario, metodo, ruta)
-                        if rol in ACCESO[grupo]:
+                        lee = metodo == "get" and rol in SOLO_LECTURA.get(grupo, set())
+                        if rol in ACCESO[grupo] or lee:
                             # Puede fallar la validación del cuerpo vacío, pero no el permiso.
                             self.assertNotIn(respuesta.status_code, (401, 403))
                         else:

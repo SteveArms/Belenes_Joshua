@@ -83,6 +83,22 @@ class StockPanelDatos:
 
 
 @dataclass(frozen=True)
+class MovimientoPanelDatos:
+    id: int
+    fecha: object
+    variante_id: int
+    producto: str | None
+    tamano: str | None
+    tipo: str
+    tipo_nombre: str
+    cantidad: int
+    stock_resultante: int
+    motivo: str
+    referencia: str
+    usuario_id: int | None
+
+
+@dataclass(frozen=True)
 class ResumenInventario:
     total_variantes: int
     agotados: int
@@ -278,9 +294,11 @@ def _asegurar_filas_de_stock():
         )
 
 
-def filtrar_stock_panel(estado=None, busqueda=""):
+def filtrar_stock_panel(estado=None, busqueda="", variante_id=None):
     _asegurar_filas_de_stock()
     stocks = filtrar_stock(estado)
+    if variante_id is not None:
+        stocks = stocks.filter(variante_id=variante_id)
     if busqueda.strip():
         stocks = stocks.filter(variante_id__in=catalogo.buscar_ids_variantes(busqueda))
     return stocks
@@ -351,10 +369,35 @@ def cambiar_umbral(variante_id, umbral, usuario_id, ip=None):
     return detallar_stock_panel([stock])[0]
 
 
-def filtrar_movimientos(variante_id=None, tipo=None, desde=None, hasta=None):
+def detallar_movimientos(movimientos):
+    """Movimientos con el nombre del producto y el tamaño, para el historial del panel."""
+    movimientos = list(movimientos)
+    variantes = catalogo.obtener_variantes_por_ids({m.variante_id for m in movimientos})
+    return [
+        MovimientoPanelDatos(
+            id=m.pk,
+            fecha=m.fecha,
+            variante_id=m.variante_id,
+            producto=getattr(variantes.get(m.variante_id), "producto_nombre", None),
+            tamano=getattr(variantes.get(m.variante_id), "nombre", None),
+            tipo=m.tipo,
+            tipo_nombre=m.get_tipo_display(),
+            cantidad=m.cantidad,
+            stock_resultante=m.stock_resultante,
+            motivo=m.motivo,
+            referencia=m.referencia,
+            usuario_id=m.usuario_id,
+        )
+        for m in movimientos
+    ]
+
+
+def filtrar_movimientos(variante_id=None, tipo=None, desde=None, hasta=None, busqueda=""):
     movimientos = MovimientoInventario.objects.all()
     if variante_id is not None:
         movimientos = movimientos.filter(variante_id=variante_id)
+    if busqueda.strip():
+        movimientos = movimientos.filter(variante_id__in=catalogo.buscar_ids_variantes(busqueda))
     if tipo:
         movimientos = movimientos.filter(tipo=tipo)
     if desde:

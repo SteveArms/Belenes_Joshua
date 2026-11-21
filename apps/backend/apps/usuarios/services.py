@@ -126,12 +126,14 @@ def _direccion_a_datos(direccion):
 
 CATALOGO_VER = "catalogo.ver"
 CATALOGO_GESTIONAR = "catalogo.gestionar"
+INVENTARIO_VER = "inventario.ver"
 INVENTARIO_GESTIONAR = "inventario.gestionar"
 PEDIDOS_GESTIONAR = "pedidos.gestionar"
 CLIENTES_VER = "clientes.ver"
 CAPACIDADES = (
     CATALOGO_VER,
     CATALOGO_GESTIONAR,
+    INVENTARIO_VER,
     INVENTARIO_GESTIONAR,
     PEDIDOS_GESTIONAR,
     CLIENTES_VER,
@@ -139,9 +141,9 @@ CAPACIDADES = (
 
 CAPACIDADES_POR_ROL = {
     roles.ADMINISTRADOR: CAPACIDADES,
-    roles.ENCARGADO_CATALOGO: (CATALOGO_VER, CATALOGO_GESTIONAR),
-    # Ve los productos para reponer stock, pero no los edita.
-    roles.ENCARGADO_INVENTARIO: (CATALOGO_VER, INVENTARIO_GESTIONAR),
+    # Cada encargado ve la sección del otro sin poder modificarla.
+    roles.ENCARGADO_CATALOGO: (CATALOGO_VER, CATALOGO_GESTIONAR, INVENTARIO_VER),
+    roles.ENCARGADO_INVENTARIO: (CATALOGO_VER, INVENTARIO_VER, INVENTARIO_GESTIONAR),
     roles.ENCARGADO_PEDIDOS: (PEDIDOS_GESTIONAR,),
 }
 ALIAS_POR_ROL = {nombre: alias for alias, nombre in roles.ALIAS.items()}
@@ -213,6 +215,20 @@ def obtener_cliente(usuario_id):
     """ClienteDatos de un cliente (no personal) o None."""
     usuario = _clientes().filter(pk=usuario_id).first()
     return _cliente_a_datos(usuario) if usuario else None
+
+
+def contar_clientes():
+    return _clientes().count()
+
+
+def enlace_whatsapp(telefono):
+    """Chat de WhatsApp con un celular peruano; None si el número no es válido."""
+    digitos = "".join(c for c in telefono or "" if c.isdigit())
+    if len(digitos) == 11 and digitos.startswith("51"):
+        digitos = digitos[2:]
+    if len(digitos) != 9 or not digitos.startswith("9"):
+        return None
+    return f"https://wa.me/51{digitos}"
 
 
 def obtener_direccion_principal(usuario_id):

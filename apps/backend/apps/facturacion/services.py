@@ -76,6 +76,7 @@ class ResumenPendientes:
 class ResumenCompras:
     total_gastado: Decimal
     cantidad_pedidos: int
+    pedidos_entregados: int
     pedidos: list
 
 
@@ -481,6 +482,7 @@ def resumir_compras_de_usuario(usuario_id):
     return ResumenCompras(
         total_gastado=total or Decimal("0.00"),
         cantidad_pedidos=pedidos.count(),
+        pedidos_entregados=pedidos.filter(estado=EstadoPedido.ENTREGADO).count(),
         pedidos=list(pedidos),
     )
 

@@ -13,6 +13,7 @@ YO = "/api/usuarios/yo/"
 TODAS = [
     "catalogo.ver",
     "catalogo.gestionar",
+    "inventario.ver",
     "inventario.gestionar",
     "pedidos.gestionar",
     "clientes.ver",
@@ -37,8 +38,11 @@ class CapacidadesPorRolTests(TestCase):
     def test_capacidades_de_cada_rol(self):
         esperadas = {
             "administrador": (["administrador"], TODAS),
-            "catalogo": (["catalogo"], ["catalogo.ver", "catalogo.gestionar"]),
-            "inventario": (["inventario"], ["catalogo.ver", "inventario.gestionar"]),
+            "catalogo": (["catalogo"], ["catalogo.ver", "catalogo.gestionar", "inventario.ver"]),
+            "inventario": (
+                ["inventario"],
+                ["catalogo.ver", "inventario.ver", "inventario.gestionar"],
+            ),
             "pedidos": (["pedidos"], ["pedidos.gestionar"]),
         }
         for rol, (roles_esperados, capacidades) in esperadas.items():
@@ -54,7 +58,8 @@ class CapacidadesPorRolTests(TestCase):
         acceso = services.obtener_acceso(usuario)
         self.assertEqual(list(acceso.roles), ["catalogo", "pedidos"])
         self.assertEqual(
-            list(acceso.capacidades), ["catalogo.ver", "catalogo.gestionar", "pedidos.gestionar"]
+            list(acceso.capacidades),
+            ["catalogo.ver", "catalogo.gestionar", "inventario.ver", "pedidos.gestionar"],
         )
 
     def test_cliente_normal_no_tiene_capacidades(self):

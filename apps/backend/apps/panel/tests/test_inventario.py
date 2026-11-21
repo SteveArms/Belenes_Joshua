@@ -8,7 +8,7 @@ from apps.panel.tests.utilidades import cliente_api, crear_personal
 INVENTARIO = "/api/panel/inventario/"
 
 
-class InventarioDelPanelTests(TestCase):
+class _BaseInventarioDelPanelTests(TestCase):
     def setUp(self):
         producto = crear_producto(
             nombre="Pesebre andino",
@@ -24,6 +24,8 @@ class InventarioDelPanelTests(TestCase):
         self.personal = crear_personal("inventario")
         self.api = cliente_api(self.personal)
 
+
+class InventarioDelPanelTests(_BaseInventarioDelPanelTests):
     def test_listado_incluye_variantes_sin_stock_registrado(self):
         cuerpo = self.api.get(INVENTARIO).json()
         filas = {fila["variante_id"]: fila for fila in cuerpo["results"]}
@@ -98,3 +100,35 @@ class InventarioDelPanelTests(TestCase):
             format="json",
         )
         self.assertEqual(respuesta.status_code, 201)
+
+
+class MovimientosYVarianteTests(_BaseInventarioDelPanelTests):
+    def test_filtro_por_variante(self):
+        cuerpo = self.api.get(INVENTARIO, {"variante": self.baja.pk}).json()
+        self.assertEqual([f["variante_id"] for f in cuerpo["results"]], [self.baja.pk])
+
+    def test_movimientos_con_producto_tamano_y_autor(self):
+        self.api.post(
+            f"{INVENTARIO}entradas/",
+            {"variante_id": self.baja.pk, "cantidad": 5, "motivo": "Producción de taller"},
+            format="json",
+        )
+        cuerpo = self.api.get(f"{INVENTARIO}movimientos/", {"q": "andino"}).json()
+        entrada = cuerpo["results"][0]
+        self.assertEqual(entrada["producto"], "Pesebre andino")
+        self.assertEqual(entrada["tamano"], "Nro 1")
+        self.assertEqual(entrada["tipo_nombre"], "Entrada")
+        self.assertEqual(entrada["usuario"], self.personal.email)
+        self.assertEqual(entrada["stock_resultante"], 7)
+        sin_resultados = self.api.get(f"{INVENTARIO}movimientos/", {"q": "palmera"}).json()
+        self.assertEqual(sin_resultados["count"], 0)
+
+    def test_catalogo_ve_el_stock_sin_modificarlo(self):
+        api = cliente_api(crear_personal("catalogo"))
+        self.assertEqual(api.get(INVENTARIO).status_code, 200)
+        respuesta = api.post(
+            f"{INVENTARIO}entradas/",
+            {"variante_id": self.baja.pk, "cantidad": 1, "motivo": "x"},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 403)

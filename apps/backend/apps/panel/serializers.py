@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.facturacion.models import EstadoPedido
+from apps.inventario.models import TipoMovimiento
 from apps.inventario.serializers import ESTADOS_FILTRO
 
 
@@ -97,6 +98,28 @@ class CambiarEstadoSerializer(serializers.Serializer):
 class FiltrosStockPanelSerializer(serializers.Serializer):
     estado = serializers.ChoiceField(choices=list(ESTADOS_FILTRO), required=False)
     q = _busqueda()
+    variante = serializers.IntegerField(min_value=1, required=False)
+
+
+class FiltrosMovimientosPanelSerializer(serializers.Serializer):
+    variante = serializers.IntegerField(min_value=1, required=False)
+    tipo = serializers.ChoiceField(choices=TipoMovimiento.choices, required=False)
+    q = _busqueda()
+
+
+class MovimientoPanelSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    fecha = serializers.DateTimeField()
+    variante_id = serializers.IntegerField()
+    producto = serializers.CharField(allow_null=True)
+    tamano = serializers.CharField(allow_null=True)
+    tipo = serializers.CharField()
+    tipo_nombre = serializers.CharField()
+    cantidad = serializers.IntegerField()
+    stock_resultante = serializers.IntegerField()
+    motivo = serializers.CharField()
+    referencia = serializers.CharField()
+    usuario = serializers.CharField(allow_null=True)
 
 
 class StockPanelSerializer(serializers.Serializer):
@@ -157,8 +180,10 @@ class PedidoDeClienteSerializer(serializers.Serializer):
 
 class ClienteDetalleSerializer(ClienteSerializer):
     direccion_principal = DireccionPrincipalSerializer(allow_null=True)
+    enlace_whatsapp = serializers.CharField(allow_null=True)
     total_gastado = _monto()
     cantidad_pedidos = serializers.IntegerField()
+    pedidos_entregados = serializers.IntegerField()
     pedidos = PedidoDeClienteSerializer(many=True)
 
 

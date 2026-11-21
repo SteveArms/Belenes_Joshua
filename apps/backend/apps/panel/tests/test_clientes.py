@@ -8,7 +8,7 @@ from apps.usuarios import services as usuarios
 CLIENTES = "/api/panel/clientes/"
 
 
-class ClientesDelPanelTests(TestCase):
+class _BaseClientesDelPanelTests(TestCase):
     def setUp(self):
         self.ana = crear_cliente(
             "ana@correo.pe", first_name="Ana", last_name="Quispe", telefono="987654321"
@@ -18,6 +18,8 @@ class ClientesDelPanelTests(TestCase):
         self.admin = crear_personal("administrador")
         self.api = cliente_api(self.admin)
 
+
+class ClientesDelPanelTests(_BaseClientesDelPanelTests):
     def test_listado_sin_personal(self):
         cuerpo = self.api.get(CLIENTES).json()
         emails = {c["email"] for c in cuerpo["results"]}
@@ -81,3 +83,20 @@ class ClientesDelPanelTests(TestCase):
     def test_solo_lectura(self):
         respuesta = self.api.patch(f"{CLIENTES}{self.ana.pk}/", {"first_name": "X"}, format="json")
         self.assertEqual(respuesta.status_code, 405)
+
+
+class DatosExtraDelClienteTests(_BaseClientesDelPanelTests):
+    def test_total_registrados_no_cambia_con_la_busqueda(self):
+        cuerpo = self.api.get(CLIENTES, {"q": "quispe"}).json()
+        self.assertEqual((cuerpo["count"], cuerpo["total_registrados"]), (1, 3))
+
+    def test_whatsapp_y_pedidos_entregados(self):
+        for numero in range(3):
+            crear_pedido(
+                codigo=f"BJ-2026-01{numero}", estado=EstadoPedido.ENTREGADO, usuario_id=self.ana.pk
+            )
+        cuerpo = self.api.get(f"{CLIENTES}{self.ana.pk}/").json()
+        self.assertEqual(cuerpo["enlace_whatsapp"], "https://wa.me/51987654321")
+        self.assertEqual(cuerpo["pedidos_entregados"], 3)
+        sin_telefono = self.api.get(f"{CLIENTES}{self.luis.pk}/").json()
+        self.assertIsNone(sin_telefono["enlace_whatsapp"])

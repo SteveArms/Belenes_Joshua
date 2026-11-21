@@ -21,7 +21,13 @@ class ClientesView(_Clientes):
     def get(self, request):
         filtros = validar(FiltrosClientesSerializer, request.query_params)
         clientes = usuarios.filtrar_clientes(filtros.get("q", ""))
-        return paginar(self, clientes, usuarios.detallar_clientes, ClienteSerializer)
+        return paginar(
+            self,
+            clientes,
+            usuarios.detallar_clientes,
+            ClienteSerializer,
+            total_registrados=usuarios.contar_clientes(),
+        )
 
 
 class ClienteView(_Clientes):
@@ -33,8 +39,10 @@ class ClienteView(_Clientes):
         datos = {
             **vars(cliente),
             "direccion_principal": usuarios.obtener_direccion_principal(cliente.id),
+            "enlace_whatsapp": usuarios.enlace_whatsapp(cliente.telefono),
             "total_gastado": compras.total_gastado,
             "cantidad_pedidos": compras.cantidad_pedidos,
+            "pedidos_entregados": compras.pedidos_entregados,
             "pedidos": compras.pedidos,
         }
         return Response(ClienteDetalleSerializer(datos).data)
