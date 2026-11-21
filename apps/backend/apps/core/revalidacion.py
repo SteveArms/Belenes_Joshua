@@ -3,6 +3,8 @@
 import json
 import logging
 import threading
+import time
+import urllib.error
 import urllib.request
 
 from django.conf import settings
@@ -10,6 +12,13 @@ from django.db import transaction
 
 logger = logging.getLogger(__name__)
 TIEMPO_ESPERA = 3
+# Segundos entre intentos: cubren un reinicio corto de Next.js, como un despliegue.
+ESPERAS_REINTENTO = (1, 3)
+
+
+def _es_definitivo(error):
+    # Un 4xx (secreto o etiqueta incorrectos) no se arregla reintentando.
+    return isinstance(error, urllib.error.HTTPError) and error.code < 500
 
 
 def _enviar(url, secreto, etiquetas):
@@ -19,12 +28,24 @@ def _enviar(url, secreto, etiquetas):
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {secreto}"},
         method="POST",
     )
-    try:
-        with urllib.request.urlopen(peticion, timeout=TIEMPO_ESPERA):
-            pass
-    except OSError as error:
-        # Si falla, la caché se renueva sola por tiempo; no debe romper el cambio.
-        logger.warning("No se pudo revalidar el frontend (%s): %s", etiquetas, error)
+    for intento, espera in enumerate((*ESPERAS_REINTENTO, None), start=1):
+        try:
+            with urllib.request.urlopen(peticion, timeout=TIEMPO_ESPERA):
+                return True
+        except OSError as error:
+            if _es_definitivo(error):
+                logger.error("El frontend rechazó la revalidación (%s): %s", etiquetas, error)
+                return False
+            if espera is None:
+                # Se rinde: la caché se renueva sola por tiempo y el cambio ya está guardado.
+                logger.warning(
+                    "No se pudo revalidar el frontend tras %s intentos (%s): %s",
+                    intento,
+                    etiquetas,
+                    error,
+                )
+                return False
+            time.sleep(espera)
 
 
 def revalidar_frontend(*etiquetas):
