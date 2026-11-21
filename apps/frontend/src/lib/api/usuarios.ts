@@ -1,5 +1,6 @@
 import type {
   DatosCambioPassword,
+  DatosCuenta,
   DatosDireccion,
   DatosLogin,
   DatosPerfil,
@@ -56,11 +57,11 @@ export function obtenerUsuarioActual(opciones?: { signal?: AbortSignal }) {
 }
 
 export function obtenerPerfil() {
-  return api.get<Usuario>("usuarios/perfil/");
+  return api.get<DatosCuenta>("usuarios/perfil/");
 }
 
 export function actualizarPerfil(datos: DatosPerfil) {
-  return api.patch<Usuario>("usuarios/perfil/", datos);
+  return api.patch<DatosCuenta>("usuarios/perfil/", datos);
 }
 
 export function cambiarPassword(datos: DatosCambioPassword) {

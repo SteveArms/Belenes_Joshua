@@ -93,7 +93,9 @@ async function enviar(ruta: string, opciones: RequestInit): Promise<Response> {
   const metodo = (opciones.method ?? "GET").toUpperCase();
   const cabeceras = new Headers(opciones.headers);
   if (!cabeceras.has("Accept")) cabeceras.set("Accept", "application/json");
-  if (opciones.body !== undefined && !cabeceras.has("Content-Type")) {
+  // Con FormData el navegador pone el Content-Type con su boundary.
+  const esFormulario = opciones.body instanceof FormData;
+  if (opciones.body !== undefined && !esFormulario && !cabeceras.has("Content-Type")) {
     cabeceras.set("Content-Type", "application/json");
   }
   if (!METODOS_SEGUROS.has(metodo)) {
@@ -205,4 +207,7 @@ export const api = {
     solicitar<T>(ruta, { ...opciones, method: "PATCH", body: JSON.stringify(datos ?? {}) }),
   delete: <T>(ruta: string, opciones?: OpcionesSinCuerpo) =>
     solicitar<T>(ruta, { ...opciones, method: "DELETE" }),
+  /** POST multipart, por ejemplo para subir imágenes. */
+  postFormulario: <T>(ruta: string, datos: FormData, opciones?: OpcionesSinCuerpo) =>
+    solicitar<T>(ruta, { ...opciones, method: "POST", body: datos }),
 };

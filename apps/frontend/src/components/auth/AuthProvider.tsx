@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { alExpirarSesion, usuarios } from "@/lib/api";
-import type { DatosLogin, DatosRegistro, Usuario } from "@/types/usuario";
+import type { DatosCuenta, DatosLogin, DatosRegistro, Usuario } from "@/types/usuario";
 
 interface ValorAuth {
   /** null si no hay sesión (o mientras `cargando`). */
@@ -14,8 +14,8 @@ interface ValorAuth {
   login: (datos: DatosLogin) => Promise<Usuario>;
   registro: (datos: DatosRegistro) => Promise<Usuario>;
   logout: () => Promise<void>;
-  /** Sustituye los datos del usuario tras editar su perfil. */
-  actualizarUsuario: (usuario: Usuario) => void;
+  /** Actualiza los datos de la cuenta tras editar el perfil; el acceso al panel no cambia. */
+  actualizarUsuario: (datos: DatosCuenta) => void;
 }
 
 const ContextoAuth = createContext<ValorAuth | null>(null);
@@ -76,9 +76,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const actualizarUsuario = useCallback((datos: DatosCuenta) => {
+    setUsuario((actual) => (actual ? { ...actual, ...datos } : actual));
+  }, []);
+
   const valor = useMemo(
-    () => ({ usuario, cargando, login, registro, logout, actualizarUsuario: setUsuario }),
-    [usuario, cargando, login, registro, logout],
+    () => ({ usuario, cargando, login, registro, logout, actualizarUsuario }),
+    [usuario, cargando, login, registro, logout, actualizarUsuario],
   );
 
   return <ContextoAuth value={valor}>{children}</ContextoAuth>;
