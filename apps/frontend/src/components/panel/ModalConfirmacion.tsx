@@ -21,6 +21,9 @@ interface PropsModalConfirmacion {
   procesando?: boolean;
   /** Campos extra, como el motivo de una cancelación. */
   children?: ReactNode;
+  variante?: "claro" | "marino";
+  icono?: ReactNode;
+  iconoConfirmar?: ReactNode;
 }
 
 export function ModalConfirmacion({
@@ -34,9 +37,19 @@ export function ModalConfirmacion({
   destructiva = false,
   procesando = false,
   children,
+  variante,
+  icono,
+  iconoConfirmar,
 }: PropsModalConfirmacion) {
   return (
-    <Dialogo abierto={abierto} alCerrar={alCerrar} titulo={titulo} descripcion={descripcion}>
+    <Dialogo
+      abierto={abierto}
+      alCerrar={alCerrar}
+      titulo={titulo}
+      descripcion={descripcion}
+      variante={variante}
+      icono={icono}
+    >
       <form
         onSubmit={(evento) => {
           evento.preventDefault();
@@ -54,7 +67,7 @@ export function ModalConfirmacion({
             variante={destructiva ? "peligro" : "primario"}
             aria-disabled={procesando}
           >
-            {procesando && <IconoCargando tamano={18} />}
+            {procesando ? <IconoCargando tamano={18} /> : iconoConfirmar}
             {textoConfirmar}
           </Button>
         </div>

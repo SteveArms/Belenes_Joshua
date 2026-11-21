@@ -1,4 +1,4 @@
-import type { Monto } from "./comun";
+import type { Monto, PaginaPanel } from "./comun";
 import type { EstadoPedido } from "./pedidos";
 
 export interface Cliente {
@@ -29,10 +29,18 @@ export interface PedidoDeCliente {
 
 export interface ClienteDetalle extends Cliente {
   direccion_principal: DireccionCliente | null;
+  /** null si el teléfono no es un celular válido. */
+  enlace_whatsapp: string | null;
   /** Suma de los pedidos ya cobrados. */
   total_gastado: Monto;
   cantidad_pedidos: number;
+  pedidos_entregados: number;
   pedidos: PedidoDeCliente[];
+}
+
+export interface ListadoClientes extends PaginaPanel<Cliente> {
+  /** Total sin filtros, para el encabezado. */
+  total_registrados: number;
 }
 
 export interface FiltrosClientes {

@@ -2,6 +2,7 @@
 export type Capacidad =
   | "catalogo.ver"
   | "catalogo.gestionar"
+  | "inventario.ver"
   | "inventario.gestionar"
   | "pedidos.gestionar"
   | "clientes.ver";

@@ -18,13 +18,17 @@ interface PropsInsignia {
   punto?: boolean;
   icono?: ReactNode;
   children: ReactNode;
+  /** Deja que un texto largo se parta en varias líneas. */
+  multilinea?: boolean;
 }
 
 /** Píldora de estado en mayúsculas. El texto siempre acompaña al color. */
-export function Insignia({ tono, punto = false, icono, children }: PropsInsignia) {
+export function Insignia({ tono, punto = false, icono, children, multilinea = false }: PropsInsignia) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs leading-none font-semibold tracking-[0.1em] whitespace-nowrap uppercase ${TONOS[tono]}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold tracking-[0.1em] uppercase ${
+        multilinea ? "rounded-xl leading-snug text-pretty" : "rounded-full leading-none whitespace-nowrap"
+      } ${TONOS[tono]}`}
     >
       {punto && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />}
       {icono}

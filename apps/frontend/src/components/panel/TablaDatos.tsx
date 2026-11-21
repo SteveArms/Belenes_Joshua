@@ -68,7 +68,7 @@ export function TablaDatos<T>({
       {cabecera && <div className="bg-crema/70 px-6 py-6 xl:px-9">{cabecera}</div>}
 
       <div className="relative overflow-x-auto overscroll-x-contain">
-        <table aria-busy={cargando} className="w-full min-w-max border-collapse text-start">
+        <table aria-busy={cargando} className="w-full border-collapse text-start">
           <caption className="sr-only">{titulo}</caption>
           <thead className="bg-crema">
             <tr>

@@ -30,7 +30,7 @@ export const SECCIONES_PANEL: SeccionPanel[] = [
     href: "/panel/inventario",
     etiqueta: "Inventario",
     icono: IconoAlmacen,
-    capacidad: "inventario.gestionar",
+    capacidad: "inventario.ver",
   },
   { href: "/panel/clientes", etiqueta: "Clientes", icono: IconoUsuarios, capacidad: "clientes.ver" },
 ];

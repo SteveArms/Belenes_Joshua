@@ -20,6 +20,8 @@ export interface StockPanel {
 export interface FiltrosInventario {
   estado?: FiltroEstadoStock;
   q?: string;
+  /** Una sola variante, p. ej. al llegar desde "Reponer". */
+  variante?: number;
   pagina?: number;
 }
 
@@ -60,21 +62,26 @@ export type TipoMovimiento =
 
 export interface Movimiento {
   id: number;
+  fecha: string;
   variante_id: number;
+  producto: string | null;
+  tamano: string | null;
   tipo: TipoMovimiento;
+  tipo_nombre: string;
+  /** Siempre positiva; el tipo dice si suma o resta. */
   cantidad: number;
+  /** Unidades disponibles después del movimiento. */
   stock_resultante: number;
   motivo: string;
+  /** P. ej. el código del pedido. */
   referencia: string;
-  usuario_id: number | null;
-  fecha: string;
+  /** Email del personal; null si lo hizo el sistema. */
+  usuario: string | null;
 }
 
 export interface FiltrosMovimientos {
   variante?: number;
   tipo?: TipoMovimiento;
-  /** Fechas YYYY-MM-DD. */
-  desde?: string;
-  hasta?: string;
+  q?: string;
   pagina?: number;
 }

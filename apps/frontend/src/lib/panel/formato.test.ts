@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   formatearDia,
   formatearHora,
+  formatearMesAnio,
   formatearSolesCorto,
   formatearTelefono,
+  formatearTelefonoPeru,
   formatearVariacion,
 } from "./formato";
 
@@ -32,5 +34,15 @@ describe("formatos del panel", () => {
     expect(formatearVariacion(14)).toBe("+14 %");
     expect(formatearVariacion(-3.5)).toBe("−3.5 %");
     expect(formatearVariacion(0)).toBe("0 %");
+  });
+
+  it("teléfono con prefijo de Perú", () => {
+    expect(formatearTelefonoPeru("987654321")).toBe("+51 987 654 321");
+    expect(formatearTelefonoPeru("+51 987-654-321")).toBe("+51 987 654 321");
+    expect(formatearTelefonoPeru("01 445 5566")).toBe("01 445 5566");
+  });
+
+  it("mes y año en hora de Lima", () => {
+    expect(formatearMesAnio("2024-11-15T12:00:00Z")).toBe("noviembre de 2024");
   });
 });
