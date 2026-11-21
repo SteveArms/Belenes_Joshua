@@ -2,6 +2,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.catalogo.excepciones import CatalogoError
 from apps.facturacion.excepciones import FacturacionError
 from apps.inventario.excepciones import InventarioError
 
@@ -25,8 +26,8 @@ class Paginacion(PageNumberPagination):
         )
 
 
-def validar(serializer_class, datos):
-    serializer = serializer_class(data=datos)
+def validar(serializer_class, datos, parcial=False):
+    serializer = serializer_class(data=datos, partial=parcial)
     serializer.is_valid(raise_exception=True)
     return serializer.validated_data
 
@@ -42,7 +43,9 @@ class VistaPanel(APIView):
     """Convierte los errores de negocio en {"error", "detalle"} con su código HTTP."""
 
     def handle_exception(self, exc):
-        if isinstance(exc, (FacturacionError, InventarioError)):
+        if isinstance(exc, (FacturacionError, InventarioError, CatalogoError)):
             cuerpo = {"error": exc.codigo, "detalle": str(exc)}
+            if getattr(exc, "campos", None):
+                cuerpo["campos"] = exc.campos
             return Response(cuerpo, status=exc.estado_http)
         return super().handle_exception(exc)

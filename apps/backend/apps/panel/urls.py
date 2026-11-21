@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.panel.views import clientes, inventario, metricas, pedidos
+from apps.panel.views import catalogo, clientes, inventario, metricas, pedidos
 
 app_name = "panel"
 
@@ -26,6 +26,48 @@ urlpatterns = [
         "inventario/<int:variante_id>/umbral/",
         inventario.UmbralView.as_view(),
         name="inventario_umbral",
+    ),
+    path("catalogo/categorias/", catalogo.CategoriasView.as_view(), name="categorias"),
+    path(
+        "catalogo/categorias/<int:categoria_id>/",
+        catalogo.CategoriaView.as_view(),
+        name="categoria",
+    ),
+    path("catalogo/productos/", catalogo.ProductosView.as_view(), name="productos"),
+    path(
+        "catalogo/productos/<int:producto_id>/",
+        catalogo.ProductoView.as_view(),
+        name="producto",
+    ),
+    path(
+        "catalogo/productos/<int:producto_id>/variantes/",
+        catalogo.VariantesView.as_view(),
+        name="variantes",
+    ),
+    path(
+        "catalogo/productos/<int:producto_id>/variantes/orden/",
+        catalogo.OrdenVariantesView.as_view(),
+        name="variantes_orden",
+    ),
+    path(
+        "catalogo/productos/<int:producto_id>/variantes/<int:variante_id>/",
+        catalogo.VarianteView.as_view(),
+        name="variante",
+    ),
+    path(
+        "catalogo/productos/<int:producto_id>/imagenes/",
+        catalogo.ImagenesView.as_view(),
+        name="imagenes",
+    ),
+    path(
+        "catalogo/productos/<int:producto_id>/imagenes/orden/",
+        catalogo.OrdenImagenesView.as_view(),
+        name="imagenes_orden",
+    ),
+    path(
+        "catalogo/productos/<int:producto_id>/imagenes/<int:imagen_id>/",
+        catalogo.ImagenView.as_view(),
+        name="imagen",
     ),
     path("clientes/", clientes.ClientesView.as_view(), name="clientes"),
     path("clientes/<int:cliente_id>/", clientes.ClienteView.as_view(), name="cliente"),
