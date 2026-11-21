@@ -173,6 +173,15 @@ def obtener_stock_multiple(variante_ids):
     return vendibles
 
 
+def obtener_ids_variantes_con_stock():
+    """Ids de las variantes que tienen al menos una unidad vendible."""
+    return set(
+        Stock.objects.filter(cantidad_disponible__gt=F("cantidad_reservada")).values_list(
+            "variante_id", flat=True
+        )
+    )
+
+
 def obtener_disponibilidad_productos(producto_ids):
     variantes = catalogo.obtener_ids_variantes_activas(producto_ids)
     vendibles = obtener_stock_multiple([v for ids in variantes.values() for v in ids])
@@ -350,6 +359,11 @@ def verificar_stock(items):
 
 
 # Operaciones
+
+
+def crear_stock_inicial(variante_id):
+    """Fila de stock en 0 para una variante nueva; si ya existe, no la toca."""
+    Stock.objects.get_or_create(variante_id=variante_id)
 
 
 def _auditar_movimiento(stock, anterior, descripcion, motivo, usuario_id, ip):

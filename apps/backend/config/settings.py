@@ -123,6 +123,10 @@ TIME_ZONE = env("TIME_ZONE", default="America/Lima")
 USE_I18N = True
 USE_TZ = True
 
+# Revalidación de la caché del frontend tras cambios en el catálogo (vacío: desactivada).
+FRONTEND_REVALIDACION_URL = env("FRONTEND_REVALIDACION_URL", default="")
+REVALIDACION_SECRETO = env("REVALIDACION_SECRETO", default="")
+
 # Moneda de la tienda (los precios se guardan con DecimalField).
 MONEDA = env("MONEDA", default="PEN")
 

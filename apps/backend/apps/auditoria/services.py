@@ -17,6 +17,9 @@ class Accion:
     CREAR = "crear"
     ACTUALIZAR = "actualizar"
     ELIMINAR = "eliminar"
+    ACTIVAR = "activar"
+    DESACTIVAR = "desactivar"
+    REORDENAR = "reordenar"
     CAMBIAR_ESTADO = "cambiar_estado"
 
 
