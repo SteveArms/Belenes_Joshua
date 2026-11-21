@@ -26,3 +26,15 @@ class TieneCapacidad(BasePermission):
         if not services.tiene_capacidad(usuario, self.capacidad):
             raise SinPermiso()
         return True
+
+
+class EsPersonal(BasePermission):
+    """Cualquier miembro del personal de la tienda, sin importar su capacidad."""
+
+    def has_permission(self, request, view):
+        usuario = request.user
+        if not (usuario and usuario.is_authenticated):
+            return False
+        if not services.obtener_acceso(usuario).es_personal:
+            raise SinPermiso()
+        return True

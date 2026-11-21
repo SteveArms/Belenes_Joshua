@@ -12,6 +12,7 @@ from django.contrib.auth.models import Group, Permission, update_last_login
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from rest_framework.exceptions import AuthenticationFailed, ValidationError
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
@@ -52,6 +53,16 @@ class UsuarioDatos:
     last_name: str
     telefono: str
     is_active: bool
+
+
+@dataclass(frozen=True)
+class ClienteDatos:
+    id: int
+    nombre: str
+    iniciales: str
+    email: str
+    telefono: str
+    fecha_registro: object
 
 
 @dataclass(frozen=True)
@@ -96,7 +107,12 @@ def obtener_emails_por_ids(usuario_ids):
 
 def obtener_direccion(usuario_id, direccion_id):
     """Devuelve DireccionDatos o None si no existe o pertenece a otro usuario."""
-    direccion = Direccion.objects.filter(pk=direccion_id, usuario_id=usuario_id).first()
+    return _direccion_a_datos(
+        Direccion.objects.filter(pk=direccion_id, usuario_id=usuario_id).first()
+    )
+
+
+def _direccion_a_datos(direccion):
     if direccion is None:
         return None
     return DireccionDatos(
@@ -143,6 +159,59 @@ def obtener_acceso(usuario):
 
 def tiene_capacidad(usuario, capacidad):
     return capacidad in obtener_acceso(usuario).capacidades
+
+
+# Clientes (lectura para el panel)
+
+
+def _iniciales(usuario):
+    partes = [usuario.first_name.strip(), usuario.last_name.strip()]
+    letras = "".join(parte[0] for parte in partes if parte)
+    return (letras or usuario.email[:1]).upper()
+
+
+def _cliente_a_datos(usuario):
+    return ClienteDatos(
+        id=usuario.pk,
+        nombre=usuario.get_full_name() or usuario.email,
+        iniciales=_iniciales(usuario),
+        email=usuario.email,
+        telefono=usuario.telefono,
+        fecha_registro=usuario.fecha_creacion,
+    )
+
+
+def _clientes():
+    return Usuario.objects.filter(is_staff=False, is_superuser=False)
+
+
+def filtrar_clientes(busqueda=""):
+    """Queryset para paginar; se convierte con detallar_clientes."""
+    clientes = _clientes()
+    texto = (busqueda or "").strip()
+    if texto:
+        filtro = Q(email__icontains=texto) | Q(telefono__icontains=texto)
+        for palabra in texto.split():
+            filtro |= Q(first_name__icontains=palabra) | Q(last_name__icontains=palabra)
+        clientes = clientes.filter(filtro)
+    return clientes.order_by("-fecha_creacion", "-id")
+
+
+def detallar_clientes(clientes):
+    return [_cliente_a_datos(usuario) for usuario in clientes]
+
+
+def obtener_cliente(usuario_id):
+    """ClienteDatos de un cliente (no personal) o None."""
+    usuario = _clientes().filter(pk=usuario_id).first()
+    return _cliente_a_datos(usuario) if usuario else None
+
+
+def obtener_direccion_principal(usuario_id):
+    """La marcada como principal o, si no hay, la más antigua."""
+    return _direccion_a_datos(
+        listar_direcciones(usuario_id).order_by("-es_principal", "id").first()
+    )
 
 
 # Autenticación
