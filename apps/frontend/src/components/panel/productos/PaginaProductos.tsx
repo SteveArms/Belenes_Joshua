@@ -281,14 +281,14 @@ export function PaginaProductos() {
           placeholder="Buscar por nombre o SKU (ej. BJ-PRA-01)…"
           valorInicial={busqueda}
           alBuscar={(texto) => navegar({ q: texto, pagina: null })}
-          className="min-w-72 flex-[3]"
+          className="w-full sm:w-auto sm:min-w-72 sm:flex-[3]"
         />
         <SelectFiltro
           etiqueta="Categoría"
           icono={<IconoFormas tamano={18} />}
           value={categoria ?? ""}
           onChange={(evento) => navegar({ categoria: evento.target.value, pagina: null })}
-          className="min-w-64 flex-[2]"
+          className="w-full sm:w-auto sm:min-w-64 sm:flex-[2]"
         >
           <option value="">Todas</option>
           {aplanarCategorias(categorias.ultimos ?? []).map((opcion) => (
@@ -303,7 +303,7 @@ export function PaginaProductos() {
           icono={<IconoFiltros tamano={18} />}
           value={estado ?? ""}
           onChange={(evento) => navegar({ estado: evento.target.value, pagina: null })}
-          className="min-w-48 flex-1"
+          className="w-full sm:w-auto sm:min-w-48 sm:flex-1"
         >
           <option value="">Todos</option>
           {Object.entries(ESTADOS).map(([valor, { etiqueta }]) => (
@@ -316,7 +316,7 @@ export function PaginaProductos() {
           etiqueta="Orden"
           value={orden ?? "recientes"}
           onChange={(evento) => navegar({ orden: evento.target.value === "recientes" ? null : evento.target.value, pagina: null })}
-          className="min-w-52 flex-1"
+          className="w-full sm:w-auto sm:min-w-52 sm:flex-1"
         >
           {Object.entries(ORDENES).map(([valor, etiqueta]) => (
             <option key={valor} value={valor}>

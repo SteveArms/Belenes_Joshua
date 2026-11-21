@@ -174,7 +174,7 @@ export function PaginaInventario() {
         </div>
       )}
 
-      <nav aria-label="Vistas del inventario" className="flex gap-2 border-b border-linea">
+      <nav aria-label="Vistas del inventario" className="flex gap-1 border-b border-linea sm:gap-2">
         {(
           [
             ["existencias", "Existencias"],
@@ -188,7 +188,7 @@ export function PaginaInventario() {
               key={valor}
               href={destino.size ? `${ruta}?${destino}` : ruta}
               aria-current={activa ? "page" : undefined}
-              className={`-mb-px inline-flex min-h-11 items-center border-b-2 px-4 text-sm font-semibold tracking-[0.12em] uppercase transition-colors duration-150 ${
+              className={`-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-sm sm:px-4 font-semibold tracking-[0.12em] uppercase transition-colors duration-150 ${
                 activa ? "border-dorado-oscuro text-marino-oscuro" : "border-transparent text-tinta hover:text-marino-oscuro"
               }`}
             >
@@ -324,7 +324,7 @@ function Existencias({ puedeEditar, conteos, navegar, alGuardar }: PropsExistenc
           placeholder="Buscar por nombre del producto, tamaño o SKU…"
           valorInicial={busqueda}
           alBuscar={(texto) => navegar({ q: texto, pagina: null })}
-          className="min-w-64 flex-1"
+          className="w-full sm:w-auto sm:min-w-64 sm:flex-1"
         />
         <ChipsFiltro
           etiqueta="Filtrar por estado"
@@ -470,13 +470,13 @@ function Movimientos({ navegar }: { navegar: (cambios: Record<string, string | n
           placeholder="Buscar por producto o SKU…"
           valorInicial={busqueda}
           alBuscar={(texto) => navegar({ q: texto, pagina: null })}
-          className="min-w-64 flex-[2]"
+          className="w-full sm:w-auto sm:min-w-64 sm:flex-[2]"
         />
         <SelectFiltro
           etiqueta="Tipo"
           value={tipo ?? ""}
           onChange={(evento) => navegar({ tipo: evento.target.value, pagina: null })}
-          className="min-w-64 flex-1"
+          className="w-full sm:w-auto sm:min-w-64 sm:flex-1"
         >
           <option value="">Todos</option>
           {Object.entries(NOMBRES_TIPO).map(([valor, texto]) => (

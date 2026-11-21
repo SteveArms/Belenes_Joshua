@@ -149,8 +149,9 @@ export function GraficoVentas({ ventas }: { ventas: MetricaVentas }) {
         </ResponsiveContainer>
       </div>
 
-      {/* Los mismos datos en texto para lectores de pantalla */}
-      <table className="sr-only">
+      {/* Los mismos datos en texto para lectores de pantalla. El div recorta: una tabla ignora el ancho de sr-only. */}
+      <div className="sr-only">
+      <table>
         <caption>Ingresos por día</caption>
         <thead>
           <tr>
@@ -169,6 +170,7 @@ export function GraficoVentas({ ventas }: { ventas: MetricaVentas }) {
           ))}
         </tbody>
       </table>
+      </div>
     </section>
   );
 }

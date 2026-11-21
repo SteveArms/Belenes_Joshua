@@ -11,7 +11,7 @@ function Logo() {
   return (
     <Link
       href="/panel"
-      className="font-serif text-3xl leading-none font-bold whitespace-nowrap text-crema focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blanco"
+      className="font-serif text-2xl leading-none font-bold whitespace-nowrap text-crema lg:text-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blanco"
     >
       Belenes Joshua
     </Link>
