@@ -4,6 +4,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.auditoria import services as auditoria
 from apps.inventario import services
 from apps.inventario.excepciones import InventarioError
 from apps.inventario.permisos import GestionaInventario
@@ -113,7 +114,11 @@ class EntradasView(_SoloAdmin):
         datos = _validar(EntradaSerializer, request.data)
         try:
             stock = services.registrar_entrada(
-                datos["variante_id"], datos["cantidad"], datos["motivo"], request.user.pk
+                datos["variante_id"],
+                datos["cantidad"],
+                datos["motivo"],
+                request.user.pk,
+                ip=auditoria.ip_de(request),
             )
         except InventarioError as error:
             return _error(error)
@@ -127,7 +132,11 @@ class AjustesView(_SoloAdmin):
         datos = _validar(AjusteSerializer, request.data)
         try:
             stock = services.ajustar_stock(
-                datos["variante_id"], datos["nueva_cantidad"], datos["motivo"], request.user.pk
+                datos["variante_id"],
+                datos["nueva_cantidad"],
+                datos["motivo"],
+                request.user.pk,
+                ip=auditoria.ip_de(request),
             )
         except InventarioError as error:
             return _error(error)

@@ -347,6 +347,11 @@ def obtener_variantes_por_ids(variante_ids):
     return {variante.pk: _variante_a_datos(variante, variante.producto) for variante in variantes}
 
 
+def obtener_ids_todas_las_variantes():
+    """Para administración: todas las variantes, activas o no."""
+    return set(VarianteProducto.objects.values_list("pk", flat=True))
+
+
 def obtener_ids_variantes_disponibles(variante_ids):
     """Ids de las variantes activas de productos visibles: las que se pueden comprar."""
     return set(
