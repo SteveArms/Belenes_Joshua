@@ -31,6 +31,13 @@ from apps.usuarios.throttles import (
 )
 
 
+def _datos_usuario(usuario):
+    """Datos públicos del usuario más su acceso al panel (es_personal, roles y capacidades)."""
+    datos = UsuarioSerializer(usuario).data
+    datos.update(asdict(services.obtener_acceso(usuario)))
+    return datos
+
+
 def _refresh_de_la_cookie(request):
     return request.COOKIES.get(settings.AUTH_COOKIES["REFRESH_NOMBRE"])
 
@@ -76,7 +83,7 @@ class LoginView(_ConLimiteDeIntentos, _SinSesion):
         usuario = services.autenticar_usuario(request=request, **serializer.validated_data)
         tokens = services.generar_tokens(usuario)
         services.registrar_inicio_sesion(usuario, ip=auditoria.ip_de(request))
-        respuesta = Response(UsuarioSerializer(usuario).data)
+        respuesta = Response(_datos_usuario(usuario))
         return cookies.establecer(respuesta, tokens)
 
 
@@ -88,7 +95,7 @@ class RegistroView(_ConLimiteDeIntentos, _SinSesion):
         serializer.is_valid(raise_exception=True)
         usuario = services.registrar_usuario(**serializer.validated_data)
         tokens = services.generar_tokens(usuario)
-        respuesta = Response(UsuarioSerializer(usuario).data, status=status.HTTP_201_CREATED)
+        respuesta = Response(_datos_usuario(usuario), status=status.HTTP_201_CREATED)
         return cookies.establecer(respuesta, tokens)
 
 
@@ -117,9 +124,7 @@ class YoView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
-        datos = UsuarioSerializer(request.user).data
-        datos.update(asdict(services.obtener_acceso(request.user)))
-        return Response(datos)
+        return Response(_datos_usuario(request.user))
 
 
 class PerfilView(APIView):

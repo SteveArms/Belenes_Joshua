@@ -124,3 +124,37 @@ class TieneCapacidadTests(TestCase):
         respuesta = self.pedir()
         self.assertEqual(respuesta.status_code, 401)
         self.assertEqual(respuesta.data["error"], "no_autenticado")
+
+
+class LoginDevuelveAccesoTests(TestCase):
+    def test_login_incluye_capacidades_del_personal(self):
+        crear_personal("pedidos@ejemplo.com", "pedidos")
+        cuerpo = (
+            APIClient()
+            .post(
+                "/api/usuarios/login/",
+                {"email": "pedidos@ejemplo.com", "password": "Clave-segura-1"},
+                format="json",
+            )
+            .json()
+        )
+        self.assertIs(cuerpo["es_personal"], True)
+        self.assertEqual(cuerpo["capacidades"], ["pedidos.gestionar"])
+
+    def test_registro_de_un_cliente_sin_acceso(self):
+        cuerpo = (
+            APIClient()
+            .post(
+                "/api/usuarios/registro/",
+                {
+                    "email": "nuevo@ejemplo.com",
+                    "password": "Clave-segura-1",
+                    "first_name": "Ana",
+                    "last_name": "Pérez",
+                },
+                format="json",
+            )
+            .json()
+        )
+        self.assertIs(cuerpo["es_personal"], False)
+        self.assertEqual((cuerpo["roles"], cuerpo["capacidades"]), ([], []))
