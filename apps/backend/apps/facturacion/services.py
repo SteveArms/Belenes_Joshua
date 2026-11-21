@@ -1,15 +1,18 @@
 import re
 import uuid
 from dataclasses import dataclass
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 from urllib.parse import quote
 
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, OuterRef, Q, Subquery, Sum
+from django.db.models.functions import TruncDate
 from django.utils import timezone
 
+from apps.auditoria import services as auditoria
 from apps.carrito import services as carrito_services
 from apps.catalogo import services as catalogo
 from apps.facturacion.excepciones import (
@@ -49,10 +52,31 @@ TRANSICIONES = {
     EstadoPedido.LISTO_PARA_RECOJO: (EstadoPedido.ENTREGADO,),
     EstadoPedido.ENVIADO: (EstadoPedido.ENTREGADO,),
 }
+# Pedidos que cuentan como venta: ya se cobraron y no se cancelaron.
+ESTADOS_VENTA = (
+    EstadoPedido.PAGADO,
+    EstadoPedido.LISTO_PARA_RECOJO,
+    EstadoPedido.ENVIADO,
+    EstadoPedido.ENTREGADO,
+)
+HORAS_URGENTE = 6
 METODO_REQUERIDO = {
     EstadoPedido.LISTO_PARA_RECOJO: MetodoEntrega.RECOJO_LOCAL,
     EstadoPedido.ENVIADO: MetodoEntrega.ENVIO_DOMICILIO,
 }
+
+
+@dataclass(frozen=True)
+class ResumenPendientes:
+    total: int
+    urgentes: int
+
+
+@dataclass(frozen=True)
+class ResumenCompras:
+    total_gastado: Decimal
+    cantidad_pedidos: int
+    pedidos: list
 
 
 @dataclass(frozen=True)
@@ -329,7 +353,7 @@ def _validar_transicion(pedido, nuevo_estado, comentario):
 
 
 @transaction.atomic
-def cambiar_estado(pedido, nuevo_estado, usuario_id, comentario=""):
+def cambiar_estado(pedido, nuevo_estado, usuario_id, comentario="", ip=None):
     pedido = Pedido.objects.select_for_update().get(pk=pedido.pk)
     comentario = _limpiar(comentario)
     _validar_transicion(pedido, nuevo_estado, comentario)
@@ -351,6 +375,17 @@ def cambiar_estado(pedido, nuevo_estado, usuario_id, comentario=""):
     pedido.estado = nuevo_estado
     pedido.save(update_fields=campos)
     _registrar_cambio(pedido, anterior, nuevo_estado, usuario_id, comentario)
+    auditoria.registrar(
+        auditoria.Accion.CAMBIAR_ESTADO,
+        "facturacion",
+        usuario_id=usuario_id,
+        objeto_tipo="pedido",
+        objeto_id=pedido.codigo,
+        descripcion=f"Pedido {pedido.codigo}: {anterior} → {nuevo_estado}",
+        datos_antes={"estado": anterior},
+        datos_despues={"estado": nuevo_estado, "comentario": comentario},
+        ip=ip,
+    )
     return pedido
 
 
@@ -404,3 +439,108 @@ def listar_pedidos_de_usuario(usuario_id):
 
 def obtener_pedido_de_usuario(usuario_id, codigo):
     return _con_detalle(Pedido.objects).filter(usuario_id=usuario_id, codigo=codigo).first()
+
+
+# Panel de administración
+
+
+def _buscar(pedidos, busqueda):
+    texto = _limpiar(busqueda)
+    if not texto:
+        return pedidos
+    return pedidos.filter(
+        Q(codigo__icontains=texto)
+        | Q(nombre_completo__icontains=texto)
+        | Q(email__icontains=texto)
+        | Q(telefono__icontains=_normalizar_telefono(texto) or texto)
+    )
+
+
+def listar_pedidos_panel(estado=None, busqueda=""):
+    pedidos = _buscar(Pedido.objects.all(), busqueda)
+    if estado:
+        pedidos = pedidos.filter(estado=estado)
+    return pedidos.order_by("-fecha_creacion", "-id")
+
+
+def contar_pedidos_por_estado(busqueda=""):
+    """Cuántos pedidos hay en cada estado (y en total) con la misma búsqueda del listado."""
+    filas = _buscar(Pedido.objects.all(), busqueda).values_list("estado").annotate(n=Count("pk"))
+    conteos = dict.fromkeys(EstadoPedido.values, 0)
+    conteos.update(dict(filas.order_by()))
+    return {"todos": sum(conteos.values()), **conteos}
+
+
+def obtener_pedido_panel(codigo):
+    return Pedido.objects.prefetch_related("lineas", "historial").filter(codigo=codigo).first()
+
+
+def resumir_compras_de_usuario(usuario_id):
+    pedidos = listar_pedidos_de_usuario(usuario_id)
+    total = pedidos.filter(estado__in=ESTADOS_VENTA).aggregate(total=Sum("total"))["total"]
+    return ResumenCompras(
+        total_gastado=total or Decimal("0.00"),
+        cantidad_pedidos=pedidos.count(),
+        pedidos=list(pedidos),
+    )
+
+
+def resumir_pendientes(ahora=None):
+    ahora = ahora or timezone.now()
+    pendientes = Pedido.objects.filter(estado=EstadoPedido.PENDIENTE)
+    return ResumenPendientes(
+        total=pendientes.count(),
+        urgentes=pendientes.filter(expira_en__lt=ahora + timedelta(hours=HORAS_URGENTE)).count(),
+    )
+
+
+def inicio_del_dia(fecha):
+    return timezone.make_aware(datetime.combine(fecha, time.min))
+
+
+def _ventas():
+    # La venta cuenta el día en que el pedido pasó a pagado, en hora de Lima.
+    fecha_pago = (
+        HistorialEstadoPedido.objects.filter(
+            pedido=OuterRef("pk"), estado_nuevo=EstadoPedido.PAGADO
+        )
+        .order_by("fecha")
+        .values("fecha")[:1]
+    )
+    return Pedido.objects.filter(estado__in=ESTADOS_VENTA).annotate(
+        fecha_venta=Subquery(fecha_pago)
+    )
+
+
+def total_ventas(desde, hasta):
+    """Suma de las ventas entre dos fechas (ambas incluidas)."""
+    total = (
+        _ventas()
+        .filter(
+            fecha_venta__gte=inicio_del_dia(desde),
+            fecha_venta__lt=inicio_del_dia(hasta + timedelta(days=1)),
+        )
+        .aggregate(total=Sum("total"))["total"]
+    )
+    return total or Decimal("0.00")
+
+
+def ventas_por_dia(desde, hasta):
+    """{fecha: total} de cada día entre desde y hasta, con 0 en los días sin ventas."""
+    filas = (
+        _ventas()
+        .filter(
+            fecha_venta__gte=inicio_del_dia(desde),
+            fecha_venta__lt=inicio_del_dia(hasta + timedelta(days=1)),
+        )
+        .annotate(dia=TruncDate("fecha_venta"))
+        .values("dia")
+        .annotate(total=Sum("total"))
+        .order_by("dia")
+    )
+    por_dia = {fila["dia"]: fila["total"] for fila in filas}
+    dias = (hasta - desde).days + 1
+    return {
+        desde + timedelta(days=i): por_dia.get(desde + timedelta(days=i), Decimal("0.00"))
+        for i in range(dias)
+    }
