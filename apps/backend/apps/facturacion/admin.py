@@ -351,6 +351,7 @@ class ConfiguracionTiendaAdmin(admin.ModelAdmin):
                 )
             },
         ),
+        ("Panel", {"fields": ("meta_ventas_mensual",)}),
     )
 
     def has_add_permission(self, request):
