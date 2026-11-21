@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { EncabezadoPagina } from "@/components/panel/EncabezadoPagina";
+import { PaginaPedidos } from "@/components/panel/pedidos/PaginaPedidos";
 import { RequiereCapacidad } from "@/components/panel/RequiereCapacidad";
-import { SeccionEnConstruccion } from "@/components/panel/SeccionEnConstruccion";
 
 export const metadata: Metadata = { title: "Pedidos" };
 
-export default function PaginaPedidos() {
+export default function Pedidos() {
   return (
     <RequiereCapacidad capacidad="pedidos.gestionar">
-      <EncabezadoPagina etiqueta="Registro de campaña" titulo="Pedidos" />
-      <SeccionEnConstruccion descripcion="Aquí podrás buscar pedidos, ver su detalle y cambiar su estado." />
+      <Suspense>
+        <PaginaPedidos />
+      </Suspense>
     </RequiereCapacidad>
   );
 }

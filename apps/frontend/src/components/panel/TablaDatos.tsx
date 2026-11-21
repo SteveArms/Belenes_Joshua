@@ -40,6 +40,8 @@ interface PropsTablaDatos<T> {
   alSeleccionar?: (fila: T) => void;
   etiquetaSeleccion?: (fila: T) => string;
   seleccionada?: string | number | null;
+  /** Color de la fila seleccionada: gris en pedidos, dorado en clientes. */
+  resaltado?: "crema" | "dorado";
 }
 
 const FILAS_CARGANDO = 5;
@@ -57,6 +59,7 @@ export function TablaDatos<T>({
   alSeleccionar,
   etiquetaSeleccion,
   seleccionada = null,
+  resaltado = "dorado",
 }: PropsTablaDatos<T>) {
   const conPie = pie || (paginacion && paginacion.totalPaginas > 1);
 
@@ -101,7 +104,13 @@ export function TablaDatos<T>({
                       key={clave}
                       onClick={alSeleccionar ? () => alSeleccionar(fila) : undefined}
                       className={`transition-colors duration-150 ${alSeleccionar ? "cursor-pointer" : ""} ${
-                        activa ? "bg-dorado-suave/30" : alSeleccionar ? "hover:bg-crema/60" : ""
+                        activa
+                          ? resaltado === "crema"
+                            ? "bg-crema"
+                            : "bg-dorado-suave/30"
+                          : alSeleccionar
+                            ? "hover:bg-crema/60"
+                            : ""
                       }`}
                     >
                       {columnas.map((columna, indice) => (
