@@ -329,3 +329,25 @@ export const IconoMensaje = (p: PropsIcono) => (
     <path d="M8 9h8M8 12.5h5" />
   </Icono>
 );
+
+export const IconoActualizar = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
+    <path d="M19.5 4.5v4h-4" />
+  </Icono>
+);
+
+export const IconoBilletes = (p: PropsIcono) => (
+  <Icono {...p}>
+    <rect x="3" y="6.5" width="18" height="11" rx="1.5" />
+    <circle cx="12" cy="12" r="2.5" />
+    <path d="M6.5 9.5v.01M17.5 14.5v.01" />
+  </Icono>
+);
+
+export const IconoTendencia = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="m3.5 16.5 6-6 4 4 7-7" />
+    <path d="M15.5 7.5h5v5" />
+  </Icono>
+);

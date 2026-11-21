@@ -1,15 +1,10 @@
 import type { Metadata } from "next";
 
-import { EncabezadoPagina } from "@/components/panel/EncabezadoPagina";
-import { SeccionEnConstruccion } from "@/components/panel/SeccionEnConstruccion";
+import { ResumenInicio } from "@/components/panel/inicio/ResumenInicio";
 
-export const metadata: Metadata = { title: "Inicio" };
+// La plantilla de título del layout no aplica a la página de su mismo segmento.
+export const metadata: Metadata = { title: { absolute: "Inicio · Panel | Belenes Joshua" } };
 
 export default function InicioPanel() {
-  return (
-    <>
-      <EncabezadoPagina etiqueta="Resumen de taller & tienda" titulo="Panorama general" />
-      <SeccionEnConstruccion descripcion="Aquí verás los pedidos pendientes, las ventas y los productos con stock bajo." />
-    </>
-  );
+  return <ResumenInicio />;
 }
