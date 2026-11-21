@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
-import { IconoChevronAbajo, IconoSalir, IconoUsuario } from "@/components/ui/Iconos";
+import { IconoArchivo, IconoChevronAbajo, IconoSalir, IconoUsuario } from "@/components/ui/Iconos";
 
 const RUTAS_PRIVADAS = ["/perfil", "/checkout"];
 
@@ -46,10 +46,22 @@ export function MenuCuenta() {
     );
   }
 
-  return <MenuUsuario nombre={usuario.first_name || usuario.email} alCerrarSesion={logout} />;
+  return (
+    <MenuUsuario
+      nombre={usuario.first_name || usuario.email}
+      esPersonal={usuario.es_personal}
+      alCerrarSesion={logout}
+    />
+  );
 }
 
-function MenuUsuario({ nombre, alCerrarSesion }: { nombre: string; alCerrarSesion: () => Promise<void> }) {
+interface PropsMenuUsuario {
+  nombre: string;
+  esPersonal: boolean;
+  alCerrarSesion: () => Promise<void>;
+}
+
+function MenuUsuario({ nombre, esPersonal, alCerrarSesion }: PropsMenuUsuario) {
   const router = useRouter();
   const ruta = usePathname();
   const id = useId();
@@ -156,8 +168,22 @@ function MenuUsuario({ nombre, alCerrarSesion }: { nombre: string; alCerrarSesio
         aria-labelledby={`${id}-boton`}
         hidden={!abierto}
         onKeyDown={alPulsarTeclaMenu}
-        className="absolute end-0 top-full z-50 mt-2 min-w-48 overflow-hidden rounded-lg border border-transparent bg-blanco py-1 shadow-flotante"
+        className="absolute end-0 top-full z-50 mt-2 w-max min-w-48 overflow-hidden rounded-lg border border-transparent bg-blanco py-1 shadow-flotante"
       >
+        {esPersonal && (
+          <li role="none">
+            <Link
+              href="/panel"
+              role="menuitem"
+              tabIndex={-1}
+              onClick={() => cerrar(false)}
+              className={claseElemento}
+            >
+              <IconoArchivo tamano={18} />
+              Panel de administración
+            </Link>
+          </li>
+        )}
         <li role="none">
           <Link
             href="/perfil"

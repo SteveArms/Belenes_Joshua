@@ -12,11 +12,13 @@ import { ErrorApi } from "@/lib/api";
 import { useAuth } from "./AuthProvider";
 
 /** Solo rutas internas: evita redirigir a otro sitio con ?siguiente=https://... */
-export function destinoTrasAcceso(): string {
+export function destinoTrasAcceso(porDefecto = "/"): string {
   const siguiente = new URLSearchParams(window.location.search).get("siguiente") ?? "";
   const esInterna =
     siguiente.startsWith("/") && !siguiente.startsWith("//") && !siguiente.startsWith("/\\");
-  if (!esInterna || siguiente.startsWith("/login") || siguiente.startsWith("/registro")) return "/";
+  if (!esInterna || siguiente.startsWith("/login") || siguiente.startsWith("/registro")) {
+    return porDefecto;
+  }
   return siguiente;
 }
 
