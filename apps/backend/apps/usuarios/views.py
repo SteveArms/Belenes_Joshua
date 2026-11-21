@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 from django.conf import settings
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
@@ -7,6 +9,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.auditoria import services as auditoria
 from apps.usuarios import cookies, services
 from apps.usuarios.csrf import validar_csrf
 from apps.usuarios.exceptions import DemasiadosIntentos, SesionInvalida
@@ -22,6 +25,8 @@ from apps.usuarios.throttles import (
     CambiarPasswordThrottle,
     LoginEmailThrottle,
     LoginIPThrottle,
+    LoginPersonalHoraThrottle,
+    LoginPersonalMinutoThrottle,
     RegistroIPThrottle,
 )
 
@@ -58,13 +63,19 @@ class CSRFView(APIView):
 
 
 class LoginView(_ConLimiteDeIntentos, _SinSesion):
-    throttle_classes = (LoginIPThrottle, LoginEmailThrottle)
+    throttle_classes = (
+        LoginIPThrottle,
+        LoginEmailThrottle,
+        LoginPersonalMinutoThrottle,
+        LoginPersonalHoraThrottle,
+    )
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         usuario = services.autenticar_usuario(request=request, **serializer.validated_data)
         tokens = services.generar_tokens(usuario)
+        services.registrar_inicio_sesion(usuario, ip=auditoria.ip_de(request))
         respuesta = Response(UsuarioSerializer(usuario).data)
         return cookies.establecer(respuesta, tokens)
 
@@ -106,7 +117,9 @@ class YoView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
-        return Response(UsuarioSerializer(request.user).data)
+        datos = UsuarioSerializer(request.user).data
+        datos.update(asdict(services.obtener_acceso(request.user)))
+        return Response(datos)
 
 
 class PerfilView(APIView):

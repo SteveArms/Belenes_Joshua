@@ -176,6 +176,8 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login_ip": env("LOGIN_LIMITE_POR_IP", default="10/min"),
         "login_email": env("LOGIN_LIMITE_POR_EMAIL", default="5/min"),
+        "login_personal_minuto": env("LOGIN_PERSONAL_LIMITE_POR_MINUTO", default="3/min"),
+        "login_personal_hora": env("LOGIN_PERSONAL_LIMITE_POR_HORA", default="10/hour"),
         "registro_ip": env("REGISTRO_LIMITE_POR_IP", default="10/hour"),
         "cambiar_password": env("CAMBIAR_PASSWORD_LIMITE", default="5/min"),
         "carrito_escritura": env("CARRITO_LIMITE_ESCRITURAS", default="60/min"),

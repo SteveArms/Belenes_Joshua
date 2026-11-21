@@ -34,7 +34,8 @@ mi-proyecto/
 │           ├── catalogo/      # Productos, categorías navideñas, imágenes
 │           ├── inventario/    # Stock y disponibilidad
 │           ├── carrito/       # Carrito de compras
-│           └── facturacion/   # Pedidos, pagos, comprobantes
+│           ├── facturacion/   # Pedidos, pagos, comprobantes
+│           └── auditoria/     # Registro de acciones del personal (no importa a ningún módulo)
 ├── package.json               # Scripts raíz de pnpm
 └── pnpm-workspace.yaml
 ```
@@ -136,6 +137,8 @@ Son grupos de Django creados por las migraciones de roles de `usuarios` (desde `
 | Encargado de pedidos | Ver los pedidos y cambiar su estado desde el admin. No puede borrarlos ni editar sus datos. |
 
 - **Los permisos siempre se revisan en el backend**: en el admin con los permisos de Django y en la API con clases de permiso, por ejemplo `inventario.permisos.GestionaInventario`. Ocultar un botón en el frontend no protege nada.
+- **Panel propio (`/panel`):** usa el mismo login que los clientes. `GET /api/usuarios/yo/` devuelve `es_personal`, `roles` y `capacidades` (`catalogo.gestionar`, `inventario.gestionar`, `pedidos.gestionar`, `clientes.ver`); el mapeo de grupos a capacidades vive en `usuarios/services.py` y el Administrador las tiene todas. En la API se protege con `usuarios.permisos.TieneCapacidad("<capacidad>")`. Ningún endpoint público cambia `is_staff`, grupos ni roles.
+- **Auditoría:** las acciones del personal se guardan con `apps.auditoria.services.registrar(...)`. `RegistroAuditoria` es de solo lectura para todos.
 - `MovimientoInventario` y `ReservaStock` son de solo lectura para todos, incluido el superusuario. En los pedidos, las líneas y el historial también; el estado solo cambia con `facturacion.services.cambiar_estado`.
 - Si cambian los roles, edita `roles.py` y crea una migración nueva que vuelva a llamar a `sincronizar_roles`.
 

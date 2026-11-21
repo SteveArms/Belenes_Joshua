@@ -19,6 +19,7 @@ from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.auditoria import services as auditoria
 from apps.usuarios import roles
 from apps.usuarios.exceptions import (
     CredencialesInvalidas,
@@ -51,6 +52,13 @@ class UsuarioDatos:
     last_name: str
     telefono: str
     is_active: bool
+
+
+@dataclass(frozen=True)
+class AccesoPersonal:
+    es_personal: bool
+    roles: tuple
+    capacidades: tuple
 
 
 @dataclass(frozen=True)
@@ -98,6 +106,45 @@ def obtener_direccion(usuario_id, direccion_id):
     )
 
 
+# Roles y capacidades del panel
+
+CATALOGO_GESTIONAR = "catalogo.gestionar"
+INVENTARIO_GESTIONAR = "inventario.gestionar"
+PEDIDOS_GESTIONAR = "pedidos.gestionar"
+CLIENTES_VER = "clientes.ver"
+CAPACIDADES = (CATALOGO_GESTIONAR, INVENTARIO_GESTIONAR, PEDIDOS_GESTIONAR, CLIENTES_VER)
+
+CAPACIDADES_POR_ROL = {
+    roles.ADMINISTRADOR: CAPACIDADES,
+    roles.ENCARGADO_CATALOGO: (CATALOGO_GESTIONAR,),
+    roles.ENCARGADO_INVENTARIO: (INVENTARIO_GESTIONAR,),
+    roles.ENCARGADO_PEDIDOS: (PEDIDOS_GESTIONAR,),
+}
+ALIAS_POR_ROL = {nombre: alias for alias, nombre in roles.ALIAS.items()}
+SIN_ACCESO = AccesoPersonal(es_personal=False, roles=(), capacidades=())
+
+
+def obtener_acceso(usuario):
+    """Roles (por su alias) y capacidades del panel; un cliente no tiene ninguno."""
+    if not (usuario and usuario.is_authenticated and usuario.is_active and usuario.is_staff):
+        return SIN_ACCESO
+    nombres = set(
+        usuario.groups.filter(name__in=CAPACIDADES_POR_ROL).values_list("name", flat=True)
+    )
+    if not nombres:
+        return SIN_ACCESO
+    otorgadas = {c for nombre in nombres for c in CAPACIDADES_POR_ROL[nombre]}
+    return AccesoPersonal(
+        es_personal=True,
+        roles=tuple(ALIAS_POR_ROL[nombre] for nombre in CAPACIDADES_POR_ROL if nombre in nombres),
+        capacidades=tuple(c for c in CAPACIDADES if c in otorgadas),
+    )
+
+
+def tiene_capacidad(usuario, capacidad):
+    return capacidad in obtener_acceso(usuario).capacidades
+
+
 # Autenticación
 
 
@@ -111,6 +158,20 @@ def autenticar_usuario(email, password, request=None):
     if usuario is None:
         raise CredencialesInvalidas()
     return usuario
+
+
+def registrar_inicio_sesion(usuario, ip=None):
+    if not usuario.is_staff:
+        return None
+    return auditoria.registrar(
+        auditoria.Accion.INICIO_SESION,
+        "usuarios",
+        usuario_id=usuario.pk,
+        objeto_tipo="usuario",
+        objeto_id=usuario.pk,
+        descripcion=f"Inicio de sesión de {usuario.email}",
+        ip=ip,
+    )
 
 
 def generar_tokens(usuario):

@@ -1,6 +1,13 @@
 from rest_framework.throttling import SimpleRateThrottle
 
-from apps.usuarios.models import normalizar_email
+from apps.usuarios.models import Usuario, normalizar_email
+
+
+def _email_de(request):
+    email = request.data.get("email") if hasattr(request.data, "get") else None
+    if not isinstance(email, str) or not email.strip():
+        return None
+    return normalizar_email(email)
 
 
 class _PorIPThrottle(SimpleRateThrottle):
@@ -22,10 +29,28 @@ class LoginEmailThrottle(SimpleRateThrottle):
     scope = "login_email"
 
     def get_cache_key(self, request, view):
-        email = request.data.get("email") if hasattr(request.data, "get") else None
-        if not isinstance(email, str) or not email.strip():
+        email = _email_de(request)
+        if email is None:
             return None
-        return self.cache_format % {"scope": self.scope, "ident": normalizar_email(email)}
+        return self.cache_format % {"scope": self.scope, "ident": email}
+
+
+class _LoginPersonalThrottle(LoginEmailThrottle):
+    """Límite más estricto para las cuentas del personal; a los clientes no les afecta."""
+
+    def get_cache_key(self, request, view):
+        email = _email_de(request)
+        if email is None or not Usuario.objects.filter(email__iexact=email, is_staff=True).exists():
+            return None
+        return self.cache_format % {"scope": self.scope, "ident": email}
+
+
+class LoginPersonalMinutoThrottle(_LoginPersonalThrottle):
+    scope = "login_personal_minuto"
+
+
+class LoginPersonalHoraThrottle(_LoginPersonalThrottle):
+    scope = "login_personal_hora"
 
 
 class CambiarPasswordThrottle(SimpleRateThrottle):
