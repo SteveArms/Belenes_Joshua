@@ -14,9 +14,18 @@ interface PropsBuscador {
   /** Se llama al dejar de escribir o al pulsar Enter. */
   alBuscar: (texto: string) => void;
   className?: string;
+  /** "flotante": caja blanca con sombra; "relleno": fondo crema dentro de una tarjeta. */
+  variante?: "flotante" | "relleno";
 }
 
-export function Buscador({ etiqueta, placeholder, valorInicial = "", alBuscar, className = "" }: PropsBuscador) {
+export function Buscador({
+  etiqueta,
+  placeholder,
+  valorInicial = "",
+  alBuscar,
+  className = "",
+  variante = "flotante",
+}: PropsBuscador) {
   const id = useId();
   const [texto, setTexto] = useState(valorInicial);
   const ultimo = useRef(valorInicial.trim());
@@ -58,7 +67,9 @@ export function Buscador({ etiqueta, placeholder, valorInicial = "", alBuscar, c
         placeholder={placeholder}
         autoComplete="off"
         spellCheck={false}
-        className="min-h-12 w-full rounded-md border border-transparent bg-blanco ps-12 pe-4 text-base text-tinta shadow-tarjeta placeholder:text-tinta-suave"
+        className={`min-h-12 w-full rounded-md border border-transparent ps-12 pe-4 text-base text-tinta placeholder:text-tinta-suave ${
+          variante === "relleno" ? "bg-crema" : "bg-blanco shadow-tarjeta"
+        }`}
       />
     </form>
   );

@@ -351,3 +351,38 @@ export const IconoTendencia = (p: PropsIcono) => (
     <path d="M15.5 7.5h5v5" />
   </Icono>
 );
+
+export const IconoFiltros = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+    <circle cx="15" cy="7" r="2" />
+    <circle cx="9" cy="17" r="2" />
+  </Icono>
+);
+
+export const IconoFormas = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="m12 3.5 4 6.5H8l4-6.5Z" />
+    <rect x="4" y="13.5" width="6.5" height="6.5" rx="1" />
+    <circle cx="16.75" cy="16.75" r="3.25" />
+  </Icono>
+);
+
+export const IconoSubir = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.6 1.46A3.75 3.75 0 0 1 17.5 18.5" />
+    <path d="M12 12.5v7M9 15l3-3 3 3" />
+  </Icono>
+);
+
+export const IconoFlechaArriba = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </Icono>
+);
+
+export const IconoFlechaAbajo = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M12 5v14M6 13l6 6 6-6" />
+  </Icono>
+);

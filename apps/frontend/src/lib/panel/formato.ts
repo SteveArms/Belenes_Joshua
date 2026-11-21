@@ -26,6 +26,17 @@ export function formatearTelefono(telefono: string) {
   return /^\d{9}$/.test(telefono) ? telefono.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3") : telefono;
 }
 
+const solesEnteros = new Intl.NumberFormat("es-PE", {
+  style: "currency",
+  currency: "PEN",
+  maximumFractionDigits: 0,
+});
+
+/** Monto redondeado para tarjetas de resumen: "8420.50" → "S/ 8,421". */
+export function formatearSolesEnteros(valor: string) {
+  return solesEnteros.format(valor as Intl.StringNumericLiteral);
+}
+
 const entero = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 1 });
 
 /** Eje del gráfico: 2000 → "S/ 2k", 500 → "S/ 500". */

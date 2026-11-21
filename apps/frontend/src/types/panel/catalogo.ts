@@ -37,10 +37,23 @@ export interface FiltrosProductos {
   pagina?: number;
 }
 
+export type EstadoStockProducto = "ok" | "stock_bajo" | "agotado";
+
+/** GET /panel/catalogo/productos/resumen/ */
+export interface ResumenCatalogo {
+  total_productos: number;
+  activos: number;
+  con_stock_bajo: number;
+  /** Precio por unidades vendibles de todas las variantes. */
+  valorizacion: Monto;
+}
+
 export interface ProductoEnLista {
   id: number;
   nombre: string;
   slug: string;
+  /** SKU de la primera variante. */
+  sku: string | null;
   miniatura_url: string | null;
   categoria_id: number;
   /** P. ej. "Complementos › Casas para villa". */
@@ -49,6 +62,7 @@ export interface ProductoEnLista {
   precio_max: Monto | null;
   cantidad_tamanos: number;
   stock_total: number;
+  estado_stock: EstadoStockProducto;
   activo: boolean;
   es_destacado: boolean;
 }
@@ -108,6 +122,8 @@ export interface DatosVariante {
 
 export interface DatosProducto {
   nombre: string;
+  /** Vacío: se genera del nombre. */
+  slug?: string;
   categoria_id: number;
   descripcion?: string;
   descripcion_corta?: string;

@@ -1,5 +1,6 @@
 /** Capacidades del panel; las asigna el backend según los grupos del usuario. */
 export type Capacidad =
+  | "catalogo.ver"
   | "catalogo.gestionar"
   | "inventario.gestionar"
   | "pedidos.gestionar"

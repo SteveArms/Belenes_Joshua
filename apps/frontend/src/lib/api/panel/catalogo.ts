@@ -9,9 +9,10 @@ import type {
   PaginaPanel,
   ProductoEnLista,
   ProductoPanel,
+  ResumenCatalogo,
 } from "@/types/panel";
 
-import { api } from "../cliente";
+import { api, subirConProgreso } from "../cliente";
 import { construirConsulta } from "./consulta";
 
 const BASE = "panel/catalogo";
@@ -39,6 +40,10 @@ export function listarProductos(filtros: FiltrosProductos = {}, opciones?: { sig
     `${BASE}/productos/${construirConsulta(filtros)}`,
     opciones,
   );
+}
+
+export function obtenerResumenCatalogo(opciones?: { signal?: AbortSignal }) {
+  return api.get<ResumenCatalogo>(`${BASE}/productos/resumen/`, opciones);
 }
 
 export function obtenerProducto(id: number, opciones?: { signal?: AbortSignal }) {
@@ -75,13 +80,15 @@ export function subirImagen(
   productoId: number,
   archivo: File,
   textoAlternativo: string,
-  esPrincipal = false,
+  { esPrincipal = false, alProgreso }: { esPrincipal?: boolean; alProgreso?: (fraccion: number) => void } = {},
 ) {
   const datos = new FormData();
   datos.set("imagen", archivo);
   datos.set("texto_alternativo", textoAlternativo);
   datos.set("es_principal", String(esPrincipal));
-  return api.postFormulario<ProductoPanel>(`${producto(productoId)}imagenes/`, datos);
+  const ruta = `${producto(productoId)}imagenes/`;
+  if (alProgreso) return subirConProgreso<ProductoPanel>(ruta, datos, alProgreso);
+  return api.postFormulario<ProductoPanel>(ruta, datos);
 }
 
 export function editarImagen(productoId: number, imagenId: number, datos: DatosImagen) {
