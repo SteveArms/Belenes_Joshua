@@ -1,5 +1,5 @@
-# Solo para desarrollo local: base de datos PostgreSQL.
-# Se expone en el puerto 5433 del host para no chocar con un PostgreSQL local en 5432.
+# Solo para desarrollo local: PostgreSQL y Redis.
+# PostgreSQL se expone en el puerto 5433 del host para no chocar con un PostgreSQL local en 5432.
 services:
   db:
     image: postgres:17-alpine
@@ -15,6 +15,21 @@ services:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Caché compartida entre procesos de Django (límites de intentos y configuración de la tienda).
+  # Puerto 6380 en el host para no chocar con otro Redis local en 6379.
+  redis:
+    image: redis:7-alpine
+    container_name: belenes_joshua_redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 5s
       retries: 10
