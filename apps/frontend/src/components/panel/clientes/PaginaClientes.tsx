@@ -61,7 +61,7 @@ export function PaginaClientes() {
       clave: "email",
       encabezado: "Email",
       celda: (c) => (
-        <span className="block max-w-56 truncate" title={c.email}>
+        <span className="block max-w-72 truncate" title={c.email}>
           {c.email}
         </span>
       ),
@@ -69,20 +69,20 @@ export function PaginaClientes() {
     {
       clave: "telefono",
       encabezado: "Teléfono",
+      secundaria: true,
       celda: (c) => <span className="whitespace-nowrap tabular-nums">{c.telefono ? formatearTelefonoPeru(c.telefono) : "—"}</span>,
     },
   ];
 
   function seleccionar(cliente: Cliente) {
     navegar({ cliente: String(cliente.id) }, true);
-    if (window.matchMedia("(width < 80rem)").matches) window.scrollTo({ top: 0 });
+    if (window.matchMedia("(width < 96rem)").matches) window.scrollTo({ top: 0 });
   }
 
   return (
     <div className="flex flex-col gap-8">
-      <div className={seleccionado ? "max-xl:hidden" : ""}>
+      <div className={seleccionado ? "max-2xl:hidden" : ""}>
         <EncabezadoPagina
-          grande
           etiqueta={
             <>
               Directorio de coleccionistas
@@ -95,6 +95,7 @@ export function PaginaClientes() {
             </>
           }
           titulo="Clientes"
+          descripcion="Elige un cliente para ver su contacto, sus compras y su historial."
           acciones={
             <Buscador
               key={busqueda}
@@ -108,8 +109,8 @@ export function PaginaClientes() {
         />
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_28rem]">
-        <div className={`min-w-0 ${seleccionado ? "max-xl:hidden" : ""}`}>
+      <div className="grid grid-cols-1 items-start gap-8 2xl:grid-cols-[minmax(0,1fr)_28rem]">
+        <div className={`min-w-0 ${seleccionado ? "max-2xl:hidden" : ""}`}>
           {lista.error ? (
             <EstadoError mensaje={mensajeDeError(lista.error, "No se pudieron cargar los clientes.")} alReintentar={lista.recargar} />
           ) : (
@@ -120,18 +121,15 @@ export function PaginaClientes() {
               claveFila={(c) => c.id}
               cargando={!lista.datos}
               seleccionada={seleccionado}
+              compacta={seleccionado !== null}
               alSeleccionar={seleccionar}
               etiquetaSeleccion={(c) => `Ver el historial de ${c.nombre}`}
-              cabecera={
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <h2 className="text-sm font-semibold tracking-[0.12em] text-marino-oscuro uppercase">Registro de clientes</h2>
-                  {lista.datos && (
-                    <span role="status" className="rounded-full bg-dorado-suave px-3 py-0.5 text-xs font-semibold tracking-[0.1em] text-dorado-oscuro uppercase">
-                      {lista.datos.results.length} mostrados
-                    </span>
-                  )}
-                  <p className="text-tinta">Selecciona un cliente para ver su historial</p>
-                </div>
+              pie={
+                lista.datos && (
+                  <span role="status">
+                    {lista.datos.results.length === 1 ? "Mostrando 1 cliente" : `Mostrando ${lista.datos.results.length} clientes`}
+                  </span>
+                )
               }
               paginacion={
                 lista.datos
@@ -160,11 +158,11 @@ export function PaginaClientes() {
           )}
         </div>
 
-        <div className={`min-w-0 ${seleccionado ? "" : "max-xl:hidden"}`}>
+        <div className={`min-w-0 ${seleccionado ? "" : "max-2xl:hidden"}`}>
           {seleccionado ? (
             <DetalleCliente key={seleccionado} id={seleccionado} alVolver={() => navegar({ cliente: null })} />
           ) : (
-            <div className="rounded-lg border border-transparent bg-blanco px-6 py-14 shadow-tarjeta lg:sticky lg:top-6">
+            <div className="rounded-lg border border-transparent bg-blanco px-6 py-14 shadow-tarjeta 2xl:sticky 2xl:top-24">
               <EstadoVacio
                 titulo="Ningún cliente seleccionado"
                 descripcion="Elige un cliente de la lista para ver su contacto, compras e historial."

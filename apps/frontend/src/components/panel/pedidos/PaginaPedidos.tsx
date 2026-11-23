@@ -14,7 +14,7 @@ import { Buscador } from "../Buscador";
 import { ChipsFiltro, type OpcionFiltro } from "../ChipsFiltro";
 import { EstadoBadge } from "../EstadoBadge";
 import { EstadoError } from "../EstadoError";
-import { Etiqueta } from "../Etiqueta";
+import { EncabezadoPagina } from "../EncabezadoPagina";
 import { EstadoVacio, TablaDatos, type ColumnaTabla } from "../TablaDatos";
 import { DetallePedido } from "./DetallePedido";
 
@@ -45,18 +45,20 @@ const COLUMNAS: ColumnaTabla<PedidoEnLista>[] = [
     clave: "codigo",
     encabezado: "Código",
     celda: (p) => (
-      <span className="font-semibold tracking-[0.12em] whitespace-nowrap text-marino-oscuro">{p.codigo}</span>
+      <span className="font-semibold tracking-wide whitespace-nowrap text-marino-oscuro">{p.codigo}</span>
     ),
   },
-  { clave: "cliente", encabezado: "Cliente", celda: (p) => p.nombre_completo },
+  { clave: "cliente", encabezado: "Cliente", celda: (p) => <span className="whitespace-nowrap">{p.nombre_completo}</span> },
   {
     clave: "telefono",
     encabezado: "Teléfono",
+    secundaria: true,
     celda: (p) => <span className="whitespace-nowrap tabular-nums">{formatearTelefono(p.telefono)}</span>,
   },
   {
     clave: "entrega",
     encabezado: "Entrega",
+    secundaria: true,
     celda: (p) => (
       <span className="inline-flex items-center gap-2 whitespace-nowrap">
         {p.metodo_entrega === "envio_domicilio" ? (
@@ -118,14 +120,27 @@ export function PaginaPedidos() {
   function seleccionar(pedido: PedidoEnLista) {
     // Con historial: en móvil, "atrás" vuelve a la lista.
     navegar({ pedido: pedido.codigo }, true);
-    if (window.matchMedia("(width < 80rem)").matches) window.scrollTo({ top: 0 });
+    if (window.matchMedia("(width < 96rem)").matches) window.scrollTo({ top: 0 });
   }
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="sr-only">Pedidos</h1>
-
-      <div className={`flex flex-wrap items-center justify-between gap-4 ${codigo ? "max-xl:hidden" : ""}`}>
+      <div className={`flex flex-col gap-6 ${codigo ? "max-2xl:hidden" : ""}`}>
+        <EncabezadoPagina
+          etiqueta="Registro de campaña"
+          titulo="Pedidos"
+          descripcion="Confirma, prepara y entrega los pedidos de la tienda."
+          acciones={
+            <Buscador
+              key={busqueda}
+              etiqueta="Buscar pedidos"
+              placeholder="Código, cliente o teléfono…"
+              valorInicial={busqueda}
+              alBuscar={(texto) => navegar({ q: texto, pagina: null })}
+              className="w-full sm:w-96"
+            />
+          }
+        />
         <ChipsFiltro
           etiqueta="Filtrar por estado"
           opciones={opciones(PRINCIPALES, conteos)}
@@ -133,18 +148,10 @@ export function PaginaPedidos() {
           seleccionada={estado}
           alCambiar={(valor) => navegar({ estado: valor === "todos" ? null : valor, pagina: null })}
         />
-        <Buscador
-          key={busqueda}
-          etiqueta="Buscar pedidos"
-          placeholder="Buscar por código, cliente o teléfono…"
-          valorInicial={busqueda}
-          alBuscar={(texto) => navegar({ q: texto, pagina: null })}
-          className="w-full sm:w-96"
-        />
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_30rem]">
-        <div className={`min-w-0 ${codigo ? "max-xl:hidden" : ""}`}>
+      <div className="grid grid-cols-1 items-start gap-8 2xl:grid-cols-[minmax(0,1fr)_28rem]">
+        <div className={`min-w-0 ${codigo ? "max-2xl:hidden" : ""}`}>
           {lista.error ? (
             <EstadoError
               mensaje={mensajeDeError(lista.error, "No se pudieron cargar los pedidos.")}
@@ -158,23 +165,14 @@ export function PaginaPedidos() {
               claveFila={(p) => p.codigo}
               cargando={lista.cargando && !lista.datos}
               resaltado="crema"
+              compacta={Boolean(codigo)}
               seleccionada={codigo}
               alSeleccionar={seleccionar}
               etiquetaSeleccion={(p) => `Ver el detalle del pedido ${p.codigo}`}
-              cabecera={
-                <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-                  <div>
-                    <Etiqueta destello={false}>Registro de campaña</Etiqueta>
-                    <h2 className="mt-2 font-serif text-3xl leading-tight font-medium text-marino-oscuro">
-                      Pedidos Recientes
-                    </h2>
-                  </div>
-                  {lista.datos && (
-                    <p role="status" className="text-tinta">
-                      {textoMostrando(lista.datos.results.length, lista.datos.count)}
-                    </p>
-                  )}
-                </div>
+              pie={
+                lista.datos && (
+                  <span role="status">{textoMostrando(lista.datos.results.length, lista.datos.count)}</span>
+                )
               }
               paginacion={
                 lista.datos
@@ -207,7 +205,7 @@ export function PaginaPedidos() {
           )}
         </div>
 
-        <div className={`min-w-0 ${codigo ? "" : "max-xl:hidden"}`}>
+        <div className={`min-w-0 ${codigo ? "" : "max-2xl:hidden"}`}>
           {codigo ? (
             <DetallePedido
               key={codigo}
@@ -216,7 +214,7 @@ export function PaginaPedidos() {
               alCambiarEstado={lista.recargar}
             />
           ) : (
-            <div className="rounded-lg border border-transparent bg-blanco px-6 py-14 shadow-tarjeta lg:sticky lg:top-6">
+            <div className="rounded-lg border border-transparent bg-blanco px-6 py-14 shadow-tarjeta 2xl:sticky 2xl:top-24">
               <EstadoVacio
                 titulo="Ningún pedido seleccionado"
                 descripcion="Elige un pedido de la lista para ver sus piezas, totales y estado."

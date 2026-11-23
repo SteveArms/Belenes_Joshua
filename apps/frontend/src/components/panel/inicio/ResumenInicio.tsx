@@ -38,7 +38,7 @@ export function ResumenInicio() {
     <div className="flex flex-col gap-8">
       <EncabezadoPagina
         etiqueta="Resumen de taller & tienda"
-        titulo="Panorama General"
+        titulo="Panorama general"
         acciones={
           <>
             <p role="status" className="text-tinta tabular-nums">

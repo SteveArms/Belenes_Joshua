@@ -43,10 +43,10 @@ export function PanelDetalle({
   return (
     <section
       aria-label={etiqueta}
-      className="overflow-hidden rounded-lg border border-transparent bg-blanco shadow-tarjeta lg:sticky lg:top-6"
+      className="overflow-hidden rounded-lg border border-transparent bg-blanco shadow-tarjeta 2xl:sticky 2xl:top-24"
     >
-      {variante === "marino" && <div className="luz-marino px-6 py-5 xl:px-9">{encabezado}</div>}
-      <div className="flex flex-col gap-8 p-6 xl:p-9">
+      {variante === "marino" && <div className="luz-marino px-6 py-5 sm:px-8">{encabezado}</div>}
+      <div className="flex flex-col gap-8 p-6 sm:p-8">
         {(variante === "claro" || titulo) && (
           <div>
             {variante === "claro" && encabezado}

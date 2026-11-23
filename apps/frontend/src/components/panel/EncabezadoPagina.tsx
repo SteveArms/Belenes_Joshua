@@ -9,8 +9,6 @@ interface PropsEncabezadoPagina {
   descripcion?: ReactNode;
   /** Botones o información a la derecha (debajo en móvil). */
   acciones?: ReactNode;
-  /** Título más grande, para las páginas de listado. */
-  grande?: boolean;
   /** "✦" delante de la etiqueta. */
   destello?: boolean;
 }
@@ -20,7 +18,6 @@ export function EncabezadoPagina({
   titulo,
   descripcion,
   acciones,
-  grande = false,
   destello = true,
 }: PropsEncabezadoPagina) {
   return (
@@ -28,9 +25,7 @@ export function EncabezadoPagina({
       <div className="min-w-0">
         {etiqueta && <Etiqueta destello={destello}>{etiqueta}</Etiqueta>}
         <h1
-          className={`mt-2 font-serif leading-tight font-medium tracking-[-0.01em] text-balance text-marino-oscuro ${
-            grande ? "text-4xl sm:text-5xl" : "text-4xl"
-          }`}
+          className="mt-2 font-serif text-3xl leading-tight font-medium tracking-[-0.01em] text-balance text-marino-oscuro sm:text-4xl"
         >
           {titulo}
         </h1>

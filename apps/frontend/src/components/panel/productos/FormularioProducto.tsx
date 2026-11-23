@@ -344,18 +344,12 @@ export function FormularioProducto({ producto, categorias, alCrearCategoria, sol
   return (
     <div className="flex flex-col gap-8">
       <EncabezadoPagina
-        destello={false}
-        etiqueta={
-          <>
-            Productos <span aria-hidden>✦</span> Catálogo artesanal
-          </>
-        }
-        titulo="Formulario de Producto"
+        etiqueta="Catálogo artesanal"
+        titulo={nombreActual ?? "Nuevo producto"}
         acciones={
           <span className="inline-flex items-center gap-2 rounded-full bg-linea/60 px-4 py-1.5 text-sm text-marino-oscuro">
             <span aria-hidden className="size-2 rounded-full bg-marino-oscuro" />
-            {soloLectura ? "Solo lectura" : nombreActual ? "Edición" : "Nuevo producto"}
-            {nombreActual && <> · {nombreActual}</>}
+            {soloLectura ? "Solo lectura" : nombreActual ? "Editando" : "Sin guardar"}
           </span>
         }
       />

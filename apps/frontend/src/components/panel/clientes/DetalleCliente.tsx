@@ -37,7 +37,7 @@ export function DetalleCliente({ id, alVolver }: { id: number; alVolver: () => v
       );
   } else if (!datos) {
     contenido = (
-      <div role="status" aria-label="Cargando el cliente" className="flex flex-col gap-6 rounded-lg bg-blanco p-6 shadow-tarjeta xl:p-9">
+      <div role="status" aria-label="Cargando el cliente" className="flex flex-col gap-6 rounded-lg bg-blanco p-6 shadow-tarjeta sm:p-8">
         {["h-10 w-2/3", "h-28", "h-14", "h-24", "h-40"].map((tamano, indice) => (
           <span key={indice} className={`block rounded-md bg-crema motion-safe:animate-pulse ${tamano}`} />
         ))}
@@ -49,7 +49,7 @@ export function DetalleCliente({ id, alVolver }: { id: number; alVolver: () => v
 
   return (
     <div className="flex flex-col gap-4">
-      <Button variante="outline" tamano="sm" onClick={alVolver} className="self-start xl:hidden">
+      <Button variante="outline" tamano="sm" onClick={alVolver} className="self-start 2xl:hidden">
         <IconoChevronIzquierda tamano={16} className="rtl:-scale-x-100" />
         Volver a clientes
       </Button>
