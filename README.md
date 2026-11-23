@@ -14,7 +14,7 @@ Consulta [`AGENTS.md`](./AGENTS.md) para la arquitectura, las convenciones y las
 ### Requisitos
 
 - [Git](https://git-scm.com/)
-- [Docker](https://www.docker.com/) con Docker Compose (para PostgreSQL)
+- [Docker](https://www.docker.com/) con Docker Compose (para PostgreSQL y Redis)
 - [Python](https://www.python.org/) 3.12 o superior
 - [Node.js](https://nodejs.org/) 20 o superior y [pnpm](https://pnpm.io/) 11 (`npm install -g pnpm` o `corepack enable`)
 
@@ -29,13 +29,13 @@ git clone https://github.com/SteveArms/Belenes_Joshua.git
 cd Belenes_Joshua
 ```
 
-**2. Levantar PostgreSQL**
+**2. Levantar PostgreSQL y Redis**
 
 ```bash
 docker compose up -d
 ```
 
-La base de datos queda expuesta en el puerto **5433** del host (no en el 5432) para no chocar con un PostgreSQL local.
+La base de datos queda expuesta en el puerto **5433** del host (no en el 5432) y Redis en el **6380** (no en el 6379), para no chocar con instalaciones locales. Los dos contenedores forman el proyecto `belenes_joshua` en Docker.
 
 **3. Crear el entorno virtual e instalar dependencias del backend**
 
@@ -111,8 +111,20 @@ pnpm --filter frontend lint        # linter del frontend
 cd apps/backend && python manage.py check   # chequeo de Django (con el venv activo)
 cd apps/backend && ruff check .             # linter del backend (con el venv activo)
 cd apps/backend && python manage.py test    # tests del backend (con el venv activo; --keepdb reutiliza la BD de tests)
-docker compose down                # detener PostgreSQL (los datos se conservan)
+docker compose down                # detener PostgreSQL y Redis (los datos de PostgreSQL se conservan)
 ```
+
+## Redis
+
+Django usa Redis como caché compartida por todos sus procesos. La necesitan los límites de intentos (login, registro, pedidos y carrito) y la caché de la configuración de la tienda: si cada proceso tuviera la suya, los límites se multiplicarían por el número de procesos y un cambio en la configuración no llegaría a todos.
+
+| Variable (`apps/backend/.env`) | Valor en desarrollo |
+| --- | --- |
+| `REDIS_URL` | `redis://localhost:6380/0` |
+
+Si `REDIS_URL` está vacía, cada proceso usa su propia memoria. Sirve para desarrollo con `runserver`, pero no en producción: `python manage.py check --deploy` lo avisa con `core.W001`. Los tests no necesitan Redis.
+
+Redis solo guarda caché: el stock, las reservas y los pedidos siguen en PostgreSQL.
 
 ## Cloudinary
 
