@@ -7,6 +7,7 @@ ALMACENAMIENTO_TESTS = {
     **settings.STORAGES,
     "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
 }
+CACHES_TESTS = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
 
 class EjecutorTests(DiscoverRunner):
@@ -17,10 +18,10 @@ class EjecutorTests(DiscoverRunner):
     def setup_test_environment(self, **kwargs):
         super().setup_test_environment(**kwargs)
         settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
-        self._almacenamiento = override_settings(STORAGES=ALMACENAMIENTO_TESTS)
-        self._almacenamiento.enable()
+        self._ajustes_tests = override_settings(STORAGES=ALMACENAMIENTO_TESTS, CACHES=CACHES_TESTS)
+        self._ajustes_tests.enable()
         cloudinary.config(cloud_name="nube-de-pruebas", api_key="clave", api_secret="secreto")
 
     def teardown_test_environment(self, **kwargs):
-        self._almacenamiento.disable()
+        self._ajustes_tests.disable()
         super().teardown_test_environment(**kwargs)

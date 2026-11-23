@@ -13,6 +13,8 @@ import cloudinary
 import environ
 from django.core.exceptions import ImproperlyConfigured
 
+from config.cache import configurar_caches
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env(
@@ -98,6 +100,12 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": env.db("DATABASE_URL"),
 }
+
+
+# Caché compartida por todos los procesos: la usan los límites de intentos de DRF y la
+# configuración de la tienda. Sin REDIS_URL cada proceso tiene la suya (solo para desarrollo).
+
+CACHES = configurar_caches(env("REDIS_URL", default=""))
 
 
 # Cambiarlo después de la primera migración exige rehacer la base de datos.
