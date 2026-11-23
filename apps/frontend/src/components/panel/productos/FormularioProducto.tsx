@@ -507,7 +507,13 @@ export function FormularioProducto({ producto, categorias, alCrearCategoria, sol
             )}
           </div>
 
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <div className="sticky bottom-0 z-20 -mx-4 flex flex-col-reverse gap-3 border-t border-linea bg-crema/90 px-4 py-4 backdrop-blur-md sm:-mx-6 sm:flex-row sm:items-center sm:justify-end sm:px-6 lg:-mx-9 lg:px-9">
+            {hayCambios && (
+              <p className="flex items-center gap-2 text-sm text-tinta sm:me-auto">
+                <span aria-hidden className="size-2 rounded-full bg-dorado" />
+                Cambios sin guardar
+              </p>
+            )}
             <Button variante="outline" onClick={() => aviso.salir("/panel/productos")}>
               {soloLectura ? "Volver a productos" : "Cancelar"}
             </Button>
