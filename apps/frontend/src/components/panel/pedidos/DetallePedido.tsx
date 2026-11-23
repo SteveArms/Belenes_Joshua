@@ -1,7 +1,6 @@
 "use client";
 
-import { IconoChevronIzquierda, IconoEmblema, IconoPin } from "@/components/ui/Iconos";
-import { ImagenCloudinary } from "@/components/ui/ImagenCloudinary";
+import { IconoChevronIzquierda, IconoPin } from "@/components/ui/Iconos";
 import { Button } from "@/components/ui/Button";
 import { ErrorApi } from "@/lib/api";
 import { pedidos as api } from "@/lib/api/panel";
@@ -11,6 +10,7 @@ import { useConsulta } from "@/lib/panel/useConsulta";
 import type { PedidoPanel } from "@/types/panel";
 
 import { BotonWhatsapp } from "../BotonWhatsapp";
+import { Miniatura } from "../CeldaProducto";
 import { EstadoBadge } from "../EstadoBadge";
 import { EstadoError } from "../EstadoError";
 import { BloqueDetalle, PanelDetalle, SeccionDetalle } from "../PanelDetalle";
@@ -29,7 +29,7 @@ export function DetallePedido({ codigo, alVolver, alCambiarEstado }: PropsDetall
   );
 
   const volver = (
-    <Button variante="outline" tamano="sm" onClick={alVolver} className="self-start xl:hidden">
+    <Button variante="outline" tamano="sm" onClick={alVolver} className="self-start 2xl:hidden">
       <IconoChevronIzquierda tamano={16} className="rtl:-scale-x-100" />
       Volver a pedidos
     </Button>
@@ -99,23 +99,9 @@ function Detalle({ pedido, alCambiar }: { pedido: PedidoPanel; alCambiar: (pedid
         <ul className="flex flex-col gap-2.5">
           {pedido.lineas.map((linea) => (
             <li key={linea.variante_id} className="flex items-center gap-4 rounded-md bg-crema p-2.5 pe-4">
-              <div className="relative size-16 shrink-0 overflow-hidden rounded-sm bg-blanco">
-                {linea.imagen_url ? (
-                  <ImagenCloudinary
-                    src={linea.imagen_url}
-                    alt=""
-                    fill
-                    sizes="4rem"
-                    className="object-cover outline -outline-offset-1 outline-black/10"
-                  />
-                ) : (
-                  <span className="flex size-full items-center justify-center text-dorado">
-                    <IconoEmblema tamano={24} />
-                  </span>
-                )}
-              </div>
+              <Miniatura url={linea.imagen_url} tamano="md" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-lg text-tinta" title={linea.nombre_producto}>
+                <p className="text-pretty text-tinta">
                   {linea.nombre_producto}
                 </p>
                 <p className="text-sm text-tinta">
@@ -167,7 +153,7 @@ function EsqueletoDetalle() {
     <div
       role="status"
       aria-label="Cargando el pedido"
-      className="flex flex-col gap-6 rounded-lg bg-blanco p-6 shadow-tarjeta xl:p-9"
+      className="flex flex-col gap-6 rounded-lg bg-blanco p-6 shadow-tarjeta sm:p-8"
     >
       {["h-8 w-2/3", "h-28", "h-20", "h-20", "h-24"].map((tamano, indice) => (
         <span key={indice} className={`block rounded-md bg-crema motion-safe:animate-pulse ${tamano}`} />

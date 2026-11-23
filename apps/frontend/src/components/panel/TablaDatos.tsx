@@ -11,6 +11,8 @@ export interface ColumnaTabla<T> {
   /** Columnas numéricas o de montos: alineadas al final. */
   alFinal?: boolean;
   className?: string;
+  /** Se oculta con `compacta`, porque el detalle abierto ya la muestra. */
+  secundaria?: boolean;
 }
 
 export interface PaginacionTabla {
@@ -42,6 +44,8 @@ interface PropsTablaDatos<T> {
   seleccionada?: string | number | null;
   /** Color de la fila seleccionada: gris en pedidos, dorado en clientes. */
   resaltado?: "crema" | "dorado";
+  /** Oculta las columnas secundarias, p. ej. con el detalle abierto al lado. */
+  compacta?: boolean;
 }
 
 const FILAS_CARGANDO = 5;
@@ -60,23 +64,25 @@ export function TablaDatos<T>({
   etiquetaSeleccion,
   seleccionada = null,
   resaltado = "dorado",
+  compacta = false,
 }: PropsTablaDatos<T>) {
+  const visibles = compacta ? columnas.filter((columna) => !columna.secundaria) : columnas;
   const conPie = pie || (paginacion && paginacion.totalPaginas > 1);
 
   return (
     <section className="overflow-hidden rounded-lg border border-transparent bg-blanco shadow-tarjeta">
-      {cabecera && <div className="bg-crema/70 px-6 py-6 xl:px-9">{cabecera}</div>}
+      {cabecera && <div className="px-6 py-5">{cabecera}</div>}
 
       <div className="relative overflow-x-auto overscroll-x-contain">
         <table aria-busy={cargando} className="w-full border-collapse text-start">
           <caption className="sr-only">{titulo}</caption>
           <thead className="bg-crema">
             <tr>
-              {columnas.map((columna) => (
+              {visibles.map((columna) => (
                 <th
                   key={columna.clave}
                   scope="col"
-                  className={`px-5 py-4 text-xs font-semibold tracking-[0.15em] text-tinta uppercase first:ps-6 last:pe-6 xl:first:ps-9 ${
+                  className={`px-4 py-3 text-xs font-semibold tracking-[0.12em] whitespace-nowrap text-tinta uppercase first:ps-6 last:pe-6 ${
                     columna.alFinal ? "text-end" : "text-start"
                   }`}
                 >
@@ -89,8 +95,8 @@ export function TablaDatos<T>({
             {cargando
               ? Array.from({ length: FILAS_CARGANDO }, (_, indice) => (
                   <tr key={indice} aria-hidden>
-                    {columnas.map((columna) => (
-                      <td key={columna.clave} className="px-5 py-6 first:ps-6 last:pe-6 xl:first:ps-9">
+                    {visibles.map((columna) => (
+                      <td key={columna.clave} className="px-4 py-5 first:ps-6 last:pe-6">
                         <span className="block h-3 w-24 rounded-full bg-linea motion-safe:animate-pulse" />
                       </td>
                     ))}
@@ -103,7 +109,7 @@ export function TablaDatos<T>({
                     <tr
                       key={clave}
                       onClick={alSeleccionar ? () => alSeleccionar(fila) : undefined}
-                      className={`transition-colors duration-150 ${alSeleccionar ? "cursor-pointer" : ""} ${
+                      className={`border-t border-linea/70 transition-colors duration-150 ${alSeleccionar ? "cursor-pointer" : ""} ${
                         activa
                           ? resaltado === "crema"
                             ? "bg-crema"
@@ -113,10 +119,10 @@ export function TablaDatos<T>({
                             : ""
                       }`}
                     >
-                      {columnas.map((columna, indice) => (
+                      {visibles.map((columna, indice) => (
                         <td
                           key={columna.clave}
-                          className={`px-5 py-5 align-middle text-base text-tinta first:ps-6 last:pe-6 xl:first:ps-9 ${
+                          className={`px-4 py-3.5 align-middle text-base text-tinta first:ps-6 last:pe-6 ${
                             columna.alFinal ? "text-end tabular-nums" : ""
                           } ${columna.className ?? ""}`}
                         >
@@ -145,10 +151,10 @@ export function TablaDatos<T>({
         </table>
       </div>
 
-      {!cargando && filas.length === 0 && <div className="px-6 py-14 xl:px-9">{vacio}</div>}
+      {!cargando && filas.length === 0 && <div className="border-t border-linea/70 px-6 py-14">{vacio}</div>}
 
       {conPie && (
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-crema/70 px-6 py-4 xl:px-9">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-linea/70 px-6 py-3">
           <div className="text-sm text-tinta">{pie}</div>
           {paginacion && paginacion.totalPaginas > 1 && <Paginacion {...paginacion} />}
         </div>

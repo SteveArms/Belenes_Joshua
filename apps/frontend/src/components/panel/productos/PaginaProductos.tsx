@@ -11,12 +11,10 @@ import {
   IconoArchivo,
   IconoCheckCirculo,
   IconoDestello,
-  IconoEmblema,
   IconoFiltros,
   IconoFormas,
   IconoMas,
 } from "@/components/ui/Iconos";
-import { ImagenCloudinary } from "@/components/ui/ImagenCloudinary";
 import { useToast } from "@/components/ui/Toast";
 import { catalogo as api } from "@/lib/api/panel";
 import { formatearPrecio } from "@/lib/formato";
@@ -26,6 +24,7 @@ import { useConsulta } from "@/lib/panel/useConsulta";
 import type { FiltrosProductos, OrdenProductos, ProductoEnLista } from "@/types/panel";
 
 import { Buscador } from "../Buscador";
+import { CeldaProducto } from "../CeldaProducto";
 import { EncabezadoPagina } from "../EncabezadoPagina";
 import { Insignia, type TonoInsignia } from "../EstadoBadge";
 import { EstadoError } from "../EstadoError";
@@ -130,57 +129,32 @@ export function PaginaProductos() {
 
   const columnas: ColumnaTabla<ProductoEnLista>[] = [
     {
-      clave: "miniatura",
-      encabezado: "Miniatura",
-      celda: (p) => (
-        <div className="relative size-16 overflow-hidden rounded-sm bg-crema">
-          {p.miniatura_url ? (
-            <ImagenCloudinary
-              src={p.miniatura_url}
-              alt=""
-              fill
-              sizes="4rem"
-              className="object-cover outline -outline-offset-1 outline-black/10"
-            />
-          ) : (
-            <span className="flex size-full items-center justify-center text-dorado">
-              <IconoEmblema tamano={24} />
-            </span>
-          )}
-        </div>
-      ),
-    },
-    {
       clave: "nombre",
-      encabezado: "Nombre del producto",
+      encabezado: "Producto",
       celda: (p) => (
-        <div className="min-w-56">
-          <Link
-            href={`/panel/productos/${p.id}`}
-            className="text-lg font-medium text-marino-oscuro underline-offset-4 hover:underline"
-          >
-            {p.nombre}
-          </Link>
-          {p.sku && (
-            <p className="mt-1 text-xs font-medium tracking-[0.12em] text-tinta uppercase">SKU: {p.sku}</p>
-          )}
-        </div>
+        <CeldaProducto
+          imagen={p.miniatura_url}
+          sku={p.sku}
+          nombre={
+            <Link href={`/panel/productos/${p.id}`} className="underline-offset-4 hover:underline">
+              {p.nombre}
+            </Link>
+          }
+        />
       ),
     },
     {
       clave: "categoria",
       encabezado: "Categoría",
       celda: (p) => (
-        <span className="inline-block max-w-40 rounded-md bg-crema px-3 py-1.5 text-sm text-pretty text-tinta">
-          {p.categoria_ruta}
-        </span>
+        <span className="block max-w-44 text-sm text-pretty text-tinta">{p.categoria_ruta}</span>
       ),
     },
     {
       clave: "precios",
-      encabezado: "Rango de precios",
+      encabezado: "Precio",
       celda: (p) => (
-        <span className="font-serif text-xl whitespace-nowrap text-dorado-oscuro tabular-nums">{rangoPrecios(p)}</span>
+        <span className="font-semibold whitespace-nowrap text-dorado-oscuro tabular-nums">{rangoPrecios(p)}</span>
       ),
     },
     {
@@ -194,7 +168,7 @@ export function PaginaProductos() {
     },
     {
       clave: "stock",
-      encabezado: "Stock total",
+      encabezado: "Stock",
       celda: (p) => (
         <Insignia tono={STOCK[p.estado_stock]} punto>
           <span className="normal-case">{p.stock_total === 0 ? "Agotado" : `${p.stock_total} uds.`}</span>
@@ -203,7 +177,7 @@ export function PaginaProductos() {
     },
     {
       clave: "activo",
-      encabezado: "Activo",
+      encabezado: "En tienda",
       celda: (p) => {
         const activo = activos[p.id] ?? p.activo;
         return (
@@ -223,13 +197,7 @@ export function PaginaProductos() {
   return (
     <div className="flex flex-col gap-8">
       <EncabezadoPagina
-        grande
-        destello={false}
-        etiqueta={
-          <>
-            Catálogo artesanal <span aria-hidden>✦</span> <span className="text-marino-oscuro">Belenes Joshua</span>
-          </>
-        }
+        etiqueta="Catálogo artesanal"
         titulo="Productos"
         descripcion="Gestiona las piezas, escalas, precios y disponibilidad de tu taller."
         acciones={
@@ -278,7 +246,7 @@ export function PaginaProductos() {
           key={busqueda}
           variante="relleno"
           etiqueta="Buscar productos"
-          placeholder="Buscar por nombre o SKU (ej. BJ-PRA-01)…"
+          placeholder="Nombre o SKU…"
           valorInicial={busqueda}
           alBuscar={(texto) => navegar({ q: texto, pagina: null })}
           className="w-full sm:w-auto sm:min-w-72 sm:flex-[3]"
