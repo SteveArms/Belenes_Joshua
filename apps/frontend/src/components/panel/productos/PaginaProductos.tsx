@@ -211,7 +211,7 @@ export function PaginaProductos() {
       />
 
       {datosResumen && (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 2xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
           <TarjetaMetrica
             etiqueta="Total piezas"
             valor={datosResumen.total_productos}

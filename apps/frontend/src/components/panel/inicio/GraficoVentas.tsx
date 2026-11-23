@@ -70,11 +70,11 @@ export function GraficoVentas({ ventas }: { ventas: MetricaVentas }) {
   const descripcion = `Ingresos diarios del ${formatearDia(serie.desde)} al ${formatearDia(serie.hasta)}, con su promedio móvil de ${serie.ventana_promedio} días. Total del período: ${formatearPrecio(serie.total)}.`;
 
   return (
-    <section className="rounded-lg border border-transparent bg-blanco p-6 shadow-tarjeta xl:p-9">
+    <section className="rounded-lg border border-transparent bg-blanco p-6 shadow-tarjeta sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Etiqueta>Rendimiento comercial</Etiqueta>
-          <h2 className="mt-2 font-serif text-3xl leading-tight font-medium text-balance text-marino-oscuro">
+          <h2 className="mt-2 font-serif text-2xl leading-tight font-medium text-balance text-marino-oscuro">
             Ventas de los últimos {periodo} días
           </h2>
         </div>
@@ -95,7 +95,7 @@ export function GraficoVentas({ ventas }: { ventas: MetricaVentas }) {
         </div>
       </div>
 
-      <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md bg-crema px-5 py-3 text-sm text-tinta">
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md bg-crema px-5 py-3 text-sm text-tinta">
         <span className="inline-flex items-center gap-2">
           <span aria-hidden className="size-3.5 rounded-xs bg-marino" />
           Ingresos diarios (S/)
@@ -111,7 +111,7 @@ export function GraficoVentas({ ventas }: { ventas: MetricaVentas }) {
 
       <div role="img" aria-label={descripcion} className="mt-8 h-80">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={datos} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+            <ComposedChart data={datos} margin={{ top: 8, right: 8, bottom: 8, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--color-linea)" strokeDasharray="4 4" />
               <XAxis dataKey="fecha" hide />
               <YAxis
