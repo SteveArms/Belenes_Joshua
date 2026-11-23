@@ -30,7 +30,7 @@ export function TarjetaMetrica({
 }: PropsTarjetaMetrica) {
   return (
     <section
-      className={`flex flex-col justify-between gap-6 rounded-lg border border-transparent p-6 shadow-tarjeta xl:p-8 ${
+      className={`flex flex-col justify-between gap-6 rounded-lg border border-transparent p-6 shadow-tarjeta ${
         destacada ? "luz-marino text-crema" : "bg-blanco"
       }`}
     >

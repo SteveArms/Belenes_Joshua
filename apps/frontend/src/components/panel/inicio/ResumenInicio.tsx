@@ -17,14 +17,14 @@ function Esqueleto() {
   const bloque = "rounded-lg bg-blanco shadow-tarjeta motion-safe:animate-pulse";
   return (
     <div aria-hidden className="flex flex-col gap-8">
-      <div className="grid gap-6 sm:grid-cols-2 2xl:grid-cols-4">
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         {[1, 2, 3, 4].map((n) => (
-          <div key={n} className={`${bloque} h-48`} />
+          <div key={n} className={`${bloque} h-40`} />
         ))}
       </div>
-      <div className="grid grid-cols-1 gap-8 xl:grid-cols-3">
-        <div className={`${bloque} h-[32rem] xl:col-span-2`} />
-        <div className={`${bloque} h-[32rem]`} />
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className={`${bloque} h-[30rem]`} />
+        <div className={`${bloque} h-[30rem]`} />
       </div>
     </div>
   );
@@ -38,7 +38,7 @@ export function ResumenInicio() {
     <div className="flex flex-col gap-8">
       <EncabezadoPagina
         etiqueta="Resumen de taller & tienda"
-        titulo="Panorama General"
+        titulo="Panorama general"
         acciones={
           <>
             <p role="status" className="text-tinta tabular-nums">
@@ -70,9 +70,13 @@ export function ResumenInicio() {
         <div className={`flex flex-col gap-8 transition-opacity duration-150 ${cargando ? "opacity-60" : ""}`}>
           <TarjetasMetricas metricas={datos} />
           {(datos.ventas || datos.inventario) && (
-            <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-3">
+            <div
+              className={`grid grid-cols-1 items-start gap-8 ${
+                datos.ventas && datos.inventario ? "xl:grid-cols-[minmax(0,1fr)_24rem]" : ""
+              }`}
+            >
               {datos.ventas && (
-                <div className={datos.inventario ? "min-w-0 xl:col-span-2" : "min-w-0 xl:col-span-3"}>
+                <div className="min-w-0">
                   <GraficoVentas ventas={datos.ventas} />
                 </div>
               )}

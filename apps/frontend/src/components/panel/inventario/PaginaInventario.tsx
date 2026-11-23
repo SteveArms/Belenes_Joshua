@@ -6,8 +6,7 @@ import { useState, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/Button";
-import { IconoAlerta, IconoArchivo, IconoCerrar, IconoEmblema, IconoMas } from "@/components/ui/Iconos";
-import { ImagenCloudinary } from "@/components/ui/ImagenCloudinary";
+import { IconoAlerta, IconoArchivo, IconoCerrar, IconoMas } from "@/components/ui/Iconos";
 import { inventario as api } from "@/lib/api/panel";
 import { tieneCapacidad } from "@/lib/panel/acceso";
 import { formatearFechaHoraCorta, formatearHora, mensajeDeError } from "@/lib/panel/formato";
@@ -15,6 +14,7 @@ import { useConsulta } from "@/lib/panel/useConsulta";
 import type { FiltroEstadoStock, Movimiento, StockPanel, TipoMovimiento } from "@/types/panel";
 
 import { Buscador } from "../Buscador";
+import { CeldaProducto } from "../CeldaProducto";
 import { ChipsFiltro } from "../ChipsFiltro";
 import { EncabezadoPagina } from "../EncabezadoPagina";
 import { Insignia, type TonoInsignia } from "../EstadoBadge";
@@ -42,20 +42,6 @@ const TIPOS: Record<TipoMovimiento, { tono: TonoInsignia; signo: "+" | "−" | "
   reserva: { tono: "neutro", signo: "" },
   liberacion_reserva: { tono: "neutro", signo: "" },
 };
-
-function Miniatura({ url }: { url: string | null }) {
-  return (
-    <div className="relative size-14 shrink-0 overflow-hidden rounded-sm bg-crema">
-      {url ? (
-        <ImagenCloudinary src={url} alt="" fill sizes="3.5rem" className="object-cover outline -outline-offset-1 outline-black/10" />
-      ) : (
-        <span className="flex size-full items-center justify-center text-dorado">
-          <IconoEmblema tamano={22} />
-        </span>
-      )}
-    </div>
-  );
-}
 
 function TarjetaAlerta({
   tono,
@@ -130,14 +116,9 @@ export function PaginaInventario() {
   return (
     <div className="flex flex-col gap-8">
       <EncabezadoPagina
-        grande
-        destello={false}
-        etiqueta={
-          <>
-            Control de taller <span aria-hidden>✦</span> <span className="text-marino-oscuro">Almacén central</span>
-          </>
-        }
-        titulo="Inventario de Piezas"
+        etiqueta="Almacén central"
+        titulo="Inventario"
+        descripcion="Stock por producto y tamaño, con sus entradas, ajustes y ventas."
         acciones={
           resumen.recibidoEn && (
             <p role="status" className="flex items-center gap-2 text-tinta tabular-nums">
@@ -258,13 +239,7 @@ function Existencias({ puedeEditar, conteos, navegar, alGuardar }: PropsExistenc
       clave: "producto",
       encabezado: "Producto",
       celda: (s) => (
-        <div className="flex min-w-56 items-center gap-4">
-          <Miniatura url={s.imagen_url} />
-          <div className="min-w-0">
-            <p className="text-lg font-medium text-marino-oscuro">{s.producto ?? `Variante ${s.variante_id}`}</p>
-            {s.sku && <p className="mt-0.5 text-xs font-medium tracking-[0.12em] text-tinta uppercase">SKU: {s.sku}</p>}
-          </div>
-        </div>
+        <CeldaProducto imagen={s.imagen_url} nombre={s.producto ?? `Variante ${s.variante_id}`} sku={s.sku} />
       ),
     },
     {
@@ -272,7 +247,7 @@ function Existencias({ puedeEditar, conteos, navegar, alGuardar }: PropsExistenc
       encabezado: "Tamaño",
       celda: (s) => <span className="rounded-sm bg-crema px-2.5 py-1 text-sm whitespace-nowrap">{s.tamano ?? "—"}</span>,
     },
-    { clave: "disponible", encabezado: "Disponible", alFinal: true, celda: (s) => <span className="font-serif text-xl text-marino-oscuro">{s.disponible}</span> },
+    { clave: "disponible", encabezado: "Disponible", alFinal: true, celda: (s) => <span className="font-semibold text-marino-oscuro">{s.disponible}</span> },
     { clave: "reservado", encabezado: "Reservado", alFinal: true, celda: (s) => s.reservado },
     { clave: "minimo", encabezado: "Mínimo", alFinal: true, celda: (s) => s.umbral_stock_bajo },
     {
@@ -289,17 +264,18 @@ function Existencias({ puedeEditar, conteos, navegar, alGuardar }: PropsExistenc
     columnas.push({
       clave: "acciones",
       encabezado: "Acciones",
+      alFinal: true,
       celda: (s) => (
-        <div className="flex w-36 flex-col items-stretch gap-1">
+        <div className="flex items-center justify-end gap-1">
           <Button
             tamano="sm"
             variante={s.estado === "agotado" ? "primario" : "outline"}
             onClick={() => setModal({ tipo: "entrada", stock: s })}
             aria-label={`Registrar entrada de ${s.producto ?? "la variante"} ${s.tamano ?? ""}`}
-            className="py-1.5 leading-tight"
+            className="whitespace-nowrap"
           >
             <IconoMas tamano={16} />
-            Registrar entrada
+            Entrada
           </Button>
           <button
             type="button"
