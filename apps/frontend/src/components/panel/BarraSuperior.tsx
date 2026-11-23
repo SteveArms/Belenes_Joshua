@@ -1,64 +1,111 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { Fragment, useRef, useState, type KeyboardEvent } from "react";
 
-import { useAuth } from "@/components/auth/AuthProvider";
-import { IconoSalir, IconoTienda, IconoUsuario } from "@/components/ui/Iconos";
-import { nombreRol } from "@/lib/panel/acceso";
+import { IconoCerrar, IconoChevronDerecha, IconoMenu, IconoTienda } from "@/components/ui/Iconos";
 
-const claseAccion =
-  "inline-flex min-h-10 items-center gap-2 rounded-sm text-base font-medium tracking-wide transition-colors duration-150";
+import { MarcaPanel } from "./MarcaPanel";
+import { MenuSecciones } from "./MenuSecciones";
+import { migasDePan } from "./navegacion";
+import { TarjetaUsuario } from "./TarjetaUsuario";
 
-export function BarraSuperior() {
-  const { usuario, logout } = useAuth();
-  const router = useRouter();
-  const [saliendo, setSaliendo] = useState(false);
+function EnlaceTienda({ className = "" }: { className?: string }) {
+  return (
+    <Link
+      href="/"
+      className={`inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-sm font-semibold tracking-wide transition-colors duration-150 ${className}`}
+    >
+      <IconoTienda tamano={18} />
+      Ver tienda
+    </Link>
+  );
+}
 
-  if (!usuario) return null;
-  const nombre = [usuario.first_name, usuario.last_name].filter(Boolean).join(" ") || usuario.email;
+function MigasDePan() {
+  const migas = migasDePan(usePathname());
+  return (
+    <nav aria-label="Ruta" className="min-w-0">
+      <ol className="flex min-w-0 items-center gap-2 text-sm">
+        <li className="text-tinta">Panel</li>
+        {migas.map((miga) => (
+          <Fragment key={miga.etiqueta}>
+            <li aria-hidden className="text-tinta">
+              <IconoChevronDerecha tamano={14} className="rtl:-scale-x-100" />
+            </li>
+            <li className="min-w-0 truncate">
+              {miga.href ? (
+                <Link href={miga.href} className="text-tinta underline-offset-4 hover:text-marino-oscuro hover:underline">
+                  {miga.etiqueta}
+                </Link>
+              ) : (
+                <span aria-current="page" className="font-semibold text-marino-oscuro">
+                  {miga.etiqueta}
+                </span>
+              )}
+            </li>
+          </Fragment>
+        ))}
+      </ol>
+    </nav>
+  );
+}
 
-  async function cerrarSesion() {
-    setSaliendo(true);
-    try {
-      await logout();
-    } finally {
-      router.replace("/");
+function MenuMovil() {
+  const [abierto, setAbierto] = useState(false);
+  const boton = useRef<HTMLButtonElement>(null);
+
+  function alPulsarTecla(evento: KeyboardEvent) {
+    if (evento.key === "Escape" && abierto) {
+      setAbierto(false);
+      boton.current?.focus();
     }
   }
 
   return (
-    <header className="border-b border-linea/60 bg-blanco/60">
-      <div className="flex min-h-16 items-center justify-end gap-x-6 gap-y-2 px-4 sm:px-6 lg:min-h-20 lg:px-9">
-        <Link
-          href="/"
-          className={`${claseAccion} text-dorado-oscuro hover:text-marino-oscuro`}
-        >
-          <IconoTienda tamano={20} />
-          <span className="max-sm:sr-only">Ver tienda</span>
-        </Link>
-
-        <p className="min-w-0 truncate text-base text-tinta max-md:hidden">
-          {nombre} · {nombreRol(usuario.roles)}
-        </p>
-
+    <div className="relative bg-marino-oscuro lg:hidden" onKeyDown={alPulsarTecla}>
+      <div className="flex min-h-16 items-center justify-between gap-4 px-4 sm:px-6">
+        <MarcaPanel />
         <button
+          ref={boton}
           type="button"
-          onClick={cerrarSesion}
-          aria-disabled={saliendo}
-          className={`${claseAccion} text-marino-oscuro hover:text-dorado-oscuro`}
+          aria-expanded={abierto}
+          aria-controls="menu-panel"
+          aria-label={abierto ? "Cerrar menú" : "Abrir menú"}
+          onClick={() => setAbierto((valor) => !valor)}
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-crema transition-colors duration-150 hover:bg-blanco/10 focus-visible:outline-2 focus-visible:outline-blanco"
         >
-          <IconoSalir tamano={20} />
-          <span className="max-sm:sr-only">Cerrar sesión</span>
+          {abierto ? <IconoCerrar tamano={22} /> : <IconoMenu tamano={22} />}
         </button>
+      </div>
+      <div
+        id="menu-panel"
+        hidden={!abierto}
+        className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain bg-marino-oscuro px-4 pt-2 pb-5 shadow-flotante sm:px-6"
+      >
+        <nav aria-label="Panel">
+          <MenuSecciones alNavegar={() => setAbierto(false)} />
+        </nav>
+        <div className="mt-4 flex flex-col gap-3 border-t border-blanco/10 pt-4">
+          <EnlaceTienda className="self-start text-dorado-suave hover:bg-blanco/10" />
+          <TarjetaUsuario />
+        </div>
+      </div>
+    </div>
+  );
+}
 
-        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-marino-oscuro text-blanco">
-          <IconoUsuario tamano={20} />
-          <span className="sr-only md:hidden">
-            {nombre} · {nombreRol(usuario.roles)}
-          </span>
-        </span>
+/** Barra superior fija: en móvil, logo y menú; desde lg, la ruta actual y el enlace a la tienda. */
+export function BarraSuperior() {
+  return (
+    <header className="sticky top-0 z-30">
+      <MenuMovil />
+      <div className="hidden border-b border-linea/60 bg-blanco/85 backdrop-blur-md lg:block">
+        <div className="flex min-h-16 items-center justify-between gap-6 px-9">
+          <MigasDePan />
+          <EnlaceTienda className="shrink-0 text-dorado-oscuro hover:bg-crema hover:text-marino-oscuro" />
+        </div>
       </div>
     </header>
   );

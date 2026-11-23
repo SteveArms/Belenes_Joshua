@@ -17,7 +17,7 @@ export function MenuSecciones({ alNavegar }: { alNavegar?: () => void }) {
   );
 
   return (
-    <ul className="flex flex-col gap-1.5">
+    <ul className="flex flex-col gap-1">
       {secciones.map(({ href, etiqueta, icono: Icono }) => {
         const activa = esSeccionActiva(ruta, href);
         return (
@@ -26,13 +26,13 @@ export function MenuSecciones({ alNavegar }: { alNavegar?: () => void }) {
               href={href}
               aria-current={activa ? "page" : undefined}
               onClick={alNavegar}
-              className={`flex min-h-12 items-center gap-4 rounded-sm px-5 text-lg transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blanco ${
+              className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-base transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blanco ${
                 activa
                   ? "bg-dorado-oscuro font-semibold text-blanco"
                   : "text-bruma hover:bg-blanco/10 hover:text-crema"
               }`}
             >
-              <Icono tamano={22} />
+              <Icono tamano={20} />
               {etiqueta}
             </Link>
           </li>

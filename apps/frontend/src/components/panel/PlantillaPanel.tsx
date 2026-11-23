@@ -27,14 +27,12 @@ export function PlantillaPanel({ children }: { children: ReactNode }) {
   if (!usuario?.es_personal) return <CargandoPanel />;
 
   return (
-    <div className="flex min-h-dvh flex-1 flex-col lg:flex-row">
+    <div className="flex min-h-dvh flex-1 flex-col lg:ps-64">
       <BarraLateral />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <BarraSuperior />
-        <main id="contenido" tabIndex={-1} className="flex-1 px-4 py-8 sm:px-6 lg:px-9 lg:py-11">
-          {children}
-        </main>
-      </div>
+      <BarraSuperior />
+      <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-[100rem] flex-1 px-4 py-8 sm:px-6 lg:px-9 lg:py-10">
+        {children}
+      </main>
     </div>
   );
 }

@@ -39,3 +39,23 @@ export function esSeccionActiva(ruta: string, href: string) {
   if (href === "/panel") return ruta === "/panel";
   return ruta === href || ruta.startsWith(`${href}/`);
 }
+
+export interface Miga {
+  etiqueta: string;
+  /** Sin href: es la página actual. */
+  href?: string;
+}
+
+const SUBPAGINAS: Record<string, string> = { nuevo: "Nuevo producto" };
+
+/** Migas de pan de la barra superior: "Productos › Editar producto". */
+export function migasDePan(ruta: string): Miga[] {
+  const seccion = SECCIONES_PANEL.find(({ href }) => esSeccionActiva(ruta, href));
+  if (!seccion) return [{ etiqueta: "Panel" }];
+  const resto = ruta.slice(seccion.href.length).split("/").filter(Boolean);
+  if (resto.length === 0) return [{ etiqueta: seccion.etiqueta }];
+  return [
+    { etiqueta: seccion.etiqueta, href: seccion.href },
+    { etiqueta: SUBPAGINAS[resto[0]] ?? "Editar producto" },
+  ];
+}
