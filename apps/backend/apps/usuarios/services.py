@@ -130,6 +130,7 @@ INVENTARIO_VER = "inventario.ver"
 INVENTARIO_GESTIONAR = "inventario.gestionar"
 PEDIDOS_GESTIONAR = "pedidos.gestionar"
 CLIENTES_VER = "clientes.ver"
+CONTACTO_GESTIONAR = "contacto.gestionar"
 CAPACIDADES = (
     CATALOGO_VER,
     CATALOGO_GESTIONAR,
@@ -137,6 +138,7 @@ CAPACIDADES = (
     INVENTARIO_GESTIONAR,
     PEDIDOS_GESTIONAR,
     CLIENTES_VER,
+    CONTACTO_GESTIONAR,
 )
 
 CAPACIDADES_POR_ROL = {
@@ -144,7 +146,7 @@ CAPACIDADES_POR_ROL = {
     # Cada encargado ve la sección del otro sin poder modificarla.
     roles.ENCARGADO_CATALOGO: (CATALOGO_VER, CATALOGO_GESTIONAR, INVENTARIO_VER),
     roles.ENCARGADO_INVENTARIO: (CATALOGO_VER, INVENTARIO_VER, INVENTARIO_GESTIONAR),
-    roles.ENCARGADO_PEDIDOS: (PEDIDOS_GESTIONAR,),
+    roles.ENCARGADO_PEDIDOS: (PEDIDOS_GESTIONAR, CONTACTO_GESTIONAR),
 }
 ALIAS_POR_ROL = {nombre: alias for alias, nombre in roles.ALIAS.items()}
 SIN_ACCESO = AccesoPersonal(es_personal=False, roles=(), capacidades=())

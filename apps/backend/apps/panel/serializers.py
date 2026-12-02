@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from apps.contacto import services as contacto
 from apps.facturacion.models import EstadoPedido
 from apps.inventario.models import TipoMovimiento
 from apps.inventario.serializers import ESTADOS_FILTRO
@@ -235,7 +236,62 @@ class InventarioMetricaSerializer(serializers.Serializer):
     variantes = StockBajoSerializer(many=True)
 
 
+class ContactoMetricaSerializer(serializers.Serializer):
+    nuevos = serializers.IntegerField()
+
+
 class MetricasSerializer(serializers.Serializer):
     pedidos = PedidosMetricaSerializer(allow_null=True)
     ventas = VentasMetricaSerializer(allow_null=True)
     inventario = InventarioMetricaSerializer(allow_null=True)
+    contacto = ContactoMetricaSerializer(allow_null=True)
+
+
+# Mensajes de contacto
+
+LARGO_EXTRACTO = 140
+
+
+class FiltrosMensajesSerializer(serializers.Serializer):
+    estado = serializers.ChoiceField(choices=contacto.ESTADOS, required=False)
+    asunto = serializers.ChoiceField(choices=contacto.ASUNTOS, required=False)
+    q = _busqueda()
+
+
+class MensajeEnListaSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    nombre = serializers.CharField()
+    email = serializers.CharField()
+    asunto = serializers.CharField()
+    asunto_nombre = serializers.CharField(source="get_asunto_display")
+    extracto = serializers.SerializerMethodField()
+    estado = serializers.CharField()
+    estado_nombre = serializers.CharField(source="get_estado_display")
+    fecha_creacion = serializers.DateTimeField()
+
+    def get_extracto(self, mensaje):
+        texto = " ".join(mensaje.mensaje.split())
+        if len(texto) <= LARGO_EXTRACTO:
+            return texto
+        return texto[: LARGO_EXTRACTO - 1].rstrip() + "…"
+
+
+class MensajeDetalleSerializer(MensajeEnListaSerializer):
+    telefono = serializers.CharField()
+    mensaje = serializers.CharField()
+    nota_interna = serializers.CharField()
+    usuario_id = serializers.IntegerField(allow_null=True)
+    atendido_por = serializers.CharField(allow_null=True)
+    fecha_actualizacion = serializers.DateTimeField()
+    enlace_whatsapp = serializers.CharField(allow_null=True)
+
+
+class CambiarEstadoMensajeSerializer(serializers.Serializer):
+    estado = serializers.ChoiceField(choices=contacto.ESTADOS)
+    nota_interna = serializers.CharField(
+        max_length=2000, required=False, allow_blank=True, trim_whitespace=True
+    )
+
+
+class ResumenMensajesSerializer(serializers.Serializer):
+    nuevos = serializers.IntegerField()

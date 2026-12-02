@@ -17,6 +17,7 @@ TODAS = [
     "inventario.gestionar",
     "pedidos.gestionar",
     "clientes.ver",
+    "contacto.gestionar",
 ]
 
 
@@ -43,7 +44,7 @@ class CapacidadesPorRolTests(TestCase):
                 ["inventario"],
                 ["catalogo.ver", "inventario.ver", "inventario.gestionar"],
             ),
-            "pedidos": (["pedidos"], ["pedidos.gestionar"]),
+            "pedidos": (["pedidos"], ["pedidos.gestionar", "contacto.gestionar"]),
         }
         for rol, (roles_esperados, capacidades) in esperadas.items():
             with self.subTest(rol=rol):
@@ -59,7 +60,13 @@ class CapacidadesPorRolTests(TestCase):
         self.assertEqual(list(acceso.roles), ["catalogo", "pedidos"])
         self.assertEqual(
             list(acceso.capacidades),
-            ["catalogo.ver", "catalogo.gestionar", "inventario.ver", "pedidos.gestionar"],
+            [
+                "catalogo.ver",
+                "catalogo.gestionar",
+                "inventario.ver",
+                "pedidos.gestionar",
+                "contacto.gestionar",
+            ],
         )
 
     def test_cliente_normal_no_tiene_capacidades(self):
@@ -102,7 +109,7 @@ class YoTests(TestCase):
         cuerpo = self.client.get(YO).json()
         self.assertIs(cuerpo["es_personal"], True)
         self.assertEqual(cuerpo["roles"], ["pedidos"])
-        self.assertEqual(cuerpo["capacidades"], ["pedidos.gestionar"])
+        self.assertEqual(cuerpo["capacidades"], ["pedidos.gestionar", "contacto.gestionar"])
 
 
 class TieneCapacidadTests(TestCase):
@@ -152,7 +159,7 @@ class LoginDevuelveAccesoTests(TestCase):
             .json()
         )
         self.assertIs(cuerpo["es_personal"], True)
-        self.assertEqual(cuerpo["capacidades"], ["pedidos.gestionar"])
+        self.assertEqual(cuerpo["capacidades"], ["pedidos.gestionar", "contacto.gestionar"])
 
     def test_registro_de_un_cliente_sin_acceso(self):
         cuerpo = (

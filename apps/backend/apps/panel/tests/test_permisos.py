@@ -1,5 +1,6 @@
 from django.test import TestCase
 
+from apps.contacto import services as contacto
 from apps.facturacion.tests.fabricas import crear_pedido
 from apps.panel.tests.utilidades import ROLES, cliente_api, crear_cliente, crear_personal
 
@@ -8,6 +9,7 @@ ACCESO = {
     "pedidos": {"administrador", "pedidos"},
     "inventario": {"administrador", "inventario"},
     "clientes": {"administrador"},
+    "contacto": {"administrador", "pedidos"},
     "metricas": set(ROLES),
 }
 # Roles que solo leen un grupo: GET sí, cambios no.
@@ -18,6 +20,9 @@ class PermisosDelPanelTests(TestCase):
     def setUp(self):
         self.pedido = crear_pedido(codigo="BJ-2026-0001")
         self.cliente = crear_cliente()
+        mensaje = contacto.crear_mensaje(
+            {"nombre": "Ana", "email": "ana@correo.pe", "asunto": "otro", "mensaje": "Hola"}
+        )
         self.personal = {rol: crear_personal(rol) for rol in ROLES}
         self.rutas = {
             "pedidos": [
@@ -36,6 +41,13 @@ class PermisosDelPanelTests(TestCase):
             "clientes": [
                 ("get", "/api/panel/clientes/"),
                 ("get", f"/api/panel/clientes/{self.cliente.pk}/"),
+            ],
+            "contacto": [
+                ("get", "/api/panel/contacto/"),
+                ("get", "/api/panel/contacto/resumen/"),
+                ("get", f"/api/panel/contacto/{mensaje.pk}/"),
+                ("post", f"/api/panel/contacto/{mensaje.pk}/abrir/"),
+                ("post", f"/api/panel/contacto/{mensaje.pk}/estado/"),
             ],
             "metricas": [("get", "/api/panel/metricas/")],
         }
