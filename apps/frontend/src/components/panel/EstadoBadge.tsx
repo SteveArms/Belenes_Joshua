@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { EstadoPedido } from "@/types/panel";
+import type { EstadoMensaje, EstadoPedido } from "@/types/panel";
 
 export type TonoInsignia = "exito" | "aviso" | "peligro" | "neutro" | "info";
 
@@ -56,4 +56,25 @@ export function textoEstado(estado: EstadoPedido) {
 export function EstadoBadge({ estado }: { estado: EstadoPedido }) {
   const { texto, tono } = ESTADOS[estado];
   return <Insignia tono={tono}>{texto}</Insignia>;
+}
+
+const ESTADOS_MENSAJE: Record<EstadoMensaje, { texto: string; tono: TonoInsignia }> = {
+  nuevo: { texto: "Nuevo", tono: "aviso" },
+  en_atencion: { texto: "En atención", tono: "info" },
+  respondido: { texto: "Respondido", tono: "exito" },
+  archivado: { texto: "Archivado", tono: "neutro" },
+};
+
+export function textoEstadoMensaje(estado: EstadoMensaje) {
+  return ESTADOS_MENSAJE[estado].texto;
+}
+
+/** Estado de un mensaje de contacto. */
+export function EstadoMensajeBadge({ estado }: { estado: EstadoMensaje }) {
+  const { texto, tono } = ESTADOS_MENSAJE[estado];
+  return (
+    <Insignia tono={tono} punto={estado === "nuevo"}>
+      {texto}
+    </Insignia>
+  );
 }

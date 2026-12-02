@@ -1,10 +1,11 @@
-"""Métricas del inicio del panel: combina los servicios de facturación e inventario."""
+"""Métricas del inicio del panel: combina los servicios de facturación, inventario y contacto."""
 
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.utils import timezone
 
+from apps.contacto import services as contacto
 from apps.facturacion import services as facturacion
 from apps.inventario import services as inventario
 from apps.usuarios import services as usuarios
@@ -98,5 +99,10 @@ def obtener_metricas(usuario, ahora=None):
         "ventas": _metricas_ventas(hoy) if puede_pedidos else None,
         "inventario": (
             _metricas_inventario() if usuarios.INVENTARIO_GESTIONAR in capacidades else None
+        ),
+        "contacto": (
+            {"nuevos": contacto.contar_nuevos()}
+            if usuarios.CONTACTO_GESTIONAR in capacidades
+            else None
         ),
     }

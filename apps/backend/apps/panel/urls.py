@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.panel.views import catalogo, clientes, inventario, metricas, pedidos
+from apps.panel.views import catalogo, clientes, contacto, inventario, metricas, pedidos
 
 app_name = "panel"
 
@@ -76,4 +76,17 @@ urlpatterns = [
     ),
     path("clientes/", clientes.ClientesView.as_view(), name="clientes"),
     path("clientes/<int:cliente_id>/", clientes.ClienteView.as_view(), name="cliente"),
+    path("contacto/", contacto.MensajesView.as_view(), name="mensajes"),
+    path("contacto/resumen/", contacto.ResumenView.as_view(), name="mensajes_resumen"),
+    path("contacto/<int:mensaje_id>/", contacto.MensajeView.as_view(), name="mensaje"),
+    path(
+        "contacto/<int:mensaje_id>/abrir/",
+        contacto.AbrirMensajeView.as_view(),
+        name="mensaje_abrir",
+    ),
+    path(
+        "contacto/<int:mensaje_id>/estado/",
+        contacto.EstadoMensajeView.as_view(),
+        name="mensaje_estado",
+    ),
 ]

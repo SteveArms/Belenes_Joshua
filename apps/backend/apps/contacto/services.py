@@ -6,15 +6,17 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.mail import EmailMessage
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 
 from apps.auditoria import services as auditoria
 from apps.contacto.excepciones import DatosMensajeInvalidos, EstadoInvalido
-from apps.contacto.models import EstadoMensaje, MensajeContacto
+from apps.contacto.models import AsuntoMensaje, EstadoMensaje, MensajeContacto
 
 logger = logging.getLogger(__name__)
 
 CAMPOS_PUBLICOS = ("nombre", "email", "telefono", "asunto", "mensaje")
+ESTADOS = EstadoMensaje.choices
+ASUNTOS = AsuntoMensaje.choices
 
 
 def _limpiar(valor):
@@ -86,14 +88,49 @@ def cambiar_estado(mensaje, estado, usuario_id, nota=None, ip=None):
     return mensaje
 
 
-def listar_mensajes(filtros=None):
-    filtros = filtros or {}
-    mensajes = MensajeContacto.objects.all()
-    if filtros.get("estado"):
-        mensajes = mensajes.filter(estado=filtros["estado"])
-    if filtros.get("asunto"):
-        mensajes = mensajes.filter(asunto=filtros["asunto"])
-    busqueda = (filtros.get("busqueda") or "").strip()
+def _filtrar(mensajes, asunto=None, busqueda=""):
+    if asunto:
+        mensajes = mensajes.filter(asunto=asunto)
+    busqueda = (busqueda or "").strip()
     if busqueda:
         mensajes = mensajes.filter(Q(nombre__icontains=busqueda) | Q(email__icontains=busqueda))
     return mensajes
+
+
+def listar_mensajes(filtros=None):
+    filtros = filtros or {}
+    mensajes = _filtrar(
+        MensajeContacto.objects.all(), filtros.get("asunto"), filtros.get("busqueda")
+    )
+    if filtros.get("estado"):
+        mensajes = mensajes.filter(estado=filtros["estado"])
+    return mensajes
+
+
+def contar_por_estado(filtros=None):
+    """Mensajes por estado (y en total) con el mismo asunto y búsqueda del listado."""
+    filtros = filtros or {}
+    mensajes = _filtrar(
+        MensajeContacto.objects.all(), filtros.get("asunto"), filtros.get("busqueda")
+    )
+    filas = mensajes.values_list("estado").annotate(n=Count("pk")).order_by()
+    conteos = dict.fromkeys(EstadoMensaje.values, 0)
+    conteos.update(dict(filas))
+    return {"todos": sum(conteos.values()), **conteos}
+
+
+def contar_nuevos():
+    return MensajeContacto.objects.filter(estado=EstadoMensaje.NUEVO).count()
+
+
+def obtener_mensaje(mensaje_id):
+    return MensajeContacto.objects.filter(pk=mensaje_id).first()
+
+
+@transaction.atomic
+def abrir_mensaje(mensaje, usuario_id, ip=None):
+    """Al abrirlo por primera vez, un mensaje nuevo pasa a "en atención"."""
+    mensaje = MensajeContacto.objects.select_for_update().get(pk=mensaje.pk)
+    if mensaje.estado != EstadoMensaje.NUEVO:
+        return mensaje
+    return cambiar_estado(mensaje, EstadoMensaje.EN_ATENCION, usuario_id, ip=ip)

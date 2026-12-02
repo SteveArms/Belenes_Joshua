@@ -1,9 +1,12 @@
 "use client";
 
+import { useEffect } from "react";
+
 import { Button } from "@/components/ui/Button";
 import { IconoActualizar } from "@/components/ui/Iconos";
 import { metricas as api } from "@/lib/api/panel";
 import { formatearHora, mensajeDeError } from "@/lib/panel/formato";
+import { fijarMensajesNuevos } from "@/lib/panel/mensajesNuevos";
 import { useConsulta } from "@/lib/panel/useConsulta";
 
 import { EncabezadoPagina } from "../EncabezadoPagina";
@@ -33,6 +36,11 @@ function Esqueleto() {
 export function ResumenInicio() {
   const consulta = useConsulta("metricas", (signal) => api.obtenerMetricas({ signal }));
   const { datos, error, cargando, recibidoEn, recargar } = consulta;
+  const nuevos = datos?.contacto?.nuevos;
+
+  useEffect(() => {
+    if (nuevos !== undefined) fijarMensajesNuevos(nuevos);
+  }, [nuevos]);
 
   return (
     <div className="flex flex-col gap-8">
@@ -59,7 +67,7 @@ export function ResumenInicio() {
         />
       ) : !datos ? (
         <Esqueleto />
-      ) : !datos.pedidos && !datos.ventas && !datos.inventario ? (
+      ) : !datos.pedidos && !datos.ventas && !datos.inventario && !datos.contacto ? (
         <div className="rounded-lg border border-transparent bg-blanco px-6 py-14 shadow-tarjeta">
           <EstadoVacio
             titulo="Tu rol no tiene métricas en el inicio"

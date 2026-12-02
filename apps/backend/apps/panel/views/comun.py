@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.catalogo.excepciones import CatalogoError
+from apps.contacto.excepciones import ContactoError
 from apps.facturacion.excepciones import FacturacionError
 from apps.inventario.excepciones import InventarioError
 
@@ -43,7 +44,7 @@ class VistaPanel(APIView):
     """Convierte los errores de negocio en {"error", "detalle"} con su código HTTP."""
 
     def handle_exception(self, exc):
-        if isinstance(exc, (FacturacionError, InventarioError, CatalogoError)):
+        if isinstance(exc, (FacturacionError, InventarioError, CatalogoError, ContactoError)):
             cuerpo = {"error": exc.codigo, "detalle": str(exc)}
             if getattr(exc, "campos", None):
                 cuerpo["campos"] = exc.campos

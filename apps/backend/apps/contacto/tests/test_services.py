@@ -116,3 +116,34 @@ class ListarMensajesTests(TestCase):
         self.assertEqual(list(services.listar_mensajes({"asunto": "envios"})), [self.luis])
         self.assertEqual(list(services.listar_mensajes({"busqueda": "CORREO.pe"})), [self.luis])
         self.assertEqual(list(services.listar_mensajes({"busqueda": "quispe"})), [self.ana])
+
+
+class ConteosYAperturaTests(TestCase):
+    def setUp(self):
+        self.ana = services.crear_mensaje(DATOS)
+        self.luis = services.crear_mensaje({**DATOS, "nombre": "Luis", "asunto": "envios"})
+
+    def test_contar_por_estado_respeta_asunto_y_busqueda(self):
+        services.cambiar_estado(self.luis, EstadoMensaje.RESPONDIDO, 3)
+        self.assertEqual(
+            services.contar_por_estado(),
+            {"todos": 2, "nuevo": 1, "en_atencion": 0, "respondido": 1, "archivado": 0},
+        )
+        self.assertEqual(services.contar_por_estado({"asunto": "envios"})["todos"], 1)
+        self.assertEqual(services.contar_por_estado({"busqueda": "luis"})["respondido"], 1)
+
+    def test_contar_nuevos(self):
+        self.assertEqual(services.contar_nuevos(), 2)
+
+    def test_abrir_un_nuevo_lo_pasa_a_en_atencion(self):
+        mensaje = services.abrir_mensaje(self.ana, usuario_id=5)
+        self.assertEqual(mensaje.estado, EstadoMensaje.EN_ATENCION)
+        self.assertEqual(mensaje.atendido_por_id, 5)
+        self.assertEqual(RegistroAuditoria.objects.count(), 1)
+
+    def test_abrir_uno_ya_atendido_no_lo_toca(self):
+        services.cambiar_estado(self.ana, EstadoMensaje.ARCHIVADO, 3)
+        mensaje = services.abrir_mensaje(self.ana, usuario_id=5)
+        self.assertEqual(mensaje.estado, EstadoMensaje.ARCHIVADO)
+        self.assertEqual(mensaje.atendido_por_id, 3)
+        self.assertEqual(RegistroAuditoria.objects.count(), 1)

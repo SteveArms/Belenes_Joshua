@@ -37,3 +37,14 @@ describe("lecturas del catálogo", () => {
     await expect(obtenerProducto("x")).resolves.toMatchObject({ ok: false, estadoHttp: 0 });
   });
 });
+
+describe("caché de las lecturas públicas", () => {
+  it("etiqueta también el fetch para que revalidateTag lo renueve", async () => {
+    get.mockResolvedValueOnce({ count: 0, results: [] });
+    await listarProductos();
+    expect(get).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ next: expect.objectContaining({ tags: ["catalogo"] }) }),
+    );
+  });
+});

@@ -4,6 +4,7 @@ import {
   IconoAlmacen,
   IconoArchivo,
   IconoCasa,
+  IconoCorreo,
   IconoRecibo,
   IconoUsuarios,
 } from "@/components/ui/Iconos";
@@ -15,6 +16,8 @@ export interface SeccionPanel {
   icono: ComponentType<{ tamano?: number }>;
   /** null: la ve todo el personal. */
   capacidad: Capacidad | null;
+  /** Muestra cuántos mensajes de contacto siguen sin abrir. */
+  conContador?: boolean;
 }
 
 export const SECCIONES_PANEL: SeccionPanel[] = [
@@ -33,6 +36,13 @@ export const SECCIONES_PANEL: SeccionPanel[] = [
     capacidad: "inventario.ver",
   },
   { href: "/panel/clientes", etiqueta: "Clientes", icono: IconoUsuarios, capacidad: "clientes.ver" },
+  {
+    href: "/panel/mensajes",
+    etiqueta: "Mensajes",
+    icono: IconoCorreo,
+    capacidad: "contacto.gestionar",
+    conContador: true,
+  },
 ];
 
 export function esSeccionActiva(ruta: string, href: string) {

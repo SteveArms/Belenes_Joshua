@@ -1,4 +1,6 @@
-import { IconoAlerta, IconoBilletes, IconoRecibo, IconoTendencia } from "@/components/ui/Iconos";
+import Link from "next/link";
+
+import { IconoAlerta, IconoBilletes, IconoCorreo, IconoRecibo, IconoTendencia } from "@/components/ui/Iconos";
 import { formatearPrecio } from "@/lib/formato";
 import { formatearVariacion } from "@/lib/panel/formato";
 import type { Metricas } from "@/types/panel";
@@ -9,7 +11,7 @@ import { TarjetaMetrica } from "../TarjetaMetrica";
 const porcentaje = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 1 });
 
 export function TarjetasMetricas({ metricas }: { metricas: Metricas }) {
-  const { pedidos, ventas, inventario } = metricas;
+  const { pedidos, ventas, inventario, contacto } = metricas;
   return (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
       {pedidos && (
@@ -73,6 +75,29 @@ export function TarjetasMetricas({ metricas }: { metricas: Metricas }) {
             )
           }
           detalle={inventario.stock_bajo > 0 ? "Piezas críticas" : "Todo en orden"}
+        />
+      )}
+      {contacto && (
+        <TarjetaMetrica
+          etiqueta="Mensajes nuevos"
+          valor={contacto.nuevos}
+          adorno={
+            contacto.nuevos > 0 ? (
+              <Insignia tono="aviso" punto>
+                Sin leer
+              </Insignia>
+            ) : (
+              <IconoCorreo tamano={24} className="text-marino-oscuro" />
+            )
+          }
+          detalle={
+            <Link
+              href={contacto.nuevos > 0 ? "/panel/mensajes?estado=nuevo" : "/panel/mensajes"}
+              className="font-semibold text-marino-oscuro underline underline-offset-4 hover:text-dorado-oscuro"
+            >
+              {contacto.nuevos > 0 ? "Ver mensajes nuevos" : "Ir a la bandeja"}
+            </Link>
+          }
         />
       )}
     </div>

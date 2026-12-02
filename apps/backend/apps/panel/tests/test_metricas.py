@@ -118,8 +118,8 @@ class MetricasTests(TestCase):
 
     def test_bloques_segun_capacidad(self):
         casos = {
-            "administrador": {"pedidos", "ventas", "inventario"},
-            "pedidos": {"pedidos", "ventas"},
+            "administrador": {"pedidos", "ventas", "inventario", "contacto"},
+            "pedidos": {"pedidos", "ventas", "contacto"},
             "inventario": {"inventario"},
             "catalogo": set(),
         }
@@ -140,4 +140,6 @@ class MetricasTests(TestCase):
         )
         self.assertEqual(cuerpo["inventario"], {"stock_bajo": 0, "variantes": []})
         catalogo = cliente_api(crear_personal("catalogo")).get("/api/panel/metricas/").json()
-        self.assertEqual(catalogo, {"pedidos": None, "ventas": None, "inventario": None})
+        self.assertEqual(
+            catalogo, {"pedidos": None, "ventas": None, "inventario": None, "contacto": None}
+        )
