@@ -58,6 +58,7 @@ LOCAL_APPS = [
     "apps.carrito",
     "apps.facturacion",
     "apps.auditoria",
+    "apps.contacto",
     "apps.panel",
 ]
 
@@ -139,6 +140,25 @@ REVALIDACION_SECRETO = env("REVALIDACION_SECRETO", default="")
 MONEDA = env("MONEDA", default="PEN")
 
 
+# Correo saliente (SMTP). Sin EMAIL_HOST no se envía ningún correo.
+
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = env("EMAIL_HOST", default="")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = (
+    env("DEFAULT_FROM_EMAIL", default="") or EMAIL_HOST_USER or "webmaster@localhost"
+)
+
+# Destinatarios del aviso de nuevos mensajes de contacto (vacío: sin aviso).
+EMAIL_AVISOS_CONTACTO = [
+    email.strip() for email in env.list("EMAIL_AVISOS_CONTACTO", default=[]) if email.strip()
+]
+
+
 # Archivos estáticos
 
 STATIC_URL = "static/"
@@ -196,6 +216,7 @@ REST_FRAMEWORK = {
         "carrito_escritura": env("CARRITO_LIMITE_ESCRITURAS", default="60/min"),
         "pedidos_por_minuto": env("PEDIDOS_LIMITE_POR_MINUTO", default="3/min"),
         "pedidos_por_hora": env("PEDIDOS_LIMITE_POR_HORA", default="10/hour"),
+        "contacto_ip": env("CONTACTO_LIMITE_POR_IP", default="3/hour"),
     },
     # Con 0 la IP sale de REMOTE_ADDR. Si se deja en None, DRF confía en X-Forwarded-For
     # y cualquiera podría saltarse el límite por IP enviando ese header falso.
