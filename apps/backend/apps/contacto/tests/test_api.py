@@ -113,6 +113,10 @@ class MensajesApiTests(TestCase):
 
         self.assertEqual(respuesta.status_code, 429)
         self.assertEqual(respuesta.json()["error"], "demasiados_mensajes")
+        self.assertEqual(
+            respuesta.json()["detalle"],
+            "Ya nos enviaste varios mensajes. Vuelve a intentarlo en 60 minutos.",
+        )
         self.assertIn("Retry-After", respuesta)
         self.assertEqual(MensajeContacto.objects.count(), 3)
         self.assertEqual(self.enviar(ip="10.0.0.2").status_code, 201)

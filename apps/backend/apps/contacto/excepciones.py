@@ -1,3 +1,5 @@
+import math
+
 from rest_framework.exceptions import Throttled
 
 
@@ -28,7 +30,6 @@ class DemasiadosMensajes(Throttled):
     def __init__(self, wait=None):
         minutos = max(1, round((wait or 60) / 60))
         plazo = "1 minuto" if minutos == 1 else f"{minutos} minutos"
-        super().__init__(
-            wait=wait,
-            detail=f"Ya nos enviaste varios mensajes. Vuelve a intentarlo en {plazo}.",
-        )
+        # Sin wait en el padre, DRF no añade su frase en segundos; Retry-After sale de self.wait.
+        super().__init__(detail=f"Ya nos enviaste varios mensajes. Vuelve a intentarlo en {plazo}.")
+        self.wait = math.ceil(wait) if wait is not None else None
