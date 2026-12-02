@@ -8,7 +8,10 @@ from django.db import models, transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
+from apps.core import revalidacion
+
 CLAVE_CACHE_CONFIGURACION = "facturacion:configuracion_tienda"
+ETIQUETA_FRONTEND_CONFIGURACION = "configuracion"
 PREFIJO_CODIGO = "BJ"
 
 validar_whatsapp = RegexValidator(
@@ -97,6 +100,7 @@ class ConfiguracionTienda(models.Model):
         super().save(*args, **kwargs)
         cache.delete(CLAVE_CACHE_CONFIGURACION)
         transaction.on_commit(lambda: cache.delete(CLAVE_CACHE_CONFIGURACION))
+        revalidacion.revalidar_frontend(ETIQUETA_FRONTEND_CONFIGURACION)
 
     def delete(self, *args, **kwargs):
         raise ValidationError("La configuración de la tienda no se puede eliminar.")

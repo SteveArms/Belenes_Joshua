@@ -1,9 +1,10 @@
 import threading
 from decimal import Decimal
+from unittest import mock
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
-from django.test import TestCase, TransactionTestCase
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
 from apps.facturacion.models import (
@@ -65,6 +66,19 @@ class ConfiguracionTiendaTests(TestCase):
         configuracion.url_mapa_embed = "https://www.google.com/maps/embed?pb=!1m18!1m12"
         configuracion.full_clean(
             exclude=["numero_whatsapp", "direccion_local", "horario_atencion", "referencia_local"]
+        )
+
+    @override_settings(
+        FRONTEND_REVALIDACION_URL="http://frontend/api/revalidar", REVALIDACION_SECRETO="s"
+    )
+    def test_guardar_revalida_la_cache_del_frontend(self):
+        with (
+            mock.patch("apps.core.revalidacion.threading.Thread") as hilo,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            ConfiguracionTienda.objects.get().save()
+        self.assertEqual(
+            hilo.call_args.kwargs["args"], ("http://frontend/api/revalidar", "s", ["configuracion"])
         )
 
     def test_valida_el_telefono_de_contacto(self):
