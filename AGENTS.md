@@ -36,6 +36,7 @@ mi-proyecto/
 │           ├── carrito/       # Carrito de compras
 │           ├── facturacion/   # Pedidos, pagos, comprobantes
 │           ├── auditoria/     # Registro de acciones del personal (no importa a ningún módulo)
+│           ├── contacto/      # Mensajes del formulario de contacto
 │           └── panel/         # API del panel (/api/panel/): solo vistas que combinan services; sin modelos
 ├── package.json               # Scripts raíz de pnpm
 └── pnpm-workspace.yaml
@@ -135,12 +136,12 @@ Son grupos de Django creados por las migraciones de roles de `usuarios` (desde `
 | Administrador | Todo el admin de la tienda: catálogo, inventario, usuarios, pedidos y configuración de la tienda. No puede darse permisos de superusuario. |
 | Encargado de inventario | Ver productos y variantes sin editarlos; ver y gestionar el stock (entradas y ajustes), en el admin y en `/api/inventario/`. |
 | Encargado de catálogo | Crear y editar categorías, productos, variantes e imágenes. Ver el stock solo en lectura. |
-| Encargado de pedidos | Ver los pedidos y cambiar su estado desde el admin. No puede borrarlos ni editar sus datos. |
+| Encargado de pedidos | Ver los pedidos y cambiar su estado desde el admin. No puede borrarlos ni editar sus datos. Ver y atender los mensajes de contacto. |
 
 - **Los permisos siempre se revisan en el backend**: en el admin con los permisos de Django y en la API con clases de permiso, por ejemplo `inventario.permisos.GestionaInventario`. Ocultar un botón en el frontend no protege nada.
 - **Panel propio (`/panel`):** usa el mismo login que los clientes. `GET /api/usuarios/yo/` devuelve `es_personal`, `roles` y `capacidades` (`catalogo.gestionar`, `inventario.gestionar`, `pedidos.gestionar`, `clientes.ver`); el mapeo de grupos a capacidades vive en `usuarios/services.py` y el Administrador las tiene todas. En la API se protege con `usuarios.permisos.TieneCapacidad("<capacidad>")` (o `EsPersonal` para cualquier miembro del personal). Sus endpoints viven en `apps/panel`, que no tiene modelos ni lógica propia: llama a los `services.py` de cada módulo. Ningún endpoint público cambia `is_staff`, grupos ni roles.
 - **Catálogo desde el panel:** la lógica está en `catalogo/services.py` (sección "Gestión del catálogo desde el panel"). Los productos no se borran desde la API, solo se desactivan. Tras cada cambio el backend llama a `POST /api/revalidar` del frontend (`FRONTEND_REVALIDACION_URL` y `REVALIDACION_SECRETO`, el mismo secreto en los dos `.env`), que revalida la etiqueta de caché `catalogo`.
-- **Auditoría:** las acciones del personal se guardan con `apps.auditoria.services.registrar(...)`; ya lo hacen el login del personal, `facturacion.services.cambiar_estado` y las entradas, ajustes y cambios de mínimo de `inventario.services`. `RegistroAuditoria` es de solo lectura para todos.
+- **Auditoría:** las acciones del personal se guardan con `apps.auditoria.services.registrar(...)`; ya lo hacen el login del personal, `facturacion.services.cambiar_estado`, `contacto.services.cambiar_estado` y las entradas, ajustes y cambios de mínimo de `inventario.services`. `RegistroAuditoria` es de solo lectura para todos.
 - `MovimientoInventario` y `ReservaStock` son de solo lectura para todos, incluido el superusuario. En los pedidos, las líneas y el historial también; el estado solo cambia con `facturacion.services.cambiar_estado`.
 - Si cambian los roles, edita `roles.py` y crea una migración nueva que vuelva a llamar a `sincronizar_roles`.
 
