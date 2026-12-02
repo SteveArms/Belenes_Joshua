@@ -41,19 +41,19 @@ const COLUMNAS: ColumnaTabla<MensajeEnLista>[] = [
   {
     clave: "remitente",
     encabezado: "Nombre",
-    celda: (m) => <span className={`block max-w-56 truncate ${negrita(m)}`}>{m.nombre}</span>,
+    celda: (m) => <span className={`line-clamp-2 min-w-28 max-w-48 ${negrita(m)}`}>{m.nombre}</span>,
   },
   {
     clave: "asunto",
     encabezado: "Asunto",
-    celda: (m) => <span className={`whitespace-nowrap ${negrita(m)}`}>{m.asunto_nombre}</span>,
+    celda: (m) => <span className={`block min-w-28 text-pretty ${negrita(m)}`}>{m.asunto_nombre}</span>,
   },
   {
     clave: "mensaje",
     encabezado: "Mensaje",
     secundaria: true,
     celda: (m) => (
-      <span className={`line-clamp-1 max-w-96 ${negrita(m)}`} title={m.extracto}>
+      <span className={`line-clamp-2 min-w-48 max-w-96 ${negrita(m)}`} title={m.extracto}>
         {m.extracto}
       </span>
     ),

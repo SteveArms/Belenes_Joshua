@@ -169,7 +169,7 @@ function GestionMensaje({ mensaje, alGuardar }: { mensaje: MensajeDetalle; alGua
           ))}
         </Select>
         <Textarea
-          etiqueta="Nota interna"
+          etiqueta="Nota interna (solo la ve el personal)"
           rows={4}
           value={nota}
           onChange={(evento) => setNota(evento.target.value)}
@@ -178,7 +178,6 @@ function GestionMensaje({ mensaje, alGuardar }: { mensaje: MensajeDetalle; alGua
           longitud={nota.length}
           placeholder="Le escribí por WhatsApp con los tamaños disponibles."
         />
-        <p className="-mt-2 text-sm text-tinta">Solo la ve el personal de la tienda.</p>
         {error && (
           <p role="alert" className="rounded-sm bg-peligro-suave px-4 py-3 text-sm text-peligro">
             {error}
@@ -189,7 +188,7 @@ function GestionMensaje({ mensaje, alGuardar }: { mensaje: MensajeDetalle; alGua
         </Button>
         {mensaje.atendido_por && (
           <p className="text-sm text-pretty text-tinta">
-            Último cambio de {mensaje.atendido_por} el {formatearFechaHora(mensaje.fecha_actualizacion)}.
+            Último cambio: {mensaje.atendido_por}, {formatearFechaHora(mensaje.fecha_actualizacion)}
           </p>
         )}
       </form>
