@@ -18,7 +18,8 @@ export async function leerPublico<T>(
     const datos = await api.get<T>(ruta, {
       renovarSesion: false,
       redirigirAlLogin: false,
-      next: { revalidate: revalidacion },
+      // Sin las etiquetas, revalidateTag no alcanza la caché de fetch y vuelve el dato viejo.
+      next: etiquetas.length ? { revalidate: revalidacion, tags: etiquetas } : { revalidate: revalidacion },
     });
     cacheLife({ revalidate: revalidacion });
     return { ok: true, datos };
