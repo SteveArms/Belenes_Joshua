@@ -27,6 +27,8 @@ validar_mapa_embed = RegexValidator(
     r"^https://www\.google\.com/maps/embed",
     "Pega el enlace de «Insertar un mapa» de Google Maps: empieza con "
     "https://www.google.com/maps/embed.",
+    # Con el código por defecto ("invalid"), el formulario lo cambia por "Introduzca una URL válida".
+    code="mapa_no_valido",
 )
 NO_NEGATIVO = MinValueValidator(Decimal("0.00"))
 

@@ -2,6 +2,7 @@ import threading
 from decimal import Decimal
 from unittest import mock
 
+from django import forms
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.test import TestCase, TransactionTestCase, override_settings
@@ -67,6 +68,19 @@ class ConfiguracionTiendaTests(TestCase):
         configuracion.full_clean(
             exclude=["numero_whatsapp", "direccion_local", "horario_atencion", "referencia_local"]
         )
+
+    def test_el_formulario_explica_que_enlace_de_mapa_falta(self):
+        class Formulario(forms.ModelForm):
+            class Meta:
+                model = ConfiguracionTienda
+                fields = ["url_mapa_embed"]
+
+        formulario = Formulario(
+            {"url_mapa_embed": "https://ejemplo.com/mapa"},
+            instance=ConfiguracionTienda.objects.get(),
+        )
+        self.assertFalse(formulario.is_valid())
+        self.assertIn("Insertar un mapa", formulario.errors["url_mapa_embed"][0])
 
     @override_settings(
         FRONTEND_REVALIDACION_URL="http://frontend/api/revalidar", REVALIDACION_SECRETO="s"
