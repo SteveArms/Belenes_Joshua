@@ -34,6 +34,7 @@ PERMISOS = {
         "facturacion.*",
         "carrito.*",
         "auditoria.*",
+        "contacto.*",
     ],
     ENCARGADO_INVENTARIO: [
         "catalogo.view_categoria",
@@ -60,6 +61,8 @@ PERMISOS = {
         "facturacion.view_lineapedido",
         "facturacion.view_historialestadopedido",
         "facturacion.view_configuraciontienda",
+        "contacto.view_mensajecontacto",
+        "contacto.change_mensajecontacto",
     ],
 }
 

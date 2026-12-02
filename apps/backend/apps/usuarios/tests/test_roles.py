@@ -93,8 +93,15 @@ class GruposTests(TestCase):
                 "facturacion.view_lineapedido",
                 "facturacion.view_historialestadopedido",
                 "facturacion.view_configuraciontienda",
+                "contacto.view_mensajecontacto",
+                "contacto.change_mensajecontacto",
             },
         )
+
+    def test_el_administrador_gestiona_los_mensajes_de_contacto(self):
+        administrador = permisos(roles.ADMINISTRADOR)
+        for accion in ("view", "change", "delete"):
+            self.assertIn(f"contacto.{accion}_mensajecontacto", administrador)
 
     def test_el_administrador_gestiona_pedidos_y_configuracion(self):
         administrador = permisos(roles.ADMINISTRADOR)

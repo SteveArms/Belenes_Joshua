@@ -17,6 +17,15 @@ export interface ConfiguracionTienda {
   horario_atencion: string;
   referencia_local: string;
   horas_reserva: number;
+  /** Formato internacional sin "+" (51987654321). */
+  numero_whatsapp: string;
+  telefono_contacto: string;
+  email_contacto: string;
+  url_facebook: string;
+  url_instagram: string;
+  url_tiktok: string;
+  /** Enlace de "Insertar un mapa" de Google Maps. */
+  url_mapa_embed: string;
 }
 
 export interface CostoEntrega {

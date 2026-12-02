@@ -29,6 +29,8 @@ interface PropsInput extends ComponentProps<"input"> {
   accionEtiqueta?: ReactNode;
   /** Etiqueta pequeña en mayúsculas, como en los formularios del panel. */
   etiquetaMayusculas?: boolean;
+  /** Añade el asterisco visible de campo obligatorio. */
+  obligatorio?: boolean;
 }
 
 export function Input({
@@ -43,6 +45,7 @@ export function Input({
   accionEtiqueta,
   variante = "blanco",
   etiquetaMayusculas = false,
+  obligatorio = false,
   id,
   ...props
 }: PropsInput) {
@@ -57,15 +60,10 @@ export function Input({
       <div className="flex items-baseline justify-between gap-4">
         <label
           htmlFor={idCampo}
-          className={
-            etiquetaOculta
-              ? "sr-only"
-              : etiquetaMayusculas
-                ? "text-xs font-semibold tracking-[0.12em] text-marino-oscuro uppercase"
-                : "text-sm font-medium text-marino-oscuro"
-          }
+          className={clasesEtiqueta({ oculta: etiquetaOculta, mayusculas: etiquetaMayusculas })}
         >
           {etiqueta}
+          {obligatorio && <MarcaObligatorio />}
         </label>
         {accionEtiqueta}
       </div>
@@ -77,6 +75,7 @@ export function Input({
         )}
         <input
           id={idCampo}
+          aria-required={obligatorio || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={descritoPor}
           className={`w-full rounded-sm border border-tinta-suave px-3.5 text-base text-tinta placeholder:text-tinta-suave disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-peligro sm:text-sm ${variantes[variante]} ${icono ? "ps-11" : ""} ${accesorio ? "pe-12" : ""} ${className}`}
@@ -91,12 +90,32 @@ export function Input({
           {ayuda}
         </p>
       )}
-      {error && (
-        <p id={idError} className="flex gap-1.5 text-sm text-pretty text-peligro">
-          <IconoAlerta tamano={16} className="mt-0.5 shrink-0" />
-          {error}
-        </p>
-      )}
+      {error && <ErrorCampo id={idError} mensaje={error} />}
     </div>
+  );
+}
+
+/** Clases de la etiqueta de un campo; las comparten Input, Select y Textarea. */
+export function clasesEtiqueta({ oculta = false, mayusculas = false } = {}) {
+  if (oculta) return "sr-only";
+  return mayusculas
+    ? "text-xs font-semibold tracking-[0.12em] text-marino-oscuro uppercase"
+    : "text-sm font-medium text-marino-oscuro";
+}
+
+export function ErrorCampo({ id, mensaje }: { id: string; mensaje: string }) {
+  return (
+    <p id={id} className="flex gap-1.5 text-sm text-pretty text-peligro">
+      <IconoAlerta tamano={16} className="mt-0.5 shrink-0" />
+      {mensaje}
+    </p>
+  );
+}
+
+export function MarcaObligatorio() {
+  return (
+    <span aria-hidden className="ms-0.5 text-peligro">
+      *
+    </span>
   );
 }

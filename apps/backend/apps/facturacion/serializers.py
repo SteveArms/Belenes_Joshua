@@ -76,6 +76,13 @@ class ConfiguracionPublicaSerializer(serializers.Serializer):
     horario_atencion = serializers.CharField()
     referencia_local = serializers.CharField()
     horas_reserva = serializers.IntegerField()
+    numero_whatsapp = serializers.CharField()
+    telefono_contacto = serializers.CharField()
+    email_contacto = serializers.CharField()
+    url_facebook = serializers.CharField()
+    url_instagram = serializers.CharField()
+    url_tiktok = serializers.CharField()
+    url_mapa_embed = serializers.CharField()
 
 
 class CostoEntregaSerializer(serializers.Serializer):
