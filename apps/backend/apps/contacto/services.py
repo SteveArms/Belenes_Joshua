@@ -1,0 +1,99 @@
+"""Interfaz pública del módulo contacto."""
+
+import logging
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.mail import EmailMessage
+from django.db import transaction
+from django.db.models import Q
+
+from apps.auditoria import services as auditoria
+from apps.contacto.excepciones import DatosMensajeInvalidos, EstadoInvalido
+from apps.contacto.models import EstadoMensaje, MensajeContacto
+
+logger = logging.getLogger(__name__)
+
+CAMPOS_PUBLICOS = ("nombre", "email", "telefono", "asunto", "mensaje")
+
+
+def _limpiar(valor):
+    return valor.strip() if isinstance(valor, str) else valor
+
+
+def crear_mensaje(datos, usuario_id=None, ip=None):
+    mensaje = MensajeContacto(
+        **{campo: _limpiar(datos.get(campo, "")) for campo in CAMPOS_PUBLICOS},
+        usuario_id=usuario_id,
+        ip=ip,
+    )
+    try:
+        mensaje.full_clean()
+    except ValidationError as error:
+        raise DatosMensajeInvalidos(error.message_dict) from error
+    mensaje.save()
+    transaction.on_commit(lambda: _avisar_por_correo(mensaje))
+    return mensaje
+
+
+def _avisar_por_correo(mensaje):
+    destinatarios = settings.EMAIL_AVISOS_CONTACTO
+    if not settings.EMAIL_HOST or not destinatarios:
+        return
+    cuerpo = (
+        f"Nombre: {mensaje.nombre}\n"
+        f"Email: {mensaje.email}\n"
+        f"Teléfono: {mensaje.telefono or '—'}\n"
+        f"Asunto: {mensaje.get_asunto_display()}\n\n"
+        f"{mensaje.mensaje}\n"
+    )
+    correo = EmailMessage(
+        subject=f"Nuevo mensaje de contacto: {mensaje.get_asunto_display()}",
+        body=cuerpo,
+        to=destinatarios,
+        reply_to=[mensaje.email],
+    )
+    try:
+        correo.send()
+    except Exception:
+        logger.exception("No se pudo enviar el aviso del mensaje de contacto %s.", mensaje.pk)
+
+
+@transaction.atomic
+def cambiar_estado(mensaje, estado, usuario_id, nota=None, ip=None):
+    if estado not in EstadoMensaje.values:
+        raise EstadoInvalido(estado)
+    mensaje = MensajeContacto.objects.select_for_update().get(pk=mensaje.pk)
+    anterior = mensaje.estado
+    mensaje.estado = estado
+    mensaje.atendido_por_id = usuario_id
+    campos = ["estado", "atendido_por_id", "fecha_actualizacion"]
+    if nota is not None:
+        mensaje.nota_interna = nota.strip()
+        campos.append("nota_interna")
+    mensaje.save(update_fields=campos)
+    auditoria.registrar(
+        auditoria.Accion.CAMBIAR_ESTADO,
+        "contacto",
+        usuario_id=usuario_id,
+        objeto_tipo="mensaje_contacto",
+        objeto_id=mensaje.pk,
+        descripcion=f"Mensaje de contacto {mensaje.pk}: {anterior} → {estado}",
+        datos_antes={"estado": anterior},
+        datos_despues={"estado": estado, "nota_interna": mensaje.nota_interna},
+        ip=ip,
+    )
+    return mensaje
+
+
+def listar_mensajes(filtros=None):
+    filtros = filtros or {}
+    mensajes = MensajeContacto.objects.all()
+    if filtros.get("estado"):
+        mensajes = mensajes.filter(estado=filtros["estado"])
+    if filtros.get("asunto"):
+        mensajes = mensajes.filter(asunto=filtros["asunto"])
+    busqueda = (filtros.get("busqueda") or "").strip()
+    if busqueda:
+        mensajes = mensajes.filter(Q(nombre__icontains=busqueda) | Q(email__icontains=busqueda))
+    return mensajes
