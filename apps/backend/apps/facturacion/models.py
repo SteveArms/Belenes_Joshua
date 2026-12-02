@@ -16,6 +16,15 @@ validar_whatsapp = RegexValidator(
     "Escribe el número en formato internacional, solo dígitos y sin +. Ej.: 51987654321.",
 )
 validar_telefono = RegexValidator(r"^9\d{8}$", "El teléfono debe tener 9 dígitos y empezar con 9.")
+validar_telefono_contacto = RegexValidator(
+    r"^\+?[\d ()-]{6,20}$",
+    "Escribe solo números, espacios, guiones o paréntesis. Ej.: 987 654 321 o (054) 123456.",
+)
+validar_mapa_embed = RegexValidator(
+    r"^https://www\.google\.com/maps/embed",
+    "Pega el enlace de «Insertar un mapa» de Google Maps: empieza con "
+    "https://www.google.com/maps/embed.",
+)
 NO_NEGATIVO = MinValueValidator(Decimal("0.00"))
 
 
@@ -60,6 +69,23 @@ class ConfiguracionTienda(models.Model):
         blank=True,
         validators=[NO_NEGATIVO],
         help_text="Opcional. Se muestra como indicador en el panel de administración.",
+    )
+    telefono_contacto = models.CharField(
+        "teléfono de contacto",
+        max_length=20,
+        blank=True,
+        validators=[validar_telefono_contacto],
+    )
+    email_contacto = models.EmailField("email de contacto", blank=True)
+    url_facebook = models.URLField("Facebook", blank=True)
+    url_instagram = models.URLField("Instagram", blank=True)
+    url_tiktok = models.URLField("TikTok", blank=True)
+    url_mapa_embed = models.URLField(
+        "mapa de Google Maps",
+        max_length=1000,
+        blank=True,
+        validators=[validar_mapa_embed],
+        help_text="En Google Maps: Compartir > Insertar un mapa, y copia solo el enlace del src.",
     )
 
     class Meta:

@@ -344,8 +344,29 @@ class PedidoAdmin(admin.ModelAdmin):
 @admin.register(ConfiguracionTienda)
 class ConfiguracionTiendaAdmin(admin.ModelAdmin):
     fieldsets = (
-        ("Contacto", {"fields": ("numero_whatsapp", "mensaje_adicional_whatsapp")}),
-        ("Local", {"fields": ("direccion_local", "referencia_local", "horario_atencion")}),
+        (
+            "Contacto",
+            {
+                "fields": (
+                    "numero_whatsapp",
+                    "mensaje_adicional_whatsapp",
+                    "telefono_contacto",
+                    "email_contacto",
+                )
+            },
+        ),
+        ("Redes sociales", {"fields": ("url_facebook", "url_instagram", "url_tiktok")}),
+        (
+            "Local",
+            {
+                "fields": (
+                    "direccion_local",
+                    "referencia_local",
+                    "horario_atencion",
+                    "url_mapa_embed",
+                )
+            },
+        ),
         (
             "Pedidos",
             {

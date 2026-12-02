@@ -85,8 +85,29 @@ class ConfiguracionApiTests(BaseApiTests):
                 "horario_atencion": "De 10 a 21",
                 "referencia_local": "",
                 "horas_reserva": 48,
+                "numero_whatsapp": NUMERO_WHATSAPP,
+                "telefono_contacto": "",
+                "email_contacto": "",
+                "url_facebook": "",
+                "url_instagram": "",
+                "url_tiktok": "",
+                "url_mapa_embed": "",
             },
         )
+
+    def test_expone_los_datos_de_contacto(self):
+        mapa = "https://www.google.com/maps/embed?pb=!1m18!1m12"
+        configurar_tienda(
+            telefono_contacto="(054) 123456",
+            email_contacto="hola@belenesjoshua.pe",
+            url_instagram="https://instagram.com/belenesjoshua",
+            url_mapa_embed=mapa,
+        )
+        datos = APIClient().get(CONFIGURACION).json()
+        self.assertEqual(datos["telefono_contacto"], "(054) 123456")
+        self.assertEqual(datos["email_contacto"], "hola@belenesjoshua.pe")
+        self.assertEqual(datos["url_instagram"], "https://instagram.com/belenesjoshua")
+        self.assertEqual(datos["url_mapa_embed"], mapa)
 
     def test_una_sesion_vencida_no_la_bloquea(self):
         cliente = APIClient()
