@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { tieneCapacidad } from "@/lib/panel/acceso";
+import { useMensajesNuevos } from "@/lib/panel/mensajesNuevos";
 
 import { esSeccionActiva, SECCIONES_PANEL } from "./navegacion";
 
@@ -15,10 +16,11 @@ export function MenuSecciones({ alNavegar }: { alNavegar?: () => void }) {
   const secciones = SECCIONES_PANEL.filter(({ capacidad }) =>
     tieneCapacidad(usuario?.capacidades, capacidad),
   );
+  const nuevos = useMensajesNuevos(tieneCapacidad(usuario?.capacidades, "contacto.gestionar"));
 
   return (
     <ul className="flex flex-col gap-1">
-      {secciones.map(({ href, etiqueta, icono: Icono }) => {
+      {secciones.map(({ href, etiqueta, icono: Icono, conContador }) => {
         const activa = esSeccionActiva(ruta, href);
         return (
           <li key={href}>
@@ -34,6 +36,12 @@ export function MenuSecciones({ alNavegar }: { alNavegar?: () => void }) {
             >
               <Icono tamano={20} />
               {etiqueta}
+              {conContador && nuevos ? (
+                <span className="ms-auto min-w-6 rounded-full bg-dorado-suave px-2 py-0.5 text-center text-xs font-semibold text-marino-oscuro tabular-nums">
+                  {nuevos > 99 ? "99+" : nuevos}
+                  <span className="sr-only">{nuevos === 1 ? " nuevo" : " nuevos"}</span>
+                </span>
+              ) : null}
             </Link>
           </li>
         );

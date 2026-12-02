@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { esSeccionActiva, migasDePan } from "./navegacion";
+import { esSeccionActiva, migasDePan, SECCIONES_PANEL } from "./navegacion";
 
 describe("esSeccionActiva", () => {
   it("Inicio solo está activo en /panel", () => {
@@ -33,5 +33,13 @@ describe("migasDePan", () => {
 
   it("una ruta desconocida muestra solo el panel", () => {
     expect(migasDePan("/panel-otro")).toEqual([{ etiqueta: "Panel" }]);
+  });
+});
+
+describe("sección de mensajes", () => {
+  it("requiere contacto.gestionar y muestra el contador", () => {
+    const mensajes = SECCIONES_PANEL.find(({ href }) => href === "/panel/mensajes");
+    expect(mensajes).toMatchObject({ etiqueta: "Mensajes", capacidad: "contacto.gestionar", conContador: true });
+    expect(migasDePan("/panel/mensajes")).toEqual([{ etiqueta: "Mensajes" }]);
   });
 });

@@ -50,9 +50,14 @@ export interface MetricaInventario {
   variantes: VarianteStockBajo[];
 }
 
+export interface MetricaContacto {
+  nuevos: number;
+}
+
 /** GET /panel/metricas/: cada bloque es null si el usuario no tiene su capacidad. */
 export interface Metricas {
   pedidos: MetricaPedidos | null;
   ventas: MetricaVentas | null;
   inventario: MetricaInventario | null;
+  contacto: MetricaContacto | null;
 }

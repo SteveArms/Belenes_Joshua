@@ -5,7 +5,8 @@ export type Capacidad =
   | "inventario.ver"
   | "inventario.gestionar"
   | "pedidos.gestionar"
-  | "clientes.ver";
+  | "clientes.ver"
+  | "contacto.gestionar";
 
 /** Alias de los roles de la tienda. */
 export type Rol = "administrador" | "catalogo" | "inventario" | "pedidos";
