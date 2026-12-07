@@ -1086,7 +1086,6 @@ def _subir(archivo):
 
 
 def subir_imagen(producto_id, archivo, texto_alternativo, usuario_id, ip=None):
-    """Pone la imagen del producto; si ya tenía una, la reemplaza."""
     if not Producto.objects.filter(pk=producto_id).exists():
         raise NoEncontrado("El producto no existe.")
     # Se sube fuera de la transacción para no bloquear el producto mientras tanto.

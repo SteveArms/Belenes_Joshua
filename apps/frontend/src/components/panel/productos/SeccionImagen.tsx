@@ -11,7 +11,6 @@ import { rechazoArchivo, TIPOS_IMAGEN, type ImagenFormulario } from "./imagenes"
 
 interface PropsSeccionImagen {
   imagen: ImagenFormulario | null;
-  /** Hay una imagen guardada debajo de la que se está eligiendo. */
   hayGuardada: boolean;
   soloLectura: boolean;
   alElegir: (archivo: File) => void;

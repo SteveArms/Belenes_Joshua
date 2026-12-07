@@ -75,7 +75,6 @@ export function reordenarVariantes(productoId: number, ids: number[]) {
 
 // Imágenes
 
-/** Pone la imagen del producto; si ya tenía una, la reemplaza. */
 export function subirImagen(
   productoId: number,
   archivo: File,

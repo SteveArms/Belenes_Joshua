@@ -6,7 +6,6 @@ export const TAMANO_MAXIMO = 5 * 1024 * 1024;
 export interface ImagenFormulario {
   /** URL de Cloudinary o vista previa local (blob:). */
   url: string;
-  /** null: es la imagen ya guardada. */
   archivo: File | null;
   texto: string;
   textoGuardado: string;
