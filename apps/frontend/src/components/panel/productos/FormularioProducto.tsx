@@ -33,9 +33,9 @@ import {
   varianteAApi,
   varianteCambio,
 } from "./guardado";
-import { desdeApi, hayCambiosEnImagenes, type ImagenFormulario } from "./imagenes";
+import { desdeApi, hayCambiosEnImagen, type ImagenFormulario } from "./imagenes";
 import { ModalCategoria } from "./ModalCategoria";
-import { SeccionImagenes } from "./SeccionImagenes";
+import { SeccionImagen } from "./SeccionImagen";
 import { SeccionTamanos, varianteVacia } from "./SeccionTamanos";
 
 type Salida = z.output<typeof esquemaProducto>;
@@ -70,11 +70,6 @@ async function paso<T>(prefijo: string, accion: () => Promise<T>): Promise<T> {
   }
 }
 
-function principalDe(producto: ProductoPanel | null) {
-  const imagen = producto?.imagenes.find((i) => i.es_principal);
-  return imagen ? `img-${imagen.id}` : null;
-}
-
 interface PropsFormularioProducto {
   producto: ProductoPanel | null;
   categorias: CategoriaPanel[];
@@ -85,12 +80,11 @@ interface PropsFormularioProducto {
 export function FormularioProducto({ producto, categorias, alCrearCategoria, soloLectura }: PropsFormularioProducto) {
   const toast = useToast();
   const [guardado, setGuardado] = useState<ProductoPanel | null>(producto);
-  const [imagenes, setImagenes] = useState<ImagenFormulario[]>(() => desdeApi(producto?.imagenes ?? []));
-  const [principal, setPrincipal] = useState<string | null>(() => principalDe(producto));
+  const [imagen, setImagen] = useState<ImagenFormulario | null>(() => desdeApi(producto?.imagen ?? null));
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [modalCategoria, setModalCategoria] = useState(false);
-  const [porEliminar, setPorEliminar] = useState<ImagenFormulario | null>(null);
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   const [eliminando, setEliminando] = useState(false);
   // En un producto nuevo el slug sigue al nombre hasta que alguien lo edita.
   const [slugManual, setSlugManual] = useState(Boolean(producto));
@@ -110,66 +104,59 @@ export function FormularioProducto({ producto, categorias, alCrearCategoria, sol
   } = metodos;
   const slug = useWatch({ control, name: "slug" });
 
-  const hayCambios = !soloLectura && (isDirty || hayCambiosEnImagenes(imagenes, principal, guardado?.imagenes ?? []));
+  const hayCambios = !soloLectura && (isDirty || hayCambiosEnImagen(imagen));
   const aviso = useAvisoSalida(hayCambios && !guardando);
 
-  // Libera las vistas previas locales al salir.
-  const imagenesActuales = useRef(imagenes);
+  // Libera la vista previa local al salir.
+  const imagenActual = useRef(imagen);
   useEffect(() => {
-    imagenesActuales.current = imagenes;
-  }, [imagenes]);
+    imagenActual.current = imagen;
+  }, [imagen]);
   useEffect(
-    () => () => imagenesActuales.current.forEach((i) => i.archivo && URL.revokeObjectURL(i.url)),
+    () => () => {
+      if (imagenActual.current?.archivo) URL.revokeObjectURL(imagenActual.current.url);
+    },
     [],
   );
 
-  function actualizarImagen(clave: string, cambios: Partial<ImagenFormulario>) {
-    setImagenes((lista) => lista.map((i) => (i.clave === clave ? { ...i, ...cambios } : i)));
+  function actualizarImagen(cambios: Partial<ImagenFormulario>) {
+    setImagen((actual) => (actual ? { ...actual, ...cambios } : actual));
   }
 
-  function agregarImagenes(archivos: File[]) {
-    const nuevas = archivos.map((archivo, indice) => ({
-      clave: `nueva-${Date.now()}-${indice}`,
-      id: null,
+  function liberarVistaPrevia() {
+    if (imagen?.archivo) URL.revokeObjectURL(imagen.url);
+  }
+
+  function elegirImagen(archivo: File) {
+    liberarVistaPrevia();
+    setImagen({
       url: URL.createObjectURL(archivo),
       archivo,
-      texto: "",
-      textoGuardado: "",
+      texto: imagen?.texto ?? "",
+      textoGuardado: imagen?.textoGuardado ?? "",
       progreso: null,
       error: null,
-    }));
-    setImagenes((lista) => [...lista, ...nuevas]);
-    setPrincipal((actual) => actual ?? nuevas[0]?.clave ?? null);
-  }
-
-  function moverImagen(clave: string, destino: number) {
-    setImagenes((lista) => {
-      const origen = lista.findIndex((i) => i.clave === clave);
-      if (origen < 0 || destino < 0 || destino >= lista.length) return lista;
-      const copia = [...lista];
-      const [movida] = copia.splice(origen, 1);
-      copia.splice(destino, 0, movida);
-      return copia;
     });
   }
 
-  function quitarLocal(imagen: ImagenFormulario) {
-    URL.revokeObjectURL(imagen.url);
-    const restantes = imagenes.filter((i) => i.clave !== imagen.clave);
-    setImagenes(restantes);
-    if (principal === imagen.clave) setPrincipal(restantes[0]?.clave ?? null);
+  function quitarImagen() {
+    if (imagen?.archivo) {
+      liberarVistaPrevia();
+      setImagen(desdeApi(guardado?.imagen ?? null));
+      return;
+    }
+    setConfirmarEliminar(true);
   }
 
   async function eliminarGuardada() {
-    if (!porEliminar?.id || !guardado) return;
+    if (!guardado?.imagen) return;
     setEliminando(true);
     try {
-      const actualizado = await api.eliminarImagen(guardado.id, porEliminar.id);
+      const actualizado = await api.eliminarImagen(guardado.id);
       setGuardado(actualizado);
-      setImagenes((lista) => lista.filter((i) => i.clave !== porEliminar.clave));
-      if (principal === porEliminar.clave) setPrincipal(principalDe(actualizado));
+      setImagen(null);
       toast.exito("Imagen eliminada.");
-      setPorEliminar(null);
+      setConfirmarEliminar(false);
     } catch (error) {
       toast.error(mensajeDeError(error, "No se pudo eliminar la imagen."));
     } finally {
@@ -177,46 +164,26 @@ export function FormularioProducto({ producto, categorias, alCrearCategoria, sol
     }
   }
 
-  async function guardarImagenes(producto: ProductoPanel) {
-    let actual = producto;
-    const idPorClave = new Map(imagenes.filter((i) => i.id !== null).map((i) => [i.clave, i.id as number]));
-
-    for (const imagen of imagenes) {
-      if (imagen.id !== null && imagen.texto.trim() !== imagen.textoGuardado) {
-        actual = await paso(`imagen:${imagen.clave}`, () =>
-          api.editarImagen(producto.id, imagen.id as number, { texto_alternativo: imagen.texto.trim() }),
-        );
-      }
-    }
-    for (const imagen of imagenes) {
-      if (imagen.id !== null || !imagen.archivo) continue;
-      const conocidas = new Set(actual.imagenes.map((i) => i.id));
-      actualizarImagen(imagen.clave, { progreso: 0, error: null });
-      actual = await paso(`imagen:${imagen.clave}`, () =>
-        api.subirImagen(producto.id, imagen.archivo as File, imagen.texto.trim(), {
-          esPrincipal: imagen.clave === principal,
-          alProgreso: (fraccion) => actualizarImagen(imagen.clave, { progreso: fraccion }),
+  async function guardarImagen(producto: ProductoPanel) {
+    if (!imagen) return producto;
+    const texto = imagen.texto.trim();
+    if (imagen.archivo) {
+      const archivo = imagen.archivo;
+      actualizarImagen({ progreso: 0, error: null });
+      const actual = await paso("imagen", () =>
+        api.subirImagen(producto.id, archivo, texto, {
+          alProgreso: (fraccion) => actualizarImagen({ progreso: fraccion }),
         }),
       );
-      const nueva = actual.imagenes.find((i) => !conocidas.has(i.id));
-      if (nueva) {
-        idPorClave.set(imagen.clave, nueva.id);
-        // Ya subida: si un paso posterior falla, no se vuelve a subir.
-        actualizarImagen(imagen.clave, { id: nueva.id, textoGuardado: nueva.texto_alternativo, progreso: null });
-      }
+      liberarVistaPrevia();
+      // Ya subida: si un paso posterior falla, no se vuelve a subir.
+      setImagen(desdeApi(actual.imagen));
+      return actual;
     }
-
-    const idPrincipal = principal ? idPorClave.get(principal) : undefined;
-    if (idPrincipal && !actual.imagenes.find((i) => i.id === idPrincipal)?.es_principal) {
-      actual = await paso("imagenes", () => api.editarImagen(producto.id, idPrincipal, { es_principal: true }));
+    if (texto !== imagen.textoGuardado) {
+      return paso("imagen", () => api.editarTextoImagen(producto.id, texto));
     }
-
-    const orden = imagenes.map((i) => idPorClave.get(i.clave)).filter((id): id is number => id !== undefined);
-    const ordenGuardado = desdeApi(actual.imagenes).map((i) => i.id);
-    if (orden.length === ordenGuardado.length && orden.join() !== ordenGuardado.join()) {
-      actual = await paso("imagenes", () => api.reordenarImagenes(producto.id, orden));
-    }
-    return actual;
+    return producto;
   }
 
   async function guardarVariantes(producto: ProductoPanel, datos: Salida) {
@@ -255,12 +222,9 @@ export function FormularioProducto({ producto, categorias, alCrearCategoria, sol
     const prefijo = error instanceof FalloPaso ? error.prefijo : "";
     const causa = error instanceof FalloPaso ? error.causa : error;
 
-    if (prefijo.startsWith("imagen:")) {
-      actualizarImagen(prefijo.slice("imagen:".length), {
-        progreso: null,
-        error: mensajeDeError(causa, "No se pudo guardar esta imagen."),
-      });
-      setErrorGeneral("Algunas imágenes no se guardaron. Revisa los mensajes bajo cada una.");
+    if (prefijo === "imagen") {
+      actualizarImagen({ progreso: null, error: mensajeDeError(causa, "No se pudo guardar la imagen.") });
+      setErrorGeneral("La imagen no se guardó. Revisa el mensaje bajo el texto alternativo.");
       return;
     }
     if (!(causa instanceof ErrorApi)) {
@@ -296,10 +260,9 @@ export function FormularioProducto({ producto, categorias, alCrearCategoria, sol
 
   async function guardar(datos: Salida) {
     setErrorGeneral(null);
-    const sinTexto = imagenes.filter((i) => !i.texto.trim());
-    if (sinTexto.length) {
-      setImagenes((lista) => lista.map((i) => (i.texto.trim() ? i : { ...i, error: SIN_TEXTO_ALTERNATIVO })));
-      setErrorGeneral("Cada imagen necesita su texto alternativo.");
+    if (imagen && !imagen.texto.trim()) {
+      actualizarImagen({ error: SIN_TEXTO_ALTERNATIVO });
+      setErrorGeneral("La imagen necesita su texto alternativo.");
       return;
     }
 
@@ -313,7 +276,7 @@ export function FormularioProducto({ producto, categorias, alCrearCategoria, sol
           api.crearProducto({ ...datosProducto, variantes: datos.variantes.map(varianteAApi) }),
         );
         setGuardado(actual);
-        // Ya creado: cambia la URL sin recargar, para no perder las imágenes pendientes.
+        // Ya creado: cambia la URL sin recargar, para no perder la imagen pendiente.
         window.history.replaceState(null, "", `/panel/productos/${actual.id}`);
       } else {
         const apagar = actual.activo && !datosProducto.activo;
@@ -321,12 +284,10 @@ export function FormularioProducto({ producto, categorias, alCrearCategoria, sol
         actual = await guardarVariantes(actual, datos);
         if (!apagar) actual = await paso("", () => api.editarProducto((actual as ProductoPanel).id, datosProducto));
       }
-      actual = await guardarImagenes(actual);
+      actual = await guardarImagen(actual);
 
-      imagenes.forEach((i) => i.archivo && URL.revokeObjectURL(i.url));
       setGuardado(actual);
-      setImagenes(desdeApi(actual.imagenes));
-      setPrincipal(principalDe(actual));
+      setImagen(desdeApi(actual.imagen));
       reset(valoresDesde(actual, varianteVacia("Único")));
       setSlugManual(true);
       toast.exito(esNuevo ? `«${actual.nombre}» se creó.` : "Cambios guardados.");
@@ -487,15 +448,13 @@ export function FormularioProducto({ producto, categorias, alCrearCategoria, sol
             <SeccionTamanos soloLectura={soloLectura} />
           </fieldset>
 
-          <SeccionImagenes
-            imagenes={imagenes}
-            principal={principal}
+          <SeccionImagen
+            imagen={imagen}
+            hayGuardada={Boolean(guardado?.imagen)}
             soloLectura={soloLectura || guardando}
-            alAgregar={agregarImagenes}
-            alCambiarTexto={(clave, texto) => actualizarImagen(clave, { texto, error: null })}
-            alMover={moverImagen}
-            alMarcarPrincipal={setPrincipal}
-            alEliminar={(imagen) => (imagen.id === null ? quitarLocal(imagen) : setPorEliminar(imagen))}
+            alElegir={elegirImagen}
+            alCambiarTexto={(texto) => actualizarImagen({ texto, error: null })}
+            alQuitar={quitarImagen}
           />
 
           <div role="alert">
@@ -551,8 +510,8 @@ export function FormularioProducto({ producto, categorias, alCrearCategoria, sol
         }}
       />
       <ModalConfirmacion
-        abierto={porEliminar !== null}
-        alCerrar={() => setPorEliminar(null)}
+        abierto={confirmarEliminar}
+        alCerrar={() => setConfirmarEliminar(false)}
         alConfirmar={eliminarGuardada}
         titulo="¿Eliminar esta imagen?"
         descripcion="Se quita del producto ahora mismo, aunque no guardes el resto de cambios. No se puede deshacer."

@@ -1,7 +1,6 @@
 import type {
   CategoriaPanel,
   DatosCategoria,
-  DatosImagen,
   DatosNuevoProducto,
   DatosProducto,
   DatosVariante,
@@ -76,30 +75,27 @@ export function reordenarVariantes(productoId: number, ids: number[]) {
 
 // Imágenes
 
+/** Pone la imagen del producto; si ya tenía una, la reemplaza. */
 export function subirImagen(
   productoId: number,
   archivo: File,
   textoAlternativo: string,
-  { esPrincipal = false, alProgreso }: { esPrincipal?: boolean; alProgreso?: (fraccion: number) => void } = {},
+  { alProgreso }: { alProgreso?: (fraccion: number) => void } = {},
 ) {
   const datos = new FormData();
   datos.set("imagen", archivo);
   datos.set("texto_alternativo", textoAlternativo);
-  datos.set("es_principal", String(esPrincipal));
-  const ruta = `${producto(productoId)}imagenes/`;
+  const ruta = `${producto(productoId)}imagen/`;
   if (alProgreso) return subirConProgreso<ProductoPanel>(ruta, datos, alProgreso);
   return api.postFormulario<ProductoPanel>(ruta, datos);
 }
 
-export function editarImagen(productoId: number, imagenId: number, datos: DatosImagen) {
-  return api.patch<ProductoPanel>(`${producto(productoId)}imagenes/${imagenId}/`, datos);
+export function editarTextoImagen(productoId: number, textoAlternativo: string) {
+  return api.patch<ProductoPanel>(`${producto(productoId)}imagen/`, {
+    texto_alternativo: textoAlternativo,
+  });
 }
 
-export function eliminarImagen(productoId: number, imagenId: number) {
-  return api.delete<ProductoPanel>(`${producto(productoId)}imagenes/${imagenId}/`);
-}
-
-/** `ids` debe incluir todas las imágenes del producto, en el orden nuevo. */
-export function reordenarImagenes(productoId: number, ids: number[]) {
-  return api.post<ProductoPanel>(`${producto(productoId)}imagenes/orden/`, { ids });
+export function eliminarImagen(productoId: number) {
+  return api.delete<ProductoPanel>(`${producto(productoId)}imagen/`);
 }
