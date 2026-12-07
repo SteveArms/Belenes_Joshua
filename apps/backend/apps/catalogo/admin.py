@@ -6,7 +6,7 @@ from django.db.models import Count, Max, Min, Q
 from django.forms.models import BaseInlineFormSet
 from django.utils.html import format_html
 
-from apps.catalogo.models import Categoria, ImagenProducto, Producto, VarianteProducto
+from apps.catalogo.models import Categoria, Producto, VarianteProducto
 
 
 def _miniatura(imagen, lado=80):
@@ -21,20 +21,6 @@ def _miniatura(imagen, lado=80):
         lado,
         lado,
     )
-
-
-class ImagenProductoFormSet(BaseInlineFormSet):
-    def clean(self):
-        super().clean()
-        principales = sum(
-            1
-            for form in self.forms
-            if form.cleaned_data
-            and not form.cleaned_data.get("DELETE")
-            and form.cleaned_data.get("es_principal")
-        )
-        if principales > 1:
-            raise ValidationError("Solo puede haber una imagen principal.")
 
 
 class VarianteProductoFormSet(BaseInlineFormSet):
@@ -85,18 +71,6 @@ class VarianteProductoInline(admin.TabularInline):
     fields = CAMPOS_VARIANTE
 
 
-class ImagenProductoInline(admin.TabularInline):
-    model = ImagenProducto
-    formset = ImagenProductoFormSet
-    extra = 1
-    fields = ("miniatura", "imagen", "texto_alternativo", "orden", "es_principal")
-    readonly_fields = ("miniatura",)
-
-    @admin.display(description="vista previa")
-    def miniatura(self, obj):
-        return _miniatura(obj.imagen)
-
-
 @admin.register(Categoria)
 class CategoriaAdmin(admin.ModelAdmin):
     list_display = ("miniatura", "nombre", "padre", "orden", "es_destacada", "activa")
@@ -126,8 +100,9 @@ class CategoriaAdmin(admin.ModelAdmin):
 
 @admin.register(Producto)
 class ProductoAdmin(admin.ModelAdmin):
-    inlines = [VarianteProductoInline, ImagenProductoInline]
+    inlines = [VarianteProductoInline]
     list_display = (
+        "miniatura",
         "nombre",
         "categoria",
         "rango_precios",
@@ -137,15 +112,17 @@ class ProductoAdmin(admin.ModelAdmin):
         "disponible_desde",
         "disponible_hasta",
     )
+    list_display_links = ("miniatura", "nombre")
     list_editable = ("es_destacado", "activo")
     list_filter = ("activo", "es_destacado", "categoria")
     list_select_related = ("categoria__padre",)
     search_fields = ("nombre", "variantes__sku")
     autocomplete_fields = ("categoria",)
     prepopulated_fields = {"slug": ("nombre",)}
-    readonly_fields = ("fecha_creacion", "fecha_actualizacion")
+    readonly_fields = ("vista_previa", "fecha_creacion", "fecha_actualizacion")
     fieldsets = (
         (None, {"fields": ("nombre", "slug", "categoria", "descripcion_corta", "descripcion")}),
+        ("Imagen", {"fields": ("vista_previa", "imagen", "texto_alternativo")}),
         ("Visibilidad", {"fields": ("activo", "es_destacado")}),
         ("Temporada", {"fields": ("disponible_desde", "disponible_hasta")}),
         ("Fechas", {"fields": ("fecha_creacion", "fecha_actualizacion")}),
@@ -162,6 +139,14 @@ class ProductoAdmin(admin.ModelAdmin):
                 total_variantes=Count("variantes"),
             )
         )
+
+    @admin.display(description="imagen")
+    def miniatura(self, obj):
+        return _miniatura(obj.imagen, lado=48)
+
+    @admin.display(description="vista previa")
+    def vista_previa(self, obj):
+        return _miniatura(obj.imagen)
 
     @admin.display(description="precios", ordering="precio_minimo")
     def rango_precios(self, obj):

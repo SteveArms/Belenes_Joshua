@@ -135,12 +135,9 @@ class VariantePanelSerializer(serializers.Serializer):
 
 
 class ImagenPanelSerializer(serializers.Serializer):
-    id = serializers.IntegerField()
     url = serializers.CharField()
     public_id = serializers.CharField()
     texto_alternativo = serializers.CharField()
-    orden = serializers.IntegerField()
-    es_principal = serializers.BooleanField()
 
 
 class ProductoPanelDetalleSerializer(serializers.Serializer):
@@ -159,7 +156,7 @@ class ProductoPanelDetalleSerializer(serializers.Serializer):
     fecha_actualizacion = serializers.DateTimeField()
     stock_total = serializers.IntegerField()
     variantes = VariantePanelSerializer(many=True)
-    imagenes = ImagenPanelSerializer(many=True)
+    imagen = ImagenPanelSerializer(allow_null=True)
 
 
 class OrdenSerializer(serializers.Serializer):
@@ -172,9 +169,7 @@ class OrdenSerializer(serializers.Serializer):
 class SubirImagenSerializer(serializers.Serializer):
     imagen = serializers.FileField()
     texto_alternativo = serializers.CharField(max_length=255)
-    es_principal = serializers.BooleanField(required=False)
 
 
 class EditarImagenSerializer(serializers.Serializer):
-    texto_alternativo = serializers.CharField(max_length=255, required=False)
-    es_principal = serializers.BooleanField(required=False)
+    texto_alternativo = serializers.CharField(max_length=255)

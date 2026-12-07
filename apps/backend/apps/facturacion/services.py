@@ -173,7 +173,7 @@ def _reservar(items, referencia, configuracion):
 
 def _crear_lineas(pedido, items):
     variantes = catalogo.obtener_variantes_por_ids(item.variante_id for item in items)
-    imagenes = catalogo.obtener_imagenes_principales({v.producto_id for v in variantes.values()})
+    imagenes = catalogo.obtener_imagenes({v.producto_id for v in variantes.values()})
     LineaPedido.objects.bulk_create(
         LineaPedido(
             pedido=pedido,

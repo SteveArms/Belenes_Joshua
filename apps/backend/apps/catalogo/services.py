@@ -31,7 +31,7 @@ from apps.catalogo.excepciones import (
     OrdenInvalido,
     SinVarianteActiva,
 )
-from apps.catalogo.models import Categoria, ImagenProducto, Producto, VarianteProducto
+from apps.catalogo.models import Categoria, Producto, VarianteProducto
 from apps.core import revalidacion
 from apps.core.services import CARPETA_CLOUDINARY as CARPETA_IMAGENES_BASE
 from apps.inventario import services as inventario
@@ -108,12 +108,8 @@ class ProductoDatos:
     categoria_nombre: str
     categoria_slug: str
     categoria_padre: CategoriaPadreDatos | None
-    imagenes: tuple[ImagenDatos, ...]
+    imagen: ImagenDatos | None
     variantes: tuple[VarianteDatos, ...]
-
-    @property
-    def imagen_principal(self):
-        return self.imagenes[0] if self.imagenes else None
 
 
 @dataclass(frozen=True)
@@ -141,6 +137,14 @@ class PaginaInvalida(Exception):
 
 def _url_imagen(imagen):
     return imagen.build_url(fetch_format="auto", quality="auto")
+
+
+def _imagen_de(producto):
+    if not producto.imagen:
+        return None
+    return ImagenDatos(
+        url=_url_imagen(producto.imagen), texto_alternativo=producto.texto_alternativo
+    )
 
 
 def _porcentaje_descuento(precio, precio_anterior):
@@ -174,9 +178,6 @@ def _visibles():
         _productos_visibles()
         .select_related("categoria__padre")
         .prefetch_related(
-            Prefetch(
-                "imagenes", queryset=ImagenProducto.objects.order_by("-es_principal", "orden", "id")
-            ),
             Prefetch("variantes", queryset=_variantes_activas().order_by("orden", "id")),
         )
     )
@@ -219,10 +220,7 @@ def _a_datos(producto):
         categoria_padre=CategoriaPadreDatos(nombre=padre.nombre, slug=padre.slug)
         if padre
         else None,
-        imagenes=tuple(
-            ImagenDatos(url=_url_imagen(imagen.imagen), texto_alternativo=imagen.texto_alternativo)
-            for imagen in producto.imagenes.all()
-        ),
+        imagen=_imagen_de(producto),
         variantes=variantes,
     )
 
@@ -383,18 +381,13 @@ def obtener_ids_variantes_disponibles(variante_ids):
     )
 
 
-def obtener_imagenes_principales(producto_ids):
-    """Devuelve {producto_id: ImagenDatos}; los productos sin imágenes no aparecen."""
-    principales = {}
-    imagenes = ImagenProducto.objects.filter(producto_id__in=list(producto_ids)).order_by(
-        "producto_id", "-es_principal", "orden", "id"
-    )
-    for imagen in imagenes:
-        if imagen.producto_id not in principales:
-            principales[imagen.producto_id] = ImagenDatos(
-                url=_url_imagen(imagen.imagen), texto_alternativo=imagen.texto_alternativo
-            )
-    return principales
+def obtener_imagenes(producto_ids):
+    """Devuelve {producto_id: ImagenDatos}; los productos sin imagen no aparecen."""
+    productos = Producto.objects.filter(pk__in=list(producto_ids)).exclude(imagen="")
+    return {
+        producto.pk: _imagen_de(producto)
+        for producto in productos.only("imagen", "texto_alternativo")
+    }
 
 
 def obtener_variantes_por_slug_producto(slugs):
@@ -475,7 +468,7 @@ CAMPOS_VARIANTE = (
     "orden",
     "activa",
 )
-CAMPOS_IMAGEN = ("public_id", "texto_alternativo", "orden", "es_principal")
+CAMPOS_IMAGEN = ("public_id", "texto_alternativo")
 # En la API los ForeignKey se envían como "<campo>_id".
 CAMPOS_API = {"padre": "padre_id", "categoria": "categoria_id", "__all__": "non_field_errors"}
 ORDENES_PANEL = {
@@ -545,12 +538,9 @@ class VariantePanelDatos:
 
 @dataclass(frozen=True)
 class ImagenPanelDatos:
-    id: int
     url: str
     public_id: str
     texto_alternativo: str
-    orden: int
-    es_principal: bool
 
 
 @dataclass(frozen=True)
@@ -570,12 +560,12 @@ class ProductoPanelDetalle:
     fecha_actualizacion: datetime
     stock_total: int
     variantes: tuple
-    imagenes: tuple
+    imagen: ImagenPanelDatos | None
 
 
 def _instantanea(objeto, campos):
     return {
-        campo: objeto.imagen.public_id if campo == "public_id" else getattr(objeto, campo)
+        campo: _public_id(objeto.imagen) if campo == "public_id" else getattr(objeto, campo)
         for campo in campos
     }
 
@@ -830,7 +820,7 @@ def detallar_productos_panel(productos):
     productos = list(productos)
     ids = [producto.pk for producto in productos]
     stock, _ = _stock_por_producto(ids)
-    imagenes = obtener_imagenes_principales(ids)
+    imagenes = obtener_imagenes(ids)
     return [
         ProductoPanelResumen(
             id=producto.pk,
@@ -852,21 +842,20 @@ def detallar_productos_panel(productos):
     ]
 
 
-def _imagen_panel(imagen):
+def _imagen_panel(producto):
+    if not producto.imagen:
+        return None
     return ImagenPanelDatos(
-        id=imagen.pk,
-        url=_url_imagen(imagen.imagen),
-        public_id=imagen.imagen.public_id,
-        texto_alternativo=imagen.texto_alternativo,
-        orden=imagen.orden,
-        es_principal=imagen.es_principal,
+        url=_url_imagen(producto.imagen),
+        public_id=producto.imagen.public_id,
+        texto_alternativo=producto.texto_alternativo,
     )
 
 
 def obtener_producto_panel(producto_id):
     producto = (
         Producto.objects.select_related("categoria__padre")
-        .prefetch_related("variantes", "imagenes")
+        .prefetch_related("variantes")
         .filter(pk=producto_id)
         .first()
     )
@@ -896,7 +885,7 @@ def obtener_producto_panel(producto_id):
             )
             for v in producto.variantes.all()
         ),
-        imagenes=tuple(_imagen_panel(imagen) for imagen in producto.imagenes.all()),
+        imagen=_imagen_panel(producto),
     )
 
 
@@ -1053,11 +1042,8 @@ def reordenar_variantes(producto_id, ids, usuario_id, ip=None):
 # Imágenes
 
 
-def _imagen_del_producto(producto, imagen_id):
-    imagen = producto.imagenes.filter(pk=imagen_id).first()
-    if imagen is None:
-        raise NoEncontrado("La imagen no existe en este producto.")
-    return imagen
+def _public_id(imagen):
+    return imagen.public_id if imagen else ""
 
 
 def _borrar_de_cloudinary(public_id):
@@ -1068,14 +1054,21 @@ def _borrar_de_cloudinary(public_id):
 
 
 def public_id_en_uso(public_id):
-    """True si alguna imagen de producto o de categoría usa ese archivo de Cloudinary."""
-    for modelo in (ImagenProducto, Categoria):
+    """True si algún producto o categoría usa ese archivo de Cloudinary."""
+    for modelo in (Producto, Categoria):
         for recurso in modelo.objects.filter(imagen__contains=public_id).values_list(
             "imagen", flat=True
         ):
             if recurso and recurso.public_id == public_id:
                 return True
     return False
+
+
+def _liberar_al_confirmar(public_id):
+    # Las imágenes base se comparten entre productos y las usa la carga de datos de prueba.
+    es_base = public_id.startswith(f"{CARPETA_IMAGENES_BASE}/")
+    if public_id and not es_base and not public_id_en_uso(public_id):
+        transaction.on_commit(lambda: _borrar_de_cloudinary(public_id))
 
 
 def _subir(archivo):
@@ -1092,7 +1085,8 @@ def _subir(archivo):
         raise ErrorAlSubirImagen() from error
 
 
-def subir_imagen(producto_id, archivo, texto_alternativo, usuario_id, ip=None, es_principal=False):
+def subir_imagen(producto_id, archivo, texto_alternativo, usuario_id, ip=None):
+    """Pone la imagen del producto; si ya tenía una, la reemplaza."""
     if not Producto.objects.filter(pk=producto_id).exists():
         raise NoEncontrado("El producto no existe.")
     # Se sube fuera de la transacción para no bloquear el producto mientras tanto.
@@ -1100,23 +1094,20 @@ def subir_imagen(producto_id, archivo, texto_alternativo, usuario_id, ip=None, e
     try:
         with transaction.atomic():
             producto = _bloquear_producto(producto_id)
-            ultimo = producto.imagenes.aggregate(maximo=Max("orden"))["maximo"]
-            imagen = ImagenProducto(
-                producto=producto,
-                imagen=recurso,
-                texto_alternativo=(texto_alternativo or "").strip(),
-                orden=0 if ultimo is None else ultimo + 1,
-                es_principal=es_principal or ultimo is None,
-            )
-            _validar_y_guardar(imagen)
+            antes = _instantanea(producto, CAMPOS_IMAGEN)
+            producto.imagen = recurso
+            producto.texto_alternativo = texto_alternativo or ""
+            _validar_y_guardar(producto)
+            _liberar_al_confirmar(antes["public_id"])
             _auditar(
-                auditoria.Accion.CREAR,
+                auditoria.Accion.ACTUALIZAR if antes["public_id"] else auditoria.Accion.CREAR,
                 "imagen",
-                imagen.pk,
-                f"Imagen subida a {producto.nombre}",
+                producto.pk,
+                f"Imagen {'reemplazada' if antes['public_id'] else 'subida'} en {producto.nombre}",
                 usuario_id,
                 ip,
-                despues=_instantanea(imagen, CAMPOS_IMAGEN),
+                antes=antes if antes["public_id"] else None,
+                despues=_instantanea(producto, CAMPOS_IMAGEN),
             )
     except Exception:
         _borrar_de_cloudinary(recurso.public_id)
@@ -1125,19 +1116,16 @@ def subir_imagen(producto_id, archivo, texto_alternativo, usuario_id, ip=None, e
 
 
 @transaction.atomic
-def editar_imagen(producto_id, imagen_id, datos, usuario_id, ip=None):
-    """Cambia el texto alternativo o la marca como principal (no se puede desmarcar)."""
+def editar_texto_imagen(producto_id, texto_alternativo, usuario_id, ip=None):
     producto = _bloquear_producto(producto_id)
-    imagen = _imagen_del_producto(producto, imagen_id)
-    antes = _instantanea(imagen, CAMPOS_IMAGEN)
-    if "texto_alternativo" in datos:
-        imagen.texto_alternativo = (datos["texto_alternativo"] or "").strip()
-    if datos.get("es_principal"):
-        imagen.es_principal = True
-    _validar_y_guardar(imagen)
+    if not producto.imagen:
+        raise NoEncontrado("El producto no tiene imagen.")
+    antes = _instantanea(producto, CAMPOS_IMAGEN)
+    producto.texto_alternativo = texto_alternativo or ""
+    _validar_y_guardar(producto)
     _auditar_edicion(
         "imagen",
-        imagen,
+        producto,
         CAMPOS_IMAGEN,
         antes,
         None,
@@ -1149,32 +1137,19 @@ def editar_imagen(producto_id, imagen_id, datos, usuario_id, ip=None):
 
 
 @transaction.atomic
-def reordenar_imagenes(producto_id, ids, usuario_id, ip=None):
+def eliminar_imagen(producto_id, usuario_id, ip=None):
     producto = _bloquear_producto(producto_id)
-    _reordenar(producto.imagenes.all(), ids, "imagen", producto, usuario_id, ip)
-    return obtener_producto_panel(producto.pk)
-
-
-@transaction.atomic
-def eliminar_imagen(producto_id, imagen_id, usuario_id, ip=None):
-    producto = _bloquear_producto(producto_id)
-    imagen = _imagen_del_producto(producto, imagen_id)
-    antes = _instantanea(imagen, CAMPOS_IMAGEN)
-    public_id = imagen.imagen.public_id
-    imagen.delete()
-    if antes["es_principal"]:
-        siguiente = producto.imagenes.order_by("orden", "id").first()
-        if siguiente:
-            siguiente.es_principal = True
-            siguiente.save(update_fields=["es_principal"])
-    # Las imágenes base se comparten entre productos y las usa la carga de datos de prueba.
-    es_base = public_id.startswith(f"{CARPETA_IMAGENES_BASE}/")
-    if not es_base and not public_id_en_uso(public_id):
-        transaction.on_commit(lambda: _borrar_de_cloudinary(public_id))
+    if not producto.imagen:
+        raise NoEncontrado("El producto no tiene imagen.")
+    antes = _instantanea(producto, CAMPOS_IMAGEN)
+    producto.imagen = ""
+    producto.texto_alternativo = ""
+    producto.save(update_fields=["imagen", "texto_alternativo", "fecha_actualizacion"])
+    _liberar_al_confirmar(antes["public_id"])
     _auditar(
         auditoria.Accion.ELIMINAR,
         "imagen",
-        imagen_id,
+        producto.pk,
         f"Imagen eliminada de {producto.nombre}",
         usuario_id,
         ip,

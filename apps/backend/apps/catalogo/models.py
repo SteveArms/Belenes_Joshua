@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
-from django.db import models, transaction
+from django.db import models
 from django.utils.text import slugify
 
 from apps.catalogo.campos import CampoImagenCloudinary
@@ -81,6 +81,13 @@ class Producto(models.Model):
     slug = models.SlugField("slug", max_length=170, unique=True, blank=True)
     descripcion = models.TextField("descripción", blank=True)
     descripcion_corta = models.CharField("descripción corta", max_length=200, blank=True)
+    imagen = CampoImagenCloudinary("imagen", folder="belenes-joshua/productos", blank=True)
+    texto_alternativo = models.CharField(
+        "texto alternativo",
+        max_length=255,
+        blank=True,
+        help_text="Describe la imagen para lectores de pantalla.",
+    )
     categoria = models.ForeignKey(
         Categoria,
         on_delete=models.PROTECT,
@@ -111,6 +118,14 @@ class Producto(models.Model):
                 violation_error_message="La fecha de inicio debe ser anterior a la fecha de fin.",
             ),
         ]
+
+    def clean(self):
+        super().clean()
+        self.texto_alternativo = self.texto_alternativo.strip()
+        if self.imagen and not self.texto_alternativo:
+            raise ValidationError(
+                {"texto_alternativo": "Describe la imagen para quien no puede verla."}
+            )
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -187,38 +202,3 @@ class VarianteProducto(models.Model):
 
     def __str__(self):
         return f"{self.producto} · {self.nombre}"
-
-
-class ImagenProducto(models.Model):
-    producto = models.ForeignKey(
-        Producto,
-        on_delete=models.CASCADE,
-        related_name="imagenes",
-        verbose_name="producto",
-    )
-    imagen = CampoImagenCloudinary("imagen", folder="belenes-joshua/productos")
-    texto_alternativo = models.CharField(
-        "texto alternativo",
-        max_length=255,
-        help_text="Describe la imagen para lectores de pantalla.",
-    )
-    orden = models.PositiveSmallIntegerField("orden", default=0)
-    es_principal = models.BooleanField("principal", default=False)
-
-    class Meta:
-        verbose_name = "imagen de producto"
-        verbose_name_plural = "imágenes de producto"
-        ordering = ["-es_principal", "orden", "id"]
-
-    # Sin UniqueConstraint condicional: en el admin impediría cambiar la principal en un solo
-    # guardado. La unicidad se mantiene desmarcando las demás al guardar.
-    def save(self, *args, **kwargs):
-        with transaction.atomic():
-            if self.es_principal:
-                ImagenProducto.objects.filter(
-                    producto_id=self.producto_id, es_principal=True
-                ).exclude(pk=self.pk).update(es_principal=False)
-            super().save(*args, **kwargs)
-
-    def __str__(self):
-        return self.texto_alternativo

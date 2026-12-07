@@ -60,17 +60,7 @@ urlpatterns = [
         name="variante",
     ),
     path(
-        "catalogo/productos/<int:producto_id>/imagenes/",
-        catalogo.ImagenesView.as_view(),
-        name="imagenes",
-    ),
-    path(
-        "catalogo/productos/<int:producto_id>/imagenes/orden/",
-        catalogo.OrdenImagenesView.as_view(),
-        name="imagenes_orden",
-    ),
-    path(
-        "catalogo/productos/<int:producto_id>/imagenes/<int:imagen_id>/",
+        "catalogo/productos/<int:producto_id>/imagen/",
         catalogo.ImagenView.as_view(),
         name="imagen",
     ),

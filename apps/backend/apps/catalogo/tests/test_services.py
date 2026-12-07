@@ -150,8 +150,7 @@ class ListarProductosTests(TestCase):
     def test_consultas_constantes(self):
         for producto in self.luces.productos.all():
             crear_imagen(producto)
-            crear_imagen(producto, nombre="otra.jpg")
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(3):
             services.listar_productos()
 
 
@@ -160,14 +159,7 @@ class ProductoTests(TestCase):
         self.producto = crear_producto(
             nombre="Esfera dorada", precio=Decimal("15.00"), precio_anterior=Decimal("20.00")
         )
-        crear_imagen(self.producto, nombre="secundaria.jpg", orden=0)
-        crear_imagen(
-            self.producto,
-            nombre="principal.jpg",
-            orden=5,
-            es_principal=True,
-            texto_alternativo="Vista frontal",
-        )
+        crear_imagen(self.producto, nombre="principal.jpg", texto_alternativo="Vista frontal")
 
     def test_por_id_y_por_slug_devuelven_lo_mismo(self):
         self.assertEqual(
@@ -177,31 +169,19 @@ class ProductoTests(TestCase):
         self.assertIsNone(services.obtener_producto_por_id(999_999))
         self.assertIsNone(services.obtener_producto_por_slug("no-existe"))
 
-    def test_datos_con_descuento_e_imagenes_ordenadas(self):
+    def test_datos_con_descuento_e_imagen(self):
         datos = services.obtener_producto_por_slug("esfera-dorada")
 
         self.assertEqual(datos.precio_desde, Decimal("15.00"))
         self.assertEqual(datos.precio_anterior, Decimal("20.00"))
         self.assertFalse(datos.tiene_varios_tamanos)
         self.assertEqual(datos.porcentaje_descuento, 25)
-        self.assertEqual(
-            [imagen.url for imagen in datos.imagenes],
-            [f"{URL}/productos/principal.jpg", f"{URL}/productos/secundaria.jpg"],
-        )
-        self.assertEqual(datos.imagen_principal.texto_alternativo, "Vista frontal")
+        self.assertEqual(datos.imagen.url, f"{URL}/productos/principal.jpg")
+        self.assertEqual(datos.imagen.texto_alternativo, "Vista frontal")
 
-    def test_sin_principal_usa_la_de_menor_orden(self):
-        producto = crear_producto(nombre="Otro")
-        crear_imagen(producto, nombre="segunda.jpg", orden=2)
-        crear_imagen(producto, nombre="primera.jpg", orden=1)
-        self.assertEqual(
-            services.obtener_producto_por_id(producto.pk).imagen_principal.url,
-            f"{URL}/productos/primera.jpg",
-        )
-
-    def test_sin_imagenes_ni_descuento(self):
+    def test_sin_imagen_ni_descuento(self):
         datos = services.obtener_producto_por_id(crear_producto(nombre="Simple").pk)
-        self.assertIsNone(datos.imagen_principal)
+        self.assertIsNone(datos.imagen)
         self.assertIsNone(datos.porcentaje_descuento)
 
 
@@ -455,15 +435,14 @@ class VariantesParaAdministracionTests(TestCase):
 
         self.assertEqual(disponibles, {nro_0.pk})
 
-    def test_obtener_imagenes_principales_en_una_consulta(self):
-        crear_imagen(self.casa, "casa-lateral.jpg", orden=0)
-        crear_imagen(self.casa, "casa-frente.jpg", orden=1, es_principal=True)
-        crear_imagen(self.oculta, "molino.jpg", orden=2, texto_alternativo="Molino de piedra")
-        crear_imagen(self.oculta, "molino-detalle.jpg", orden=3)
+    def test_obtener_imagenes_en_una_consulta(self):
+        crear_imagen(self.casa, "casa-frente.jpg")
+        crear_imagen(self.oculta, "molino.jpg", texto_alternativo="Molino de piedra")
+        sin_imagen = crear_producto(nombre="Sin imagen")
 
         with self.assertNumQueries(1):
-            imagenes = services.obtener_imagenes_principales(
-                [self.casa.pk, self.oculta.pk, 999_999]
+            imagenes = services.obtener_imagenes(
+                [self.casa.pk, self.oculta.pk, sin_imagen.pk, 999_999]
             )
 
         self.assertEqual(set(imagenes), {self.casa.pk, self.oculta.pk})

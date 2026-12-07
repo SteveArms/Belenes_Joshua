@@ -267,9 +267,7 @@ def obtener_resumen(carrito):
     variantes = catalogo.obtener_variantes_por_ids(ids) if ids else {}
     disponibles = catalogo.obtener_ids_variantes_disponibles(ids) if ids else set()
     imagenes = (
-        catalogo.obtener_imagenes_principales({v.producto_id for v in variantes.values()})
-        if variantes
-        else {}
+        catalogo.obtener_imagenes({v.producto_id for v in variantes.values()}) if variantes else {}
     )
     vendibles = inventario.obtener_stock_multiple(ids) if ids else {}
 

@@ -29,3 +29,9 @@ class CampoImagenCloudinary(CloudinaryField):
     def __init__(self, *args, **kwargs):
         kwargs.setdefault("default_form_class", CampoArchivoImagen)
         super().__init__(*args, **kwargs)
+
+    def from_db_value(self, value, *args, **kwargs):
+        return "" if value == "" else super().from_db_value(value, *args, **kwargs)
+
+    def to_python(self, value):
+        return "" if value == "" else super().to_python(value)

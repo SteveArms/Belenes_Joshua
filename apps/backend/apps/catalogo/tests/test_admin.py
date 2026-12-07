@@ -9,7 +9,7 @@ from django.test import SimpleTestCase, TestCase
 from PIL import Image
 
 from apps.catalogo.campos import TAMANO_MAXIMO_IMAGEN, validar_archivo_imagen
-from apps.catalogo.models import ImagenProducto, Producto
+from apps.catalogo.models import Producto
 from apps.catalogo.tests.fabricas import crear_categoria, crear_imagen, crear_producto
 
 
@@ -38,6 +38,13 @@ class ValidacionImagenTests(SimpleTestCase):
 
     def test_ignora_los_public_id_existentes(self):
         validar_archivo_imagen("belenes-joshua/base/hero-pesebre")
+
+
+class CampoImagenVacioTests(TestCase):
+    def test_sin_imagen_se_lee_como_texto_vacio(self):
+        producto = Producto.objects.get(pk=crear_producto().pk)
+        self.assertEqual(producto.imagen, "")
+        self.assertEqual(str(producto.imagen), "")
 
 
 class AdminCatalogoTests(TestCase):
@@ -85,17 +92,8 @@ class AdminCatalogoTests(TestCase):
                 "categoria": self.categoria.pk,
                 "activo": "on",
                 **datos_variantes,
-                "imagenes-TOTAL_FORMS": "1" if archivo else "0",
-                "imagenes-INITIAL_FORMS": "0",
-                "imagenes-MIN_NUM_FORMS": "0",
-                "imagenes-MAX_NUM_FORMS": "1000",
                 **(
-                    {
-                        "imagenes-0-imagen": archivo,
-                        "imagenes-0-texto_alternativo": "Esfera dorada con brillo",
-                        "imagenes-0-orden": "0",
-                        "imagenes-0-es_principal": "on",
-                    }
+                    {"imagen": archivo, "texto_alternativo": "Esfera dorada con brillo"}
                     if archivo
                     else {}
                 ),
@@ -128,8 +126,8 @@ class AdminCatalogoTests(TestCase):
         self.assertEqual(respuesta.status_code, 302)
         _, opciones = self.upload_resource.call_args
         self.assertEqual(opciones["folder"], "belenes-joshua/productos")
-        imagen = ImagenProducto.objects.get(producto__slug="esfera-dorada")
-        self.assertEqual(imagen.imagen.public_id, "belenes-joshua/productos/nueva")
+        producto = Producto.objects.get(slug="esfera-dorada")
+        self.assertEqual(producto.imagen.public_id, "belenes-joshua/productos/nueva")
 
     def test_rechaza_una_imagen_no_permitida_sin_subirla(self):
         respuesta = self._alta_producto(SimpleUploadedFile("animacion.gif", b"GIF89a"))

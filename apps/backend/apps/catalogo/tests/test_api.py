@@ -83,10 +83,7 @@ class ProductosApiTests(TestCase):
             descripcion="Esfera de vidrio pintada a mano.",
             descripcion_corta="Vidrio soplado y pintado a mano",
         )
-        crear_imagen(
-            self.esfera, nombre="esfera.png", es_principal=True, texto_alternativo="Esfera dorada"
-        )
-        crear_imagen(self.esfera, nombre="detalle.png", orden=1, texto_alternativo="Detalle")
+        crear_imagen(self.esfera, nombre="esfera.png", texto_alternativo="Esfera dorada")
 
     def test_formato_de_la_tarjeta(self):
         respuesta = self.client.get(f"{API}/productos/destacados/")
@@ -103,7 +100,7 @@ class ProductosApiTests(TestCase):
                     "porcentaje_descuento": 25,
                     "tiene_varios_tamanos": False,
                     "variante_unica_id": self.esfera.variantes.get().pk,
-                    "imagen_principal": {
+                    "imagen": {
                         "url": f"{URL_IMAGEN}/productos/esfera.png",
                         "texto_alternativo": "Esfera dorada",
                     },
@@ -186,7 +183,7 @@ class ProductosApiTests(TestCase):
         self.assertEqual(respuesta.status_code, 404)
         self.assertEqual(respuesta.json()["error"], "pagina_invalida")
 
-    def test_detalle_con_descripcion_e_imagenes_ordenadas(self):
+    def test_detalle_con_descripcion_e_imagen(self):
         respuesta = self.client.get(f"{API}/productos/esfera-dorada/")
 
         self.assertEqual(respuesta.status_code, 200)
@@ -194,13 +191,10 @@ class ProductosApiTests(TestCase):
         self.assertEqual(datos["descripcion"], "Esfera de vidrio pintada a mano.")
         self.assertEqual(datos["descripcion_corta"], "Vidrio soplado y pintado a mano")
         self.assertEqual(
-            datos["imagenes"],
-            [
-                {"url": f"{URL_IMAGEN}/productos/esfera.png", "texto_alternativo": "Esfera dorada"},
-                {"url": f"{URL_IMAGEN}/productos/detalle.png", "texto_alternativo": "Detalle"},
-            ],
+            datos["imagen"],
+            {"url": f"{URL_IMAGEN}/productos/esfera.png", "texto_alternativo": "Esfera dorada"},
         )
-        self.assertEqual(datos["imagen_principal"], datos["imagenes"][0])
+        self.assertNotIn("imagenes", datos)
         self.assertEqual(
             datos["variantes"],
             [
@@ -278,13 +272,12 @@ class ProductosApiTests(TestCase):
         for numero in range(6):
             producto = crear_producto(self.adornos, nombre=f"Producto {numero}", es_destacado=True)
             crear_imagen(producto)
-            crear_imagen(producto, nombre="otra.png")
         consultas = {
-            f"{API}/productos/": 4,
-            f"{API}/productos/?tamano=unico&orden=precio_asc": 5,
-            f"{API}/productos/destacados/": 3,
-            f"{API}/productos/esfera-dorada/": 3,
-            f"{API}/productos/esfera-dorada/relacionados/": 6,
+            f"{API}/productos/": 3,
+            f"{API}/productos/?tamano=unico&orden=precio_asc": 4,
+            f"{API}/productos/destacados/": 2,
+            f"{API}/productos/esfera-dorada/": 2,
+            f"{API}/productos/esfera-dorada/relacionados/": 4,
             f"{API}/categorias/": 2,
             f"{API}/categorias/?destacadas=true": 1,
             f"{API}/tamanos/": 1,
@@ -409,7 +402,6 @@ class ConsultasListadoTests(TestCase):
         for numero in range(cantidad):
             producto = crear_producto(categoria, nombre=f"Producto {cantidad}-{numero}")
             crear_imagen(producto)
-            crear_imagen(producto, nombre="otra.png", orden=1)
         with CaptureQueriesContext(connection) as consultas:
             respuesta = self.client.get(f"{API}/productos/")
         self.assertEqual(respuesta.status_code, 200)
