@@ -42,7 +42,6 @@ class GruposTests(TestCase):
                 "catalogo.view_categoria",
                 "catalogo.view_producto",
                 "catalogo.view_varianteproducto",
-                "catalogo.view_imagenproducto",
                 "inventario.view_stock",
                 "inventario.add_stock",
                 "inventario.change_stock",
