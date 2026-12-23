@@ -42,3 +42,6 @@ Thumbs.db
 
 # --- Diseños de referencia (locales, no se versionan) ---
 docs/diseno/
+
+# --- Capturas y registros de Playwright MCP (locales) ---
+.playwright-mcp/

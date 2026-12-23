@@ -120,7 +120,7 @@ Django usa Redis como caché compartida por todos sus procesos. La necesitan los
 
 | Variable (`apps/backend/.env`) | Valor en desarrollo |
 | --- | --- |
-| `REDIS_URL` | `redis://localhost:6380/0` |
+| `REDIS_URL` | `redis://127.0.0.1:6380/0` |
 
 Si `REDIS_URL` está vacía, cada proceso usa su propia memoria. Sirve para desarrollo con `runserver`, pero no en producción: `python manage.py check --deploy` lo avisa con `core.W001`. Los tests no necesitan Redis.
 
