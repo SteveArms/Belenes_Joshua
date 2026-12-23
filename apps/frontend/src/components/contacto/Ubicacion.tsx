@@ -25,6 +25,7 @@ export function Ubicacion({ configuracion }: { configuracion: ConfiguracionTiend
   const { direccion_local, referencia_local, horario_atencion, url_mapa_embed } = configuracion;
   const tieneDatos = Boolean(direccion_local || horario_atencion);
   if (!tieneDatos && !url_mapa_embed) return null;
+  const enlaceMaps = enlaceGoogleMaps(configuracion);
 
   return (
     <section aria-labelledby="ubicacion-titulo" className="pb-16 sm:pb-20">
@@ -37,9 +38,9 @@ export function Ubicacion({ configuracion }: { configuracion: ConfiguracionTiend
               antetitulo="Ubicación"
               titulo="Dónde nos encontramos"
             />
-            {direccion_local && (
+            {enlaceMaps && (
               <a
-                href={enlaceGoogleMaps(direccion_local)}
+                href={enlaceMaps}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={clasesBoton({ tamano: "sm", className: "max-sm:w-full" })}

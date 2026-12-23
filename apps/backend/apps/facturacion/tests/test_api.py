@@ -92,6 +92,7 @@ class ConfiguracionApiTests(BaseApiTests):
                 "url_instagram": "",
                 "url_tiktok": "",
                 "url_mapa_embed": "",
+                "url_google_maps": "",
             },
         )
 
@@ -102,8 +103,10 @@ class ConfiguracionApiTests(BaseApiTests):
             email_contacto="hola@belenesjoshua.pe",
             url_instagram="https://instagram.com/belenesjoshua",
             url_mapa_embed=mapa,
+            url_google_maps="https://maps.app.goo.gl/QY6fuF6o6uwJv4Bt6",
         )
         datos = APIClient().get(CONFIGURACION).json()
+        self.assertEqual(datos["url_google_maps"], "https://maps.app.goo.gl/QY6fuF6o6uwJv4Bt6")
         self.assertEqual(datos["telefono_contacto"], "(054) 123456")
         self.assertEqual(datos["email_contacto"], "hola@belenesjoshua.pe")
         self.assertEqual(datos["url_instagram"], "https://instagram.com/belenesjoshua")

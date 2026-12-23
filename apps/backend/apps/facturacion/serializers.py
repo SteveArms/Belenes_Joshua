@@ -83,6 +83,7 @@ class ConfiguracionPublicaSerializer(serializers.Serializer):
     url_instagram = serializers.CharField()
     url_tiktok = serializers.CharField()
     url_mapa_embed = serializers.CharField()
+    url_google_maps = serializers.CharField()
 
 
 class CostoEntregaSerializer(serializers.Serializer):

@@ -26,6 +26,8 @@ export interface ConfiguracionTienda {
   url_tiktok: string;
   /** Enlace de "Insertar un mapa" de Google Maps. */
   url_mapa_embed: string;
+  /** Enlace de "Compartir > Copiar enlace" de Google Maps. */
+  url_google_maps: string;
 }
 
 export interface CostoEntrega {
