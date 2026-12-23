@@ -12,6 +12,7 @@ import {
   aplicarErroresApi,
   BotonEnviar,
 } from "@/components/auth/formulario";
+import { Encabezado } from "@/components/contacto/Encabezado";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
@@ -74,20 +75,17 @@ export function FormularioContacto({ enlaceWhatsapp }: { enlaceWhatsapp: string 
   }
 
   return (
-    <form noValidate onSubmit={alEnviarSinRepetir(isSubmitting, handleSubmit(enviar))}>
-      <div className="flex items-center gap-4 rounded-md bg-crema p-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-sm bg-marino text-blanco">
-          <MessageSquareText aria-hidden size={20} strokeWidth={1.75} />
-        </span>
-        <div>
-          <p className="text-xs font-semibold tracking-[0.16em] text-dorado-oscuro uppercase">
-            Formulario de contacto
-          </p>
-          <h2 className="mt-0.5 font-serif text-xl leading-snug font-bold text-marino-oscuro">
-            Envíanos tu consulta
-          </h2>
-        </div>
-      </div>
+    <form
+      noValidate
+      aria-labelledby="formulario-titulo"
+      onSubmit={alEnviarSinRepetir(isSubmitting, handleSubmit(enviar))}
+    >
+      <Encabezado
+        id="formulario-titulo"
+        icono={<MessageSquareText aria-hidden size={20} strokeWidth={1.75} />}
+        antetitulo="Formulario de contacto"
+        titulo="Envíanos tu consulta"
+      />
 
       <div role="status" className="mt-6 empty:mt-0">
         {enviado && (
@@ -114,7 +112,11 @@ export function FormularioContacto({ enlaceWhatsapp }: { enlaceWhatsapp: string 
         )}
       </div>
 
-      <div className="mt-6 grid gap-5 sm:grid-cols-2">
+      <p className="mt-6 text-sm text-tinta">
+        Los campos con <span className="text-peligro">*</span> son obligatorios.
+      </p>
+
+      <div className="mt-4 grid gap-5 sm:grid-cols-2">
         <Input
           etiqueta="Nombre completo"
           etiquetaMayusculas
@@ -195,15 +197,10 @@ export function FormularioContacto({ enlaceWhatsapp }: { enlaceWhatsapp: string 
         <AlertaFormulario mensaje={errorGeneral} />
       </div>
 
-      <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <BotonEnviar enviando={isSubmitting} className="w-full sm:w-auto">
-          {!isSubmitting && <Send aria-hidden size={16} strokeWidth={1.75} />}
-          Enviar mensaje
-        </BotonEnviar>
-        <p className="text-sm text-tinta">
-          Los campos con <span className="text-peligro">*</span> son obligatorios.
-        </p>
-      </div>
+      <BotonEnviar enviando={isSubmitting} className="mt-6 w-full sm:w-auto">
+        {!isSubmitting && <Send aria-hidden size={16} strokeWidth={1.75} />}
+        Enviar mensaje
+      </BotonEnviar>
     </form>
   );
 }
