@@ -30,6 +30,13 @@ validar_mapa_embed = RegexValidator(
     # Con el código por defecto ("invalid"), el formulario lo cambia por "Introduzca una URL válida".
     code="mapa_no_valido",
 )
+validar_enlace_google_maps = RegexValidator(
+    r"^https://(maps\.app\.goo\.gl/|goo\.gl/maps/|(www\.)?google\.com(\.[a-z]{2})?/maps(?!/embed)"
+    r"|maps\.google\.com(\.[a-z]{2})?/)",
+    "Pega el enlace de «Compartir > Copiar enlace» de Google Maps. Ej.: "
+    "https://maps.app.goo.gl/… (el de «Insertar un mapa» va en el campo del mapa).",
+    code="enlace_maps_no_valido",
+)
 NO_NEGATIVO = MinValueValidator(Decimal("0.00"))
 
 
@@ -91,6 +98,16 @@ class ConfiguracionTienda(models.Model):
         blank=True,
         validators=[validar_mapa_embed],
         help_text="En Google Maps: Compartir > Insertar un mapa, y copia solo el enlace del src.",
+    )
+    url_google_maps = models.URLField(
+        "enlace para abrir en Google Maps",
+        max_length=500,
+        blank=True,
+        validators=[validar_enlace_google_maps],
+        help_text=(
+            "En Google Maps: Compartir > Copiar enlace. Lo usa el botón «Abrir en Google Maps»; "
+            "si lo dejas vacío, el botón busca la dirección del local."
+        ),
     )
 
     class Meta:

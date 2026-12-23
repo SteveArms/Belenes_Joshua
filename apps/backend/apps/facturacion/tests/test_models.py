@@ -82,6 +82,52 @@ class ConfiguracionTiendaTests(TestCase):
         self.assertFalse(formulario.is_valid())
         self.assertIn("Insertar un mapa", formulario.errors["url_mapa_embed"][0])
 
+    def test_el_enlace_de_google_maps_acepta_los_enlaces_de_compartir(self):
+        configuracion = ConfiguracionTienda.objects.get()
+        for url in (
+            "https://maps.app.goo.gl/QY6fuF6o6uwJv4Bt6",
+            "https://goo.gl/maps/abc123",
+            "https://www.google.com/maps/place/Belenes+Joshua/@-16.42,-71.52,17z",
+            "https://www.google.com.pe/maps?q=-16.422482,-71.525085",
+            "https://maps.google.com/?q=-16.422482,-71.525085",
+        ):
+            configuracion.url_google_maps = url
+            with self.subTest(url=url):
+                configuracion.full_clean(
+                    exclude=[
+                        "numero_whatsapp",
+                        "direccion_local",
+                        "horario_atencion",
+                        "referencia_local",
+                    ]
+                )
+
+    def test_el_enlace_de_google_maps_rechaza_otros_enlaces(self):
+        configuracion = ConfiguracionTienda.objects.get()
+        for url in (
+            "https://www.google.com/maps/embed?pb=!1m18!1m12",
+            "http://maps.app.goo.gl/abc123",
+            "https://ejemplo.com/maps",
+            "https://www.google.com.ejemplo.com/maps",
+        ):
+            configuracion.url_google_maps = url
+            with self.subTest(url=url), self.assertRaises(ValidationError) as error:
+                configuracion.full_clean()
+            self.assertIn("url_google_maps", error.exception.message_dict)
+
+    def test_el_formulario_explica_que_enlace_de_google_maps_falta(self):
+        class Formulario(forms.ModelForm):
+            class Meta:
+                model = ConfiguracionTienda
+                fields = ["url_google_maps"]
+
+        formulario = Formulario(
+            {"url_google_maps": "https://www.google.com/maps/embed?pb=!1m18"},
+            instance=ConfiguracionTienda.objects.get(),
+        )
+        self.assertFalse(formulario.is_valid())
+        self.assertIn("Copiar enlace", formulario.errors["url_google_maps"][0])
+
     @override_settings(
         FRONTEND_REVALIDACION_URL="http://frontend/api/revalidar", REVALIDACION_SECRETO="s"
     )

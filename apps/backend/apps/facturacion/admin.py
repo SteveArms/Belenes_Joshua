@@ -364,6 +364,7 @@ class ConfiguracionTiendaAdmin(admin.ModelAdmin):
                     "referencia_local",
                     "horario_atencion",
                     "url_mapa_embed",
+                    "url_google_maps",
                 )
             },
         ),
