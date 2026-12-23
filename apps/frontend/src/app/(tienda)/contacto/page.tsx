@@ -38,7 +38,7 @@ export default async function PaginaContacto() {
           </h1>
           <p className="mx-auto mt-5 max-w-2xl leading-relaxed text-pretty text-tinta">
             Te ayudamos a elegir el tamaño de tu pesebre y sus complementos, y resolvemos tus dudas
-            sobre pedidos, envíos y pagos.
+            sobre pedidos, modelos personalizados y pagos.
           </p>
           <p className="mt-6 flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.2em] whitespace-nowrap text-dorado-oscuro uppercase sm:gap-3">
             <span aria-hidden className="h-px w-6 bg-dorado sm:w-10" />
