@@ -23,7 +23,8 @@ function Paso({ icono, titulo, texto }: { icono: ReactNode; titulo: string; text
 
 export function Ubicacion({ configuracion }: { configuracion: ConfiguracionTienda }) {
   const { direccion_local, referencia_local, horario_atencion, url_mapa_embed } = configuracion;
-  if (!direccion_local && !url_mapa_embed) return null;
+  const tieneDatos = Boolean(direccion_local || horario_atencion);
+  if (!tieneDatos && !url_mapa_embed) return null;
 
   return (
     <section aria-labelledby="ubicacion-titulo" className="pb-16 sm:pb-20">
@@ -51,7 +52,7 @@ export function Ubicacion({ configuracion }: { configuracion: ConfiguracionTiend
           </div>
 
           <div
-            className={`mt-6 grid gap-6 ${url_mapa_embed && direccion_local ? "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" : ""}`}
+            className={`mt-6 grid gap-6 ${url_mapa_embed && tieneDatos ? "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" : ""}`}
           >
             {url_mapa_embed && (
               <div className="overflow-hidden rounded-md border border-linea bg-crema">
@@ -65,16 +66,20 @@ export function Ubicacion({ configuracion }: { configuracion: ConfiguracionTiend
                 />
               </div>
             )}
-            {direccion_local && (
+            {tieneDatos && (
               <div className="rounded-md bg-crema p-6">
-                <h3 className="font-serif text-lg font-bold text-marino-oscuro">Cómo llegar</h3>
+                <h3 className="font-serif text-lg font-bold text-marino-oscuro">
+                  {direccion_local ? "Cómo llegar" : "Cuándo visitarnos"}
+                </h3>
                 <ul className="mt-4 flex flex-col gap-4">
-                  <Paso
-                    icono={<MapPin aria-hidden size={16} strokeWidth={1.75} />}
-                    titulo="Dirección"
-                    texto={direccion_local}
-                  />
-                  {referencia_local && (
+                  {direccion_local && (
+                    <Paso
+                      icono={<MapPin aria-hidden size={16} strokeWidth={1.75} />}
+                      titulo="Dirección"
+                      texto={direccion_local}
+                    />
+                  )}
+                  {direccion_local && referencia_local && (
                     <Paso
                       icono={<Signpost aria-hidden size={16} strokeWidth={1.75} />}
                       titulo="Referencia"

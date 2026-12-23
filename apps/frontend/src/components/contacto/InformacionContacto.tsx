@@ -1,5 +1,4 @@
-import { ChevronRight, Clock, Mail, MapPin, MessagesSquare, Phone, Store } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChevronRight, Mail, MessagesSquare, Phone } from "lucide-react";
 
 import { clasesBoton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -15,48 +14,6 @@ import { Encabezado } from "./Encabezado";
 import { enlaceTelefono, enlaceWhatsapp, redesSociales } from "./enlaces";
 
 const ICONOS_REDES = { Facebook: IconoFacebook, Instagram: IconoInstagram, TikTok: IconoTiktok };
-
-function Dato({ icono, titulo, children }: { icono: ReactNode; titulo: string; children: ReactNode }) {
-  return (
-    <div className="flex gap-3">
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-crema text-marino">
-        {icono}
-      </span>
-      <div className="min-w-0">
-        <p className="font-semibold text-marino-oscuro">{titulo}</p>
-        <div className="mt-0.5 text-sm leading-relaxed text-pretty text-tinta">{children}</div>
-      </div>
-    </div>
-  );
-}
-
-export function TarjetaLocal({ configuracion }: { configuracion: ConfiguracionTienda }) {
-  const { direccion_local, referencia_local, horario_atencion } = configuracion;
-  if (!direccion_local && !horario_atencion) return null;
-
-  return (
-    <Card as="section" aria-labelledby="local-titulo" className="sm:p-8">
-      <Encabezado
-        id="local-titulo"
-        icono={<Store aria-hidden size={20} strokeWidth={1.75} />}
-        antetitulo="Visítanos"
-        titulo="Nuestro local"
-      />
-      <div className="mt-6 flex flex-col gap-5">
-        {direccion_local && (
-          <Dato icono={<MapPin aria-hidden size={16} strokeWidth={1.75} />} titulo={direccion_local}>
-            {referencia_local && <p>{referencia_local}</p>}
-          </Dato>
-        )}
-        {horario_atencion && (
-          <Dato icono={<Clock aria-hidden size={16} strokeWidth={1.75} />} titulo="Horario de atención">
-            <p>{horario_atencion}</p>
-          </Dato>
-        )}
-      </div>
-    </Card>
-  );
-}
 
 const claseCanal =
   "flex min-h-16 items-center gap-3 rounded-md bg-crema p-3 transition-colors duration-150 hover:bg-dorado-suave/40";

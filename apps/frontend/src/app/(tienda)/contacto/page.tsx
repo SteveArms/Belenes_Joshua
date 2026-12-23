@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 import { CIUDAD, enlaceWhatsapp } from "@/components/contacto/enlaces";
 import { FormularioContacto } from "@/components/contacto/FormularioContacto";
-import { TarjetaCanales, TarjetaLocal } from "@/components/contacto/InformacionContacto";
+import { TarjetaCanales } from "@/components/contacto/InformacionContacto";
 import { PreguntasFrecuentes } from "@/components/contacto/PreguntasFrecuentes";
 import { Ubicacion } from "@/components/contacto/Ubicacion";
 import { Card } from "@/components/ui/Card";
@@ -56,12 +56,7 @@ export default async function PaginaContacto() {
             enlaceWhatsapp={configuracion ? enlaceWhatsapp(configuracion.numero_whatsapp) : null}
           />
         </Card>
-        {configuracion && (
-          <div className="flex flex-col gap-8">
-            <TarjetaLocal configuracion={configuracion} />
-            <TarjetaCanales configuracion={configuracion} />
-          </div>
-        )}
+        {configuracion && <TarjetaCanales configuracion={configuracion} />}
       </Container>
 
       {configuracion && <Ubicacion configuracion={configuracion} />}
