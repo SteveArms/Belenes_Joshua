@@ -11,8 +11,13 @@ export function enlaceTelefono(telefono: string) {
   return `tel:${telefono.replace(/[^\d+]/g, "")}`;
 }
 
-export function enlaceGoogleMaps(direccion: string) {
-  const consulta = `${direccion}, ${CIUDAD}`;
+export function enlaceGoogleMaps({
+  url_google_maps,
+  direccion_local,
+}: Pick<ConfiguracionTienda, "url_google_maps" | "direccion_local">) {
+  if (url_google_maps) return url_google_maps;
+  if (!direccion_local) return null;
+  const consulta = `${direccion_local}, ${CIUDAD}`;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta)}`;
 }
 
