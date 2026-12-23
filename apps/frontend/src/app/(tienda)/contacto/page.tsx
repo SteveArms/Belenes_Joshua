@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 import { CIUDAD, enlaceWhatsapp } from "@/components/contacto/enlaces";
 import { FormularioContacto } from "@/components/contacto/FormularioContacto";
-import { TarjetaCanales, TarjetaLocal } from "@/components/contacto/InformacionContacto";
+import { TarjetaCanales } from "@/components/contacto/InformacionContacto";
 import { PreguntasFrecuentes } from "@/components/contacto/PreguntasFrecuentes";
 import { Ubicacion } from "@/components/contacto/Ubicacion";
 import { Card } from "@/components/ui/Card";
@@ -38,7 +38,7 @@ export default async function PaginaContacto() {
           </h1>
           <p className="mx-auto mt-5 max-w-2xl leading-relaxed text-pretty text-tinta">
             Te ayudamos a elegir el tamaño de tu pesebre y sus complementos, y resolvemos tus dudas
-            sobre pedidos, envíos y pagos.
+            sobre pedidos, modelos personalizados y pagos.
           </p>
           <p className="mt-6 flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.2em] whitespace-nowrap text-dorado-oscuro uppercase sm:gap-3">
             <span aria-hidden className="h-px w-6 bg-dorado sm:w-10" />
@@ -56,12 +56,7 @@ export default async function PaginaContacto() {
             enlaceWhatsapp={configuracion ? enlaceWhatsapp(configuracion.numero_whatsapp) : null}
           />
         </Card>
-        {configuracion && (
-          <div className="flex flex-col gap-8">
-            <TarjetaLocal configuracion={configuracion} />
-            <TarjetaCanales configuracion={configuracion} />
-          </div>
-        )}
+        {configuracion && <TarjetaCanales configuracion={configuracion} />}
       </Container>
 
       {configuracion && <Ubicacion configuracion={configuracion} />}
