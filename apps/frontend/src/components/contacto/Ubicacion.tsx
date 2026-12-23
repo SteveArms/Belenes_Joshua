@@ -7,7 +7,7 @@ import { Container } from "@/components/ui/Container";
 import type { ConfiguracionTienda } from "@/types/facturacion";
 
 import { enlaceGoogleMaps } from "./enlaces";
-import { Encabezado } from "./InformacionContacto";
+import { Encabezado } from "./Encabezado";
 
 function Paso({ icono, titulo, texto }: { icono: ReactNode; titulo: string; texto: string }) {
   return (
