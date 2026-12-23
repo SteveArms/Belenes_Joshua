@@ -50,7 +50,7 @@ class ProductoResumenSerializer(serializers.Serializer):
     porcentaje_descuento = serializers.IntegerField(allow_null=True)
     tiene_varios_tamanos = serializers.BooleanField()
     variante_unica_id = serializers.SerializerMethodField()
-    imagen_principal = ImagenSerializer(allow_null=True)
+    imagen = ImagenSerializer(allow_null=True)
     categoria = serializers.SerializerMethodField()
 
     def get_variante_unica_id(self, producto):
@@ -69,7 +69,6 @@ class ProductoResumenSerializer(serializers.Serializer):
 class ProductoDetalleSerializer(ProductoResumenSerializer):
     descripcion = serializers.CharField()
     descripcion_corta = serializers.CharField()
-    imagenes = ImagenSerializer(many=True)
     variantes = VarianteSerializer(many=True)
 
 

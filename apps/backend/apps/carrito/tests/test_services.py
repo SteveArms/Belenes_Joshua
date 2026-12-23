@@ -213,7 +213,7 @@ class ModificarItemsTests(BaseCarritoTests):
 
 class ResumenTests(BaseCarritoTests):
     def test_resumen_con_datos_del_catalogo_y_totales(self):
-        crear_imagen(self.esfera.producto, "esfera.jpg", es_principal=True)
+        crear_imagen(self.esfera.producto, "esfera.jpg")
         services.agregar_item(self.carrito, self.esfera.pk, 2)
         services.agregar_item(self.carrito, self.estrella.pk, 3)
 

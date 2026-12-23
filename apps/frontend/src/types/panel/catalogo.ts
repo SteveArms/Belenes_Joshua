@@ -81,12 +81,9 @@ export interface VariantePanel {
 }
 
 export interface ImagenPanel {
-  id: number;
   url: string;
   public_id: string;
   texto_alternativo: string;
-  orden: number;
-  es_principal: boolean;
 }
 
 export interface ProductoPanel {
@@ -105,7 +102,7 @@ export interface ProductoPanel {
   fecha_actualizacion: string;
   stock_total: number;
   variantes: VariantePanel[];
-  imagenes: ImagenPanel[];
+  imagen: ImagenPanel | null;
 }
 
 export interface DatosVariante {
@@ -135,10 +132,4 @@ export interface DatosProducto {
 
 export interface DatosNuevoProducto extends DatosProducto {
   variantes?: DatosVariante[];
-}
-
-export interface DatosImagen {
-  texto_alternativo?: string;
-  /** Solo marca como principal; para cambiarla, marca otra. */
-  es_principal?: true;
 }

@@ -1,5 +1,5 @@
 from rest_framework import status
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework.response import Response
 
@@ -150,36 +150,20 @@ class OrdenVariantesView(_Catalogo):
 # Imágenes
 
 
-class ImagenesView(_Catalogo):
-    http_method_names = ("post", "options")
-    parser_classes = (MultiPartParser, FormParser)
+class ImagenView(_Catalogo):
+    http_method_names = ("post", "patch", "delete", "options")
+    parser_classes = (JSONParser, MultiPartParser, FormParser)
 
     def post(self, request, producto_id):
         datos = validar(SubirImagenSerializer, request.data)
         detalle = catalogo.subir_imagen(
-            producto_id,
-            datos["imagen"],
-            datos["texto_alternativo"],
-            es_principal=datos.get("es_principal", False),
-            **_autor(request),
+            producto_id, datos["imagen"], datos["texto_alternativo"], **_autor(request)
         )
-        return _producto(detalle, status.HTTP_201_CREATED)
+        return _producto(detalle)
 
+    def patch(self, request, producto_id):
+        texto = validar(EditarImagenSerializer, request.data)["texto_alternativo"]
+        return _producto(catalogo.editar_texto_imagen(producto_id, texto, **_autor(request)))
 
-class ImagenView(_Catalogo):
-    http_method_names = ("patch", "delete", "options")
-
-    def patch(self, request, producto_id, imagen_id):
-        datos = validar(EditarImagenSerializer, request.data, parcial=True)
-        return _producto(catalogo.editar_imagen(producto_id, imagen_id, datos, **_autor(request)))
-
-    def delete(self, request, producto_id, imagen_id):
-        return _producto(catalogo.eliminar_imagen(producto_id, imagen_id, **_autor(request)))
-
-
-class OrdenImagenesView(_Catalogo):
-    http_method_names = ("post", "options")
-
-    def post(self, request, producto_id):
-        ids = validar(OrdenSerializer, request.data)["ids"]
-        return _producto(catalogo.reordenar_imagenes(producto_id, ids, **_autor(request)))
+    def delete(self, request, producto_id):
+        return _producto(catalogo.eliminar_imagen(producto_id, **_autor(request)))

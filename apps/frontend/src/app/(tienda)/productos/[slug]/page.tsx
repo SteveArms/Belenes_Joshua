@@ -9,7 +9,7 @@ import { EncabezadoSeccion } from "@/components/inicio/EncabezadoSeccion";
 import { CompraProducto, ControlesCompra } from "@/components/producto/CompraProducto";
 import { Disponibilidad, DisponibilidadElegida } from "@/components/producto/Disponibilidad";
 import { CaracteristicasPieza, FichaElegida, FichaProducto } from "@/components/producto/FichaProducto";
-import { GaleriaProducto } from "@/components/producto/GaleriaProducto";
+import { VisorImagenProducto } from "@/components/producto/VisorImagenProducto";
 import { PanelPrecio, SelectorTamano } from "@/components/producto/SelectorTamano";
 import { clasesBoton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: PropsPagina): Promise<Metadat
 
   const producto = resultado.datos;
   const descripcion = resumir(producto.descripcion_corta || producto.descripcion || producto.nombre);
-  const imagen = producto.imagen_principal;
+  const imagen = producto.imagen;
   return {
     title: producto.nombre,
     description: descripcion,
@@ -132,7 +132,7 @@ export default async function PaginaProducto({ params }: PropsPagina) {
         </div>
 
         <div className="mt-6 grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-12">
-          <GaleriaProducto imagenes={producto.imagenes} />
+          <VisorImagenProducto imagen={producto.imagen} />
 
           <div>
             <p className="text-xs font-semibold tracking-[0.15em] text-dorado-oscuro uppercase">

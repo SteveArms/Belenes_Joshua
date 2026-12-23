@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.catalogo.management import imagenes_relleno
-from apps.catalogo.models import Categoria, ImagenProducto, Producto, VarianteProducto
+from apps.catalogo.models import Categoria, Producto, VarianteProducto
 from apps.catalogo.services import NOMBRE_UNICO
 from apps.core.services import obtener_imagenes_base
 
@@ -273,9 +273,6 @@ CATALOGO = [
 ]
 
 
-IMAGENES_EXTRA_POR_PRODUCTO = 4
-
-
 def _categorias_planas():
     for datos in CATALOGO:
         yield datos, None
@@ -334,7 +331,6 @@ class Command(BaseCommand):
         hoy = timezone.localdate()
         resumen = {"categorias": 0, "productos": 0, "variantes": 0, "imagenes": 0}
         categorias = {}
-        principales = []
         indice = 0
 
         for orden, (datos, padre) in enumerate(_categorias_planas(), start=1):
@@ -399,7 +395,6 @@ class Command(BaseCommand):
                     )
                     resumen["variantes"] += creada_variante
 
-                principal = producto.imagenes.filter(es_principal=True).first()
                 if relleno:
                     imagen = imagenes_relleno.subir(
                         imagenes_relleno.CARPETA_PRODUCTOS,
@@ -409,20 +404,14 @@ class Command(BaseCommand):
                     )
                     texto = f"Imagen de prueba con el nombre de {producto.nombre}"
                     resumen["imagenes"] += 1
-                elif principal and imagenes_relleno.es_relleno(_public_id(principal.imagen)):
-                    imagen, texto = principal.imagen, principal.texto_alternativo
+                elif imagenes_relleno.es_relleno(_public_id(producto.imagen)):
+                    imagen, texto = producto.imagen, producto.texto_alternativo
                 else:
                     imagen = imagenes[indice % len(imagenes)]
                     texto = _texto_alternativo(imagen, producto.nombre)
-                ImagenProducto.objects.update_or_create(
-                    producto=producto,
-                    es_principal=True,
-                    defaults={"imagen": imagen, "texto_alternativo": texto, "orden": 0},
-                )
-                principales.append((producto, imagen, texto))
+                producto.imagen, producto.texto_alternativo = imagen, texto
+                producto.save(update_fields=["imagen", "texto_alternativo"])
                 indice += 1
-
-        resumen["galeria"] = self._asignar_galerias(principales)
 
         total_categorias = sum(1 for _ in _categorias_planas())
         total_productos = sum(len(datos["productos"]) for datos, _ in _categorias_planas())
@@ -432,33 +421,8 @@ class Command(BaseCommand):
                 f"nuevas), {total_productos} productos ({resumen['productos']} nuevos) y "
                 f"{resumen['variantes']} variantes nuevas, con {len(imagenes)} imagen(es) base"
                 f" y {resumen['imagenes']} imagen(es) de relleno subidas o reutilizadas."
-                f" Galerías: {resumen['galeria']} imagen(es) adicionales ya subidas."
             )
         )
-
-    def _asignar_galerias(self, principales):
-        total = 0
-        for posicion, (producto, propia, _) in enumerate(principales):
-            extras = {}
-            for salto in range(1, len(principales)):
-                if len(extras) == IMAGENES_EXTRA_POR_PRODUCTO:
-                    break
-                _, imagen, texto = principales[(posicion + salto) % len(principales)]
-                if _public_id(imagen) != _public_id(propia):
-                    extras.setdefault(_public_id(imagen), (imagen, texto))
-            for orden, (imagen, texto) in enumerate(extras.values(), start=1):
-                ImagenProducto.objects.update_or_create(
-                    producto=producto,
-                    es_principal=False,
-                    orden=orden,
-                    defaults={"imagen": imagen, "texto_alternativo": texto},
-                )
-            producto.imagenes.filter(
-                es_principal=False,
-                orden__in=range(len(extras) + 1, IMAGENES_EXTRA_POR_PRODUCTO + 1),
-            ).delete()
-            total += len(extras)
-        return total
 
     def _limpiar(self):
         slugs_productos = [

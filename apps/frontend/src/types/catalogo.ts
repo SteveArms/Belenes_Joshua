@@ -45,7 +45,7 @@ export interface ProductoResumen {
   tiene_varios_tamanos: boolean;
   /** Id de la variante si el producto tiene un solo tamaño; con varios, null. */
   variante_unica_id: number | null;
-  imagen_principal: ImagenProducto | null;
+  imagen: ImagenProducto | null;
   categoria: CategoriaProducto;
 }
 
@@ -66,7 +66,6 @@ export interface Variante {
 export interface ProductoDetalle extends ProductoResumen {
   descripcion: string;
   descripcion_corta: string;
-  imagenes: ImagenProducto[];
   /** Variantes activas, ya ordenadas. Siempre hay al menos una. */
   variantes: Variante[];
 }

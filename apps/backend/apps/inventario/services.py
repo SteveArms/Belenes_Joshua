@@ -307,7 +307,7 @@ def filtrar_stock_panel(estado=None, busqueda="", variante_id=None):
 def detallar_stock_panel(stocks):
     stocks = list(stocks)
     variantes = catalogo.obtener_variantes_por_ids(s.variante_id for s in stocks)
-    imagenes = catalogo.obtener_imagenes_principales({v.producto_id for v in variantes.values()})
+    imagenes = catalogo.obtener_imagenes({v.producto_id for v in variantes.values()})
     resultado = []
     for stock in stocks:
         variante = variantes.get(stock.variante_id)

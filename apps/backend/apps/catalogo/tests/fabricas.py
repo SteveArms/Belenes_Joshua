@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from apps.catalogo.models import Categoria, ImagenProducto, Producto, VarianteProducto
+from apps.catalogo.models import Categoria, Producto, VarianteProducto
 
 
 def crear_categoria(nombre="Adornos", **campos):
@@ -37,8 +37,8 @@ def crear_producto(
     return producto
 
 
-def crear_imagen(producto, nombre="esfera.jpg", **campos):
-    campos.setdefault("texto_alternativo", "Esfera roja brillante")
-    return ImagenProducto.objects.create(
-        producto=producto, imagen=f"catalogo/productos/{nombre}", **campos
-    )
+def crear_imagen(producto, nombre="esfera.jpg", texto_alternativo="Esfera roja brillante"):
+    producto.imagen = f"catalogo/productos/{nombre}"
+    producto.texto_alternativo = texto_alternativo
+    producto.save(update_fields=["imagen", "texto_alternativo"])
+    return producto

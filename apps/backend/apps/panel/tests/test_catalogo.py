@@ -6,7 +6,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 
 from apps.auditoria.models import RegistroAuditoria
-from apps.catalogo.models import ImagenProducto, Producto, VarianteProducto
+from apps.catalogo.models import Producto, VarianteProducto
 from apps.catalogo.tests.fabricas import (
     crear_categoria,
     crear_imagen,
@@ -53,7 +53,7 @@ class PermisosCatalogoTests(_Base):
             ("post", PRODUCTOS),
             ("patch", f"{PRODUCTOS}{producto.pk}/"),
             ("post", f"{PRODUCTOS}{producto.pk}/variantes/"),
-            ("post", f"{PRODUCTOS}{producto.pk}/imagenes/"),
+            ("post", f"{PRODUCTOS}{producto.pk}/imagen/"),
         ]
         rutas.append(("get", f"{PRODUCTOS}resumen/"))
         for rol in ROLES:
@@ -227,7 +227,7 @@ class ListadoProductosTests(_Base):
             activo=False,
             variantes=[{"nombre": "Único", "precio": "120.00"}],
         )
-        crear_imagen(self.casa, es_principal=True)
+        crear_imagen(self.casa)
         for variante in self.casa.variantes.all():
             inventario.ajustar_stock(variante.pk, 4, "Carga")
 
@@ -385,11 +385,11 @@ class VariantesTests(_Base):
                 self.assertEqual(respuesta.json()["error"], "orden_invalido")
 
 
-class ImagenesTests(_Base):
+class ImagenTests(_Base):
     def setUp(self):
         super().setUp()
         self.producto = crear_producto(categoria=self.sub, nombre="Casa colonial")
-        self.url = f"{PRODUCTOS}{self.producto.pk}/imagenes/"
+        self.url = f"{PRODUCTOS}{self.producto.pk}/imagen/"
 
     def subir(self, archivo=None, **extra):
         datos = {"imagen": archivo or imagen_falsa(), "texto_alternativo": "Casa blanca", **extra}
@@ -398,12 +398,30 @@ class ImagenesTests(_Base):
     def test_subir_a_la_carpeta_de_productos(self):
         with mock.patch(SUBIDA, return_value=recurso()) as subida:
             respuesta = self.subir()
-        self.assertEqual(respuesta.status_code, 201)
+        self.assertEqual(respuesta.status_code, 200)
         self.assertEqual(subida.call_args.kwargs["folder"], "belenes-joshua/productos")
-        imagen = respuesta.json()["imagenes"][0]
+        imagen = respuesta.json()["imagen"]
         self.assertEqual(imagen["public_id"], "belenes-joshua/productos/abc123")
-        self.assertTrue(imagen["es_principal"])
+        self.assertEqual(imagen["texto_alternativo"], "Casa blanca")
+        self.assertNotIn("imagenes", respuesta.json())
         self.assertTrue(self.auditados(accion="crear", objeto_tipo="imagen").exists())
+
+    def test_sin_imagen_el_detalle_devuelve_null(self):
+        self.assertIsNone(self.api.get(f"{PRODUCTOS}{self.producto.pk}/").json()["imagen"])
+
+    def test_subir_otra_reemplaza_y_libera_la_anterior(self):
+        crear_imagen(self.producto, nombre="vieja.jpg")
+        with (
+            mock.patch(SUBIDA, return_value=recurso()),
+            mock.patch(BORRADO) as borrado,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            respuesta = self.subir()
+        self.assertEqual(respuesta.json()["imagen"]["public_id"], "belenes-joshua/productos/abc123")
+        borrado.assert_called_once()
+        self.assertEqual(borrado.call_args.args[0], "catalogo/productos/vieja")
+        registro = self.auditados(accion="actualizar", objeto_tipo="imagen").get()
+        self.assertEqual(registro.datos_antes["public_id"], "catalogo/productos/vieja")
 
     def test_formato_y_tamano(self):
         with mock.patch(SUBIDA) as subida:
@@ -425,48 +443,44 @@ class ImagenesTests(_Base):
         with mock.patch(SUBIDA, side_effect=cloudinary.exceptions.Error("caído")):
             respuesta = self.subir()
         self.assertEqual(respuesta.status_code, 502)
-        self.assertFalse(ImagenProducto.objects.exists())
+        self.producto.refresh_from_db()
+        self.assertFalse(self.producto.imagen)
 
-    def test_editar_texto_marcar_principal_y_reordenar(self):
-        primera = crear_imagen(self.producto, nombre="a.jpg", es_principal=True, orden=0)
-        segunda = crear_imagen(self.producto, nombre="b.jpg", orden=1)
-        self.api.patch(
-            f"{self.url}{segunda.pk}/", {"texto_alternativo": "Vista lateral"}, format="json"
-        )
-        cuerpo = self.api.patch(
-            f"{self.url}{segunda.pk}/", {"es_principal": True}, format="json"
-        ).json()
-        principales = [i["id"] for i in cuerpo["imagenes"] if i["es_principal"]]
-        self.assertEqual(principales, [segunda.pk])
-        respuesta = self.api.post(
-            f"{self.url}orden/", {"ids": [segunda.pk, primera.pk]}, format="json"
-        )
+    def test_editar_texto_alternativo(self):
+        crear_imagen(self.producto)
+        respuesta = self.api.patch(self.url, {"texto_alternativo": "Vista lateral"}, format="json")
         self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.json()["imagen"]["texto_alternativo"], "Vista lateral")
+        self.assertEqual([r.accion for r in self.auditados(objeto_tipo="imagen")], ["actualizar"])
+        vacio = self.api.patch(self.url, {"texto_alternativo": "  "}, format="json")
+        self.assertEqual(vacio.status_code, 400)
+
+    def test_editar_o_eliminar_sin_imagen_da_404(self):
         self.assertEqual(
-            [r.accion for r in self.auditados(objeto_tipo="imagen")],
-            ["actualizar", "actualizar", "reordenar"],
+            self.api.patch(self.url, {"texto_alternativo": "x"}, format="json").status_code, 404
         )
+        self.assertEqual(self.api.delete(self.url).status_code, 404)
 
     def test_eliminar_borra_de_cloudinary_si_nadie_mas_la_usa(self):
-        imagen = crear_imagen(self.producto, nombre="unica.jpg", es_principal=True)
-        otra = crear_imagen(self.producto, nombre="otra.jpg")
+        crear_imagen(self.producto, nombre="unica.jpg")
         with mock.patch(BORRADO) as borrado, self.captureOnCommitCallbacks(execute=True):
-            cuerpo = self.api.delete(f"{self.url}{imagen.pk}/").json()
+            cuerpo = self.api.delete(self.url).json()
         borrado.assert_called_once()
         self.assertEqual(borrado.call_args.args[0], "catalogo/productos/unica")
-        self.assertEqual([i["id"] for i in cuerpo["imagenes"] if i["es_principal"]], [otra.pk])
+        self.assertIsNone(cuerpo["imagen"])
         registro = self.auditados(accion="eliminar").get()
         self.assertEqual(registro.datos_antes["public_id"], "catalogo/productos/unica")
 
     def test_no_borra_un_archivo_compartido_ni_una_imagen_base(self):
-        compartida = crear_imagen(self.producto, nombre="compartida.jpg")
+        crear_imagen(self.producto, nombre="compartida.jpg")
         crear_imagen(crear_producto(nombre="Otro"), nombre="compartida.jpg")
-        base = ImagenProducto.objects.create(
-            producto=self.producto, imagen="belenes-joshua/base/casa.jpg", texto_alternativo="Casa"
-        )
+        con_base = crear_producto(categoria=self.sub, nombre="Con base")
+        con_base.imagen = "belenes-joshua/base/casa.jpg"
+        con_base.texto_alternativo = "Casa"
+        con_base.save()
         with mock.patch(BORRADO) as borrado, self.captureOnCommitCallbacks(execute=True):
-            self.api.delete(f"{self.url}{compartida.pk}/")
-            self.api.delete(f"{self.url}{base.pk}/")
+            self.api.delete(self.url)
+            self.api.delete(f"{PRODUCTOS}{con_base.pk}/imagen/")
         borrado.assert_not_called()
         self.assertEqual(self.auditados(accion="eliminar").count(), 2)
 

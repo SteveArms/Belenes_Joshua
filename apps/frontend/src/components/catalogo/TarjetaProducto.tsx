@@ -36,7 +36,7 @@ export function TarjetaProducto({
   const Titulo = nivelTitulo;
   const enlace = urlProducto(producto.slug, tamano);
   const {
-    imagen_principal: imagen,
+    imagen,
     porcentaje_descuento: descuento,
     tiene_varios_tamanos: variosTamanos,
   } = producto;

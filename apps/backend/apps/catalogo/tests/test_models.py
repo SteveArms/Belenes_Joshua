@@ -8,7 +8,6 @@ from django.test import TestCase
 from apps.catalogo.models import Categoria
 from apps.catalogo.tests.fabricas import (
     crear_categoria,
-    crear_imagen,
     crear_producto,
     crear_variante,
 )
@@ -102,18 +101,21 @@ class TemporadaTests(TestCase):
             producto.full_clean()
 
 
-class ImagenPrincipalTests(TestCase):
-    def test_marcar_principal_desmarca_la_anterior(self):
+class ImagenProductoTests(TestCase):
+    def test_con_imagen_exige_texto_alternativo(self):
         producto = crear_producto()
-        anterior = crear_imagen(producto, es_principal=True)
-        nueva = crear_imagen(producto, nombre="otra.jpg", es_principal=True)
+        producto.imagen = "catalogo/productos/esfera.jpg"
+        producto.texto_alternativo = "   "
+        with self.assertRaises(ValidationError) as contexto:
+            producto.full_clean()
+        self.assertIn("texto_alternativo", contexto.exception.message_dict)
 
-        anterior.refresh_from_db()
-        self.assertFalse(anterior.es_principal)
-        self.assertTrue(nueva.es_principal)
+    def test_sin_imagen_no_exige_texto_alternativo(self):
+        crear_producto().full_clean()
 
-    def test_no_afecta_imagenes_de_otro_producto(self):
-        de_otro = crear_imagen(crear_producto(nombre="Otro"), es_principal=True)
-        crear_imagen(crear_producto(), es_principal=True)
-        de_otro.refresh_from_db()
-        self.assertTrue(de_otro.es_principal)
+    def test_limpia_los_espacios_del_texto_alternativo(self):
+        producto = crear_producto()
+        producto.imagen = "catalogo/productos/esfera.jpg"
+        producto.texto_alternativo = "  Esfera roja  "
+        producto.full_clean()
+        self.assertEqual(producto.texto_alternativo, "Esfera roja")

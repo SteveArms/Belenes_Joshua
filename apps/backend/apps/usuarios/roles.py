@@ -40,7 +40,6 @@ PERMISOS = {
         "catalogo.view_categoria",
         "catalogo.view_producto",
         "catalogo.view_varianteproducto",
-        "catalogo.view_imagenproducto",
         "inventario.view_stock",
         "inventario.add_stock",
         "inventario.change_stock",
@@ -50,7 +49,7 @@ PERMISOS = {
     ENCARGADO_CATALOGO: [
         *(
             f"catalogo.{accion}_{modelo}"
-            for modelo in ("categoria", "producto", "varianteproducto", "imagenproducto")
+            for modelo in ("categoria", "producto", "varianteproducto")
             for accion in ("view", "add", "change")
         ),
         "inventario.view_stock",

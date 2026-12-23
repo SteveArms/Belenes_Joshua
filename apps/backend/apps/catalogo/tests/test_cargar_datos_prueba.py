@@ -7,7 +7,7 @@ from django.test import TestCase
 from PIL import Image
 
 from apps.catalogo import services
-from apps.catalogo.models import Categoria, ImagenProducto, Producto, VarianteProducto
+from apps.catalogo.models import Categoria, Producto, VarianteProducto
 from apps.catalogo.services import FiltrosProductos
 from apps.catalogo.tests.fabricas import crear_categoria, crear_producto
 
@@ -103,14 +103,12 @@ class CargarDatosPruebaTests(TestCase):
     def test_reutiliza_las_imagenes_base_con_texto_alternativo(self):
         self.cargar()
 
-        usadas = {imagen.imagen.public_id for imagen in ImagenProducto.objects.all()}
+        usadas = {producto.imagen.public_id for producto in Producto.objects.all()}
         self.assertEqual(usadas, {imagen["public_id"] for imagen in IMAGENES_BASE})
-        self.assertEqual(ImagenProducto.objects.filter(es_principal=True).count(), 22)
-        imagen = ImagenProducto.objects.get(producto__slug="palmera-datilera", es_principal=True)
-        self.assertIn("Palmera datilera", imagen.texto_alternativo)
-        pesebre = ImagenProducto.objects.get(
-            producto__slug="pesebre-colonial-arequipeno", es_principal=True
-        )
+        self.assertFalse(Producto.objects.filter(imagen="").exists())
+        palmera = Producto.objects.get(slug="palmera-datilera")
+        self.assertIn("Palmera datilera", palmera.texto_alternativo)
+        pesebre = Producto.objects.get(slug="pesebre-colonial-arequipeno")
         self.assertIn("Sagrada Familia", pesebre.texto_alternativo)
         self.assertFalse(Categoria.objects.filter(imagen="").exists())
 
@@ -121,7 +119,6 @@ class CargarDatosPruebaTests(TestCase):
         self.assertEqual(Categoria.objects.count(), 7)
         self.assertEqual(Producto.objects.count(), 22)
         self.assertEqual(VarianteProducto.objects.count(), 40)
-        self.assertEqual(ImagenProducto.objects.count(), 44)
 
     def test_limpiar_solo_borra_los_datos_de_prueba(self):
         self.cargar()
@@ -172,9 +169,7 @@ class CargarDatosPruebaTests(TestCase):
         self.assertFalse(opciones["overwrite"])
         self.assertIn(("belenes-joshua/categorias/palmeras", mock.ANY, (1200, 800)), self.subidas)
 
-        casa = ImagenProducto.objects.get(
-            producto__slug="casa-colonial-con-balcon", es_principal=True
-        )
+        casa = Producto.objects.get(slug="casa-colonial-con-balcon")
         self.assertEqual(casa.imagen.public_id, "belenes-joshua/productos/casa-colonial-con-balcon")
         self.assertIn("Casa colonial con balcón", casa.texto_alternativo)
         self.assertEqual(
@@ -182,37 +177,19 @@ class CargarDatosPruebaTests(TestCase):
             "belenes-joshua/categorias/palmeras",
         )
 
-    def test_galeria_reutiliza_imagenes_ya_subidas_de_otros_productos(self):
+    def test_volver_a_cargar_con_relleno_mantiene_una_imagen_por_producto(self):
         self.cargar_con_relleno()
         self.cargar_con_relleno()
 
         self.assertEqual(len(self.subidas), 29)
-        self.assertEqual(ImagenProducto.objects.count(), 22 * 5)
-        casa = Producto.objects.get(slug="casa-colonial-con-balcon")
-        galeria = list(casa.imagenes.all())
-        self.assertTrue(galeria[0].es_principal)
-        self.assertEqual([imagen.orden for imagen in galeria[1:]], [1, 2, 3, 4])
-        public_ids = [imagen.imagen.public_id for imagen in galeria]
-        self.assertEqual(len(set(public_ids)), 5)
-        self.assertTrue(all(p.startswith("belenes-joshua/productos/") for p in public_ids))
-        for imagen in galeria[1:]:
-            with self.subTest(public_id=imagen.imagen.public_id):
-                origen = ImagenProducto.objects.get(imagen=imagen.imagen, es_principal=True)
-                self.assertEqual(imagen.texto_alternativo, origen.texto_alternativo)
-
-    def test_galeria_con_una_sola_imagen_base_no_repite_la_principal(self):
-        with mock.patch(f"{COMANDO}.obtener_imagenes_base", return_value=IMAGENES_BASE[:1]):
-            self.cargar()
-
-        self.assertEqual(ImagenProducto.objects.count(), 22)
-        self.assertFalse(ImagenProducto.objects.filter(es_principal=False).exists())
+        self.assertEqual(Producto.objects.exclude(imagen="").count(), 22)
 
     def test_sin_la_opcion_conserva_las_imagenes_de_relleno(self):
         self.cargar_con_relleno()
         self.cargar()
 
         self.assertFalse(
-            ImagenProducto.objects.filter(imagen__startswith="belenes-joshua/base/").exists()
+            Producto.objects.filter(imagen__startswith="belenes-joshua/base/").exists()
         )
         self.assertEqual(
             Categoria.objects.get(slug="pesebres").imagen.public_id,
