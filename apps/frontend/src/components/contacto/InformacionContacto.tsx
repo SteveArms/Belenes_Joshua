@@ -54,10 +54,11 @@ export function TarjetaCanales({ configuracion }: { configuracion: Configuracion
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-marino text-blanco">
                   <Phone aria-hidden size={16} strokeWidth={1.75} />
                 </span>
-                <span className="min-w-0">
+                <span className="min-w-0 flex-1">
                   <span className="block text-xs font-semibold tracking-wider text-tinta uppercase">Teléfono</span>
                   <span className="block font-semibold text-marino-oscuro tabular-nums">{telefono}</span>
                 </span>
+                <ChevronRight aria-hidden size={18} strokeWidth={1.75} className="shrink-0 text-tinta rtl:rotate-180" />
               </a>
             </li>
           )}
