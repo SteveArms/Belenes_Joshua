@@ -149,7 +149,7 @@ MATERIALES = [
 ]
 
 CIFRAS = [
-    {"ubicacion": UbicacionCifra.HISTORIA, "valor": "2008", "etiqueta": "Fundación"},
+    {"ubicacion": UbicacionCifra.HISTORIA, "valor": "2018", "etiqueta": "Fundación"},
     {"ubicacion": UbicacionCifra.HISTORIA, "valor": "Arequipa", "etiqueta": "Taller"},
     {
         "ubicacion": UbicacionCifra.HISTORIA,
@@ -184,7 +184,7 @@ EQUIPO = [
         "nombre": "Maestros Artesanos de Belenes Joshua",
         "cargo": "Taller artesanal en Arequipa",
         "biografia": (
-            "Desde 2008 tallamos, tratamos con yeso y pintamos a mano pesebres y casas navideñas."
+            "Desde 2018 tallamos, tratamos con yeso y pintamos a mano pesebres y casas navideñas."
         ),
         "es_destacado": True,
         **_foto_pendiente("maestros artesanos del taller"),
