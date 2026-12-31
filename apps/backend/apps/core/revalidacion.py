@@ -48,11 +48,15 @@ def _enviar(url, secreto, etiquetas):
             time.sleep(espera)
 
 
-def revalidar_frontend(*etiquetas):
+def revalidar_frontend(*etiquetas, esperar=False):
+    """esperar=True envía sin hilo: un comando terminaría antes que el hilo."""
     url, secreto = settings.FRONTEND_REVALIDACION_URL, settings.REVALIDACION_SECRETO
     if not (url and secreto):
         return
     lista = sorted(set(etiquetas))
+    if esperar:
+        transaction.on_commit(lambda: _enviar(url, secreto, lista))
+        return
     # Tras el commit y en segundo plano: el panel no espera a Next.js.
     transaction.on_commit(
         lambda: threading.Thread(target=_enviar, args=(url, secreto, lista), daemon=True).start()

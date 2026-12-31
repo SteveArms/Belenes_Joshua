@@ -59,6 +59,7 @@ LOCAL_APPS = [
     "apps.facturacion",
     "apps.auditoria",
     "apps.contacto",
+    "apps.contenido",
     "apps.panel",
 ]
 
