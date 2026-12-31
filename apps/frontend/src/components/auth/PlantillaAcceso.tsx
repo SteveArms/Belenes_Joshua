@@ -64,7 +64,7 @@ export function PlantillaAcceso({ activa, titulo, descripcion, children, pie }: 
             <IconoEmblema tamano={28} />
           </span>
           <p className="text-xs font-semibold tracking-wider text-marino-oscuro uppercase">
-            Taller artesanal · Est. 1990
+            Taller artesanal · Desde 2008
           </p>
         </div>
 
@@ -123,7 +123,7 @@ export function PlantillaAcceso({ activa, titulo, descripcion, children, pie }: 
         <li aria-hidden className="hidden size-1 rounded-full bg-dorado sm:block" />
         <li className="flex items-center gap-2">
           <IconoInsignia tamano={16} className="text-dorado-oscuro" />
-          Taller de imaginería registrado desde 1990
+          Hecho a mano en Arequipa desde 2008
         </li>
       </ul>
 
