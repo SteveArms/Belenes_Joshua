@@ -102,6 +102,16 @@ class GruposTests(TestCase):
         for accion in ("view", "change", "delete"):
             self.assertIn(f"contacto.{accion}_mensajecontacto", administrador)
 
+    def test_administrador_y_catalogo_editan_el_contenido_de_la_web(self):
+        for rol in (roles.ADMINISTRADOR, roles.ENCARGADO_CATALOGO):
+            for permiso in ("change_paginanosotros", "add_valormarca", "change_miembroequipo"):
+                with self.subTest(rol=rol, permiso=permiso):
+                    self.assertIn(f"contenido.{permiso}", permisos(rol))
+        catalogo = permisos(roles.ENCARGADO_CATALOGO)
+        self.assertFalse(any(p.startswith("contenido.delete_") for p in catalogo))
+        for rol in (roles.ENCARGADO_INVENTARIO, roles.ENCARGADO_PEDIDOS):
+            self.assertFalse(any(p.startswith("contenido.") for p in permisos(rol)))
+
     def test_el_administrador_gestiona_pedidos_y_configuracion(self):
         administrador = permisos(roles.ADMINISTRADOR)
         for permiso in (

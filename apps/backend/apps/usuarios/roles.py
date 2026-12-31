@@ -35,6 +35,7 @@ PERMISOS = {
         "carrito.*",
         "auditoria.*",
         "contacto.*",
+        "contenido.*",
     ],
     ENCARGADO_INVENTARIO: [
         "catalogo.view_categoria",
@@ -53,6 +54,13 @@ PERMISOS = {
             for accion in ("view", "add", "change")
         ),
         "inventario.view_stock",
+        *(
+            f"contenido.{accion}_{modelo}"
+            for modelo in ("valormarca", "pasoproceso", "materialtecnica", "cifra", "miembroequipo")
+            for accion in ("view", "add", "change")
+        ),
+        "contenido.view_paginanosotros",
+        "contenido.change_paginanosotros",
     ],
     ENCARGADO_PEDIDOS: [
         "facturacion.view_pedido",
