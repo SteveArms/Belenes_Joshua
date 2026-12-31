@@ -61,6 +61,24 @@
   );
 }
 
+/* Dos tonos de marino separados por la diagonal de la sección. */
+@utility diagonal-marino {
+  background-color: var(--color-marino);
+  background-image: linear-gradient(
+    to top right,
+    transparent 50%,
+    color-mix(in oklab, var(--color-blanco) 6%, transparent) 50%
+  );
+
+  &:where([dir="rtl"], [dir="rtl"] *) {
+    background-image: linear-gradient(
+      to top left,
+      transparent 50%,
+      color-mix(in oklab, var(--color-blanco) 6%, transparent) 50%
+    );
+  }
+}
+
 @utility luz-marino {
   background-color: var(--color-marino-oscuro);
   background-image: radial-gradient(

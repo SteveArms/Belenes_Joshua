@@ -17,7 +17,7 @@ export function Header() {
     // Al 85 % de opacidad el texto mantiene 4.5:1 aunque pase el footer oscuro por detrás.
     <header className="sticky top-0 z-40">
       <div className="relative border-b border-linea/60 bg-blanco/85 backdrop-blur-md">
-        <Container className="flex min-h-16 items-center justify-between gap-4 lg:min-h-20">
+        <Container className="flex min-h-16 items-center justify-between gap-4 max-[22.5rem]:gap-2 lg:min-h-20">
           <Link href="/" className="flex items-center gap-2 py-2 whitespace-nowrap">
             {/* Decorativo: el nombre del enlace lo da el texto de al lado */}
             <Image
@@ -26,10 +26,10 @@ export function Header() {
               width={64}
               height={64}
               loading="eager"
-              className="size-12 shrink-0 lg:size-16"
+              className="size-12 shrink-0 max-[22.5rem]:size-10 lg:size-16"
             />
             <span className="flex flex-col">
-              <span className="font-serif text-lg leading-none font-bold text-marino-oscuro sm:text-2xl">
+              <span className="font-serif text-lg leading-none font-bold text-marino-oscuro max-[22.5rem]:text-base sm:text-2xl">
                 Belenes Joshua
               </span>
               {/* En móvil el subtítulo no cabe junto a las acciones */}

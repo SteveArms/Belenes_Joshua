@@ -8,7 +8,7 @@ const tonos = {
 
 interface PropsEncabezadoSeccion {
   id: string;
-  antetitulo: string;
+  antetitulo?: string;
   titulo: string;
   descripcion?: ReactNode;
   alineacion?: "centro" | "inicio";
@@ -31,13 +31,15 @@ export function EncabezadoSeccion({
 
   return (
     <div className={`${centrado ? "mx-auto max-w-2xl text-center" : "max-w-2xl"} ${className}`}>
-      <p
-        className={`flex items-center gap-2 text-xs font-semibold tracking-[0.2em] uppercase ${centrado ? "justify-center" : ""} ${colores.antetitulo}`}
-      >
-        {destello}
-        {antetitulo}
-        {centrado ? destello : null}
-      </p>
+      {antetitulo ? (
+        <p
+          className={`flex items-center gap-2 text-xs font-semibold tracking-[0.2em] uppercase ${centrado ? "justify-center" : ""} ${colores.antetitulo}`}
+        >
+          {destello}
+          {antetitulo}
+          {centrado ? destello : null}
+        </p>
+      ) : null}
       <h2
         id={id}
         className={`mt-3 font-serif text-3xl leading-tight font-bold tracking-[-0.01em] text-balance sm:text-4xl ${colores.titulo}`}

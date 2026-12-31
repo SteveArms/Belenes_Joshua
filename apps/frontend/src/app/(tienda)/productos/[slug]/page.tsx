@@ -20,14 +20,10 @@ import { obtenerMapaDisponibilidad, obtenerProductosAgotados } from "@/lib/api/i
 import { urlCatalogo } from "@/lib/catalogo/filtros";
 import { elegirVariante } from "@/lib/catalogo/variantes";
 import { urlImagenParaCompartir } from "@/lib/cloudinary";
+import { resumir } from "@/lib/texto";
 
 interface PropsPagina {
   params: Promise<{ slug: string }>;
-}
-
-function resumir(texto: string, maximo = 160) {
-  const limpio = texto.replace(/\s+/g, " ").trim();
-  return limpio.length <= maximo ? limpio : `${limpio.slice(0, maximo - 1).trimEnd()}…`;
 }
 
 export async function generateMetadata({ params }: PropsPagina): Promise<Metadata> {

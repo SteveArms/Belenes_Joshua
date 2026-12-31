@@ -41,6 +41,12 @@ describe("POST /api/revalidar", () => {
     expect(revalidateTag).toHaveBeenCalledWith("configuracion", { expire: 0 });
   });
 
+  it("revalida el contenido de Nosotros", async () => {
+    const respuesta = await pedir({ tags: ["nosotros"] });
+    expect(respuesta.status).toBe(200);
+    expect(revalidateTag).toHaveBeenCalledWith("nosotros", { expire: 0 });
+  });
+
   it("rechaza un secreto incorrecto o ausente", async () => {
     for (const secreto of ["otro", null, ""]) {
       const respuesta = await pedir({ tags: ["catalogo"] }, secreto);
