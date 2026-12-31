@@ -37,6 +37,7 @@ mi-proyecto/
 │           ├── facturacion/   # Pedidos, pagos, comprobantes
 │           ├── auditoria/     # Registro de acciones del personal (no importa a ningún módulo)
 │           ├── contacto/      # Mensajes del formulario de contacto
+│           ├── contenido/     # Textos e imágenes editables de la web (página Nosotros)
 │           └── panel/         # API del panel (/api/panel/): solo vistas que combinan services; sin modelos
 ├── package.json               # Scripts raíz de pnpm
 └── pnpm-workspace.yaml
@@ -135,7 +136,7 @@ Son grupos de Django creados por las migraciones de roles de `usuarios` (desde `
 | --- | --- |
 | Administrador | Todo el admin de la tienda: catálogo, inventario, usuarios, pedidos y configuración de la tienda. No puede darse permisos de superusuario. |
 | Encargado de inventario | Ver productos y variantes sin editarlos; ver y gestionar el stock (entradas y ajustes), en el admin y en `/api/inventario/`. |
-| Encargado de catálogo | Crear y editar categorías, productos, variantes e imágenes. Ver el stock solo en lectura. |
+| Encargado de catálogo | Crear y editar categorías, productos, variantes e imágenes, y el contenido de Nosotros (sin borrar). Ver el stock solo en lectura. |
 | Encargado de pedidos | Ver los pedidos y cambiar su estado desde el admin. No puede borrarlos ni editar sus datos. Ver y atender los mensajes de contacto. |
 
 - **Los permisos siempre se revisan en el backend**: en el admin con los permisos de Django y en la API con clases de permiso, por ejemplo `inventario.permisos.GestionaInventario`. Ocultar un botón en el frontend no protege nada.
@@ -143,6 +144,8 @@ Son grupos de Django creados por las migraciones de roles de `usuarios` (desde `
 - **Catálogo desde el panel:** la lógica está en `catalogo/services.py` (sección "Gestión del catálogo desde el panel"). Los productos no se borran desde la API, solo se desactivan. Tras cada cambio el backend llama a `POST /api/revalidar` del frontend (`FRONTEND_REVALIDACION_URL` y `REVALIDACION_SECRETO`, el mismo secreto en los dos `.env`), que revalida la etiqueta de caché `catalogo`.
 - **Contacto:** el formulario público (`POST /api/contacto/mensajes/`) exige CSRF y tiene dos defensas antispam: el campo trampa `sitio_web` (si llega lleno se responde 201 igual que a una persona, pero no se guarda) y un límite de mensajes por IP (`contacto_ip`, 3 por hora por defecto con `CONTACTO_LIMITE_POR_IP`; se cuenta en la caché, Redis si hay `REDIS_URL`). La IP sale de `auditoria.services.ip_de`, que respeta `NUM_PROXIES`: no lo subas por encima de los proxies reales o se podrá falsear `X-Forwarded-For`. Los mensajes se atienden en `/panel/mensajes` con `contacto.gestionar` (Administrador y Encargado de pedidos); abrir uno nuevo lo pasa a "en atención".
 - **Datos de contacto de la tienda:** teléfono, correo, redes sociales, mapa (enlace de "Insertar un mapa" de Google Maps) y enlace del botón "Abrir en Google Maps" (`url_google_maps`, de "Compartir > Copiar enlace") se editan en `ConfiguracionTienda` desde el admin, junto al WhatsApp, la dirección y el horario. Lo que se deja vacío no aparece en `/contacto`; sin `url_google_maps`, el botón busca la dirección del local. Al guardar se revalida la etiqueta de caché `configuracion` del frontend; sin `FRONTEND_REVALIDACION_URL` y `REVALIDACION_SECRETO` los cambios tardan hasta 5 minutos en verse.
+- **Contenido de Nosotros:** se edita en el admin (módulo `contenido`) y se lee en `GET /api/contenido/nosotros/`, que responde 404 mientras la página no tenga título. `PaginaNosotros` es un registro único; valores, pasos, materiales, cifras y equipo son listas con `orden` y `activo`. Los íconos salen de `ICONOS` en `contenido/models.py` (nombres de lucide-react). Cada cambio revalida la etiqueta `nosotros` y queda en auditoría. `python manage.py cargar_contenido_nosotros` crea el contenido inicial sin tocar lo que ya existe.
+- **Imágenes:** el campo `CampoImagenCloudinary` y su validación (JPG, PNG o WEBP de hasta 5 MB) viven en `apps/core/campos.py`.
 - **Auditoría:** las acciones del personal se guardan con `apps.auditoria.services.registrar(...)`; ya lo hacen el login del personal, `facturacion.services.cambiar_estado`, `contacto.services.cambiar_estado` y las entradas, ajustes y cambios de mínimo de `inventario.services`. `RegistroAuditoria` es de solo lectura para todos.
 - `MovimientoInventario` y `ReservaStock` son de solo lectura para todos, incluido el superusuario. En los pedidos, las líneas y el historial también; el estado solo cambia con `facturacion.services.cambiar_estado`.
 - Si cambian los roles, edita `roles.py` y crea una migración nueva que vuelva a llamar a `sincronizar_roles`.
