@@ -3,17 +3,25 @@
 from apps.contenido.models import (
     Cifra,
     MaterialTecnica,
+    MiembroEquipo,
     PasoProceso,
     UbicacionCifra,
     ValorMarca,
 )
 
+IMAGEN_BASE = "belenes-joshua/base/hero-pesebre"
+
 IMAGEN_PORTADA = {
-    "imagen_portada": "belenes-joshua/base/hero-pesebre",
+    "imagen_portada": IMAGEN_BASE,
     "texto_alternativo_portada": (
         "Pesebre artesanal con la Sagrada Familia iluminado con luces cálidas"
     ),
 }
+
+
+def _foto_pendiente(tema):
+    return {"imagen": IMAGEN_BASE, "texto_alternativo": f"Foto pendiente: {tema}"}
+
 
 PAGINA = {
     "antetitulo": "Taller artesanal en Arequipa",
@@ -98,21 +106,25 @@ PASOS = [
         "descripcion": (
             "Tallamos las texturas de sillar, piedra, adobe y madera en la escala de tus figuras."
         ),
+        **_foto_pendiente("tallado a mano"),
     },
     {
         "antetitulo": "Acabado",
         "titulo": "Tratamiento con yeso",
         "descripcion": "Tratamos con yeso la pieza tallada para prepararla antes del color.",
+        **_foto_pendiente("tratamiento con yeso"),
     },
     {
         "antetitulo": "Color",
         "titulo": "Policromía a mano",
         "descripcion": "Pintamos cada pieza a mano con policromía mate para darle realismo.",
+        **_foto_pendiente("policromía a mano"),
     },
     {
         "antetitulo": "Entrega",
         "titulo": "Embalaje y despacho",
         "descripcion": "Protegemos aristas y texturas en cajas reforzadas y coordinamos la entrega.",
+        **_foto_pendiente("embalaje y despacho"),
     },
 ]
 
@@ -132,11 +144,12 @@ MATERIALES = [
         "titulo": "Texturas de sillar y piedra",
         "descripcion": "Talladas a mano en bajorrelieve, tratadas con yeso y pintadas en policromía mate.",
         "icono": "Grid3x3",
+        **_foto_pendiente("texturas de sillar y piedra"),
     },
 ]
 
 CIFRAS = [
-    {"ubicacion": UbicacionCifra.HISTORIA, "valor": "1990", "etiqueta": "Fundación"},
+    {"ubicacion": UbicacionCifra.HISTORIA, "valor": "2008", "etiqueta": "Fundación"},
     {"ubicacion": UbicacionCifra.HISTORIA, "valor": "Arequipa", "etiqueta": "Taller"},
     {
         "ubicacion": UbicacionCifra.HISTORIA,
@@ -165,10 +178,23 @@ CIFRAS = [
     },
 ]
 
-# El equipo queda vacío: la tienda no publica nombres de personas.
+# Una ficha del taller en conjunto: la tienda no publica nombres de personas.
+EQUIPO = [
+    {
+        "nombre": "Maestros Artesanos de Belenes Joshua",
+        "cargo": "Taller artesanal en Arequipa",
+        "biografia": (
+            "Desde 2008 tallamos, tratamos con yeso y pintamos a mano pesebres y casas navideñas."
+        ),
+        "es_destacado": True,
+        **_foto_pendiente("maestros artesanos del taller"),
+    },
+]
+
 ELEMENTOS = [
     (ValorMarca, VALORES),
     (PasoProceso, PASOS),
     (MaterialTecnica, MATERIALES),
     (Cifra, CIFRAS),
+    (MiembroEquipo, EQUIPO),
 ]

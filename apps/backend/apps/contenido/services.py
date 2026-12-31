@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from django.db import transaction
 
 from apps.auditoria import services as auditoria
-from apps.contenido.datos_iniciales import ELEMENTOS, IMAGEN_PORTADA, PAGINA
+from apps.contenido.datos_iniciales import ELEMENTOS, IMAGEN_BASE, IMAGEN_PORTADA, PAGINA
 from apps.contenido.models import (
     ETIQUETA_FRONTEND_NOSOTROS,
     Cifra,
@@ -115,26 +115,26 @@ def eliminar(objeto, usuario_id=None, ip=None):
     _auditar(auditoria.Accion.ELIMINAR, objeto, objeto_id, usuario_id, ip, antes=antes)
 
 
-def _portada_inicial():
-    for imagen in obtener_imagenes_base():
-        if imagen["public_id"] == IMAGEN_PORTADA["imagen_portada"]:
-            return IMAGEN_PORTADA
-    return {}
+def _sin_imagen(fila):
+    return {k: v for k, v in fila.items() if k not in ("imagen", "texto_alternativo")}
 
 
 @transaction.atomic
 def cargar_contenido_inicial():
     """Rellena solo lo que está vacío: nunca pisa ni duplica lo que ya se editó."""
     creados = {}
+    hay_imagen = any(imagen["public_id"] == IMAGEN_BASE for imagen in obtener_imagenes_base())
     pagina = PaginaNosotros.objects.select_for_update().filter(pk=1).first()
     if pagina is None or not pagina.titulo:
-        pagina = PaginaNosotros(**PAGINA, **_portada_inicial())
+        pagina = PaginaNosotros(**PAGINA, **(IMAGEN_PORTADA if hay_imagen else {}))
         pagina.full_clean(validate_unique=False, validate_constraints=False)
         pagina.save()
         creados["página"] = 1
     for modelo, filas in ELEMENTOS:
         if modelo.objects.exists():
             continue
+        if not hay_imagen:
+            filas = [_sin_imagen(fila) for fila in filas]
         objetos = [modelo(orden=orden, **fila) for orden, fila in enumerate(filas, start=1)]
         for objeto in objetos:
             objeto.full_clean()

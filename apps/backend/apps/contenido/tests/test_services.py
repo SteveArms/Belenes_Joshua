@@ -63,7 +63,8 @@ class CargarContenidoTests(TestCase):
         antes = self.conteos()
         self.assertEqual(antes["PaginaNosotros"], 1)
         self.assertEqual(antes["PasoProceso"], 4)
-        self.assertEqual(antes["MiembroEquipo"], 0)
+        self.assertEqual(antes["MiembroEquipo"], 1)
+        self.assertFalse(PasoProceso.objects.filter(imagen="").exists())
         self.assertIn("no se cambió nada", self.cargar())
         self.assertEqual(self.conteos(), antes)
 
@@ -80,10 +81,12 @@ class CargarContenidoTests(TestCase):
         self.cargar()
         self.assertTrue(services.obtener_pagina_nosotros().pagina.imagen_portada)
 
-    def test_sin_imagen_base_deja_la_portada_vacia(self):
+    def test_sin_imagen_base_no_asigna_fotos(self):
         with mock.patch("apps.contenido.services.obtener_imagenes_base", return_value=[]):
             self.cargar()
         self.assertEqual(PaginaNosotros.objects.get().imagen_portada, "")
+        self.assertFalse(PasoProceso.objects.exclude(imagen="").exists())
+        self.assertEqual(MiembroEquipo.objects.get().texto_alternativo, "")
 
     @override_settings(FRONTEND_REVALIDACION_URL="http://frontend", REVALIDACION_SECRETO="s")
     def test_espera_a_la_revalidacion(self):
